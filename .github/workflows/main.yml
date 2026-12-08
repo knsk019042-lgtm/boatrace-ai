@@ -18,3 +18,10 @@ jobs:
           DATE=$(TZ=Asia/Tokyo date +%F)
           curl --fail --silent --show-error "https://boatrace-ai-lyart.vercel.app/api/races?date=$DATE" -o races.json
           python -c "import json; d=json.load(open('races.json')); assert d['programs']['stadiums']; print('API OK')"
+
+      - name: Save race data
+        uses: actions/upload-artifact@v4
+        with:
+          name: race-data
+          path: races.json
+          retention-days: 30
