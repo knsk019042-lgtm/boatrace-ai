@@ -1,0 +1,18 @@
+name: SOL BOAT AI API Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check race API
+        run: |
+          DATE=$(TZ=Asia/Tokyo date -d yesterday +%F)
+          curl --fail --silent --show-error "https://boatrace-ai-lyart.vercel.app/api/races?date=$DATE" -o races.json
+          python -c "import json; d=json.load(open('races.json')); assert d['programs']['stadiums']; print('API OK')"
