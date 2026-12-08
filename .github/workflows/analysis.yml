@@ -1,0 +1,74 @@
+name: SOL BOAT AI Analysis
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Prepare browser
+        run: |
+          npm install playwright@1.56.1
+          npx playwright install --with-deps chromium
+
+      - name: Analyze races
+        run: |
+          node <<'JS'
+          const {chromium} = require('playwright');
+          const fs = require('fs');
+          (async () => {
+            const browser = await chromium.launch();
+            try {
+              const page = await browser.newPage();
+              await page.goto('https://boatrace-ai-lyart.vercel.app/');
+              const day = await page.evaluate(async () => {
+                const d = v7date(jst(), -1);
+                document.getElementById('date').value = d;
+                await load();
+                return d;
+              });
+              await page.waitForFunction(d => {
+                return !v7busy && v7models.has(d) &&
+                  Object.keys(v5db.back).some(k => k.startsWith(d+'/'));
+              }, day, {timeout: 300000});
+              const report = await page.evaluate(d => {
+                const keys = Object.keys(v5db.back)
+                  .filter(k => k.startsWith(d+'/'));
+                const items = keys.map(k =>
+                  v5eval(v5db.back[k], v5db.results[k])
+                ).filter(Boolean);
+                return {
+                  date: d,
+                  mode: 'historical simulation',
+                  training: v7models.get(d),
+                  evaluated: keys.length,
+                  metrics: v5tot(items)
+                };
+              }, day);
+              fs.writeFileSync('analysis.json',
+                JSON.stringify(report, null, 2));
+              console.log(report);
+            } finally {
+              await browser.close();
+            }
+          })().catch(e => {
+            console.error(e);
+            process.exit(1);
+          });
+          JS
+
+      - name: Save analysis
+        uses: actions/upload-artifact@v6
+        with:
+          name: sol-analysis
+          path: analysis.json
+          retention-days: 30
