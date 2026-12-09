@@ -1,0 +1,13 @@
+{
+  "functions": {
+    "api/cloud-daily.js": {
+      "maxDuration": 60
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cloud-daily",
+      "schedule": "0 21 * * *"
+    }
+  ]
+}
