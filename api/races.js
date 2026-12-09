@@ -5,7 +5,8 @@ module.exports = async function handler(req, res) {
   if(typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d) || d>today || Number.isNaN(Date.parse(d)) || new Date(d).toISOString().slice(0,10)!==d) return res.status(400).json({error:'Invalid date'});
   const base='https://boatraceopenapi.github.io';
   const dated=`/v1/${d.slice(0,4)}/${d.replaceAll('-','')}.json`;
-  const paths=d===today?['/api/v1/today.json','/api'+dated]:['/api'+dated,'/api-mirror'+dated];
+  const oldYear=Number(d.slice(0,4))<Number(today.slice(0,4))-1;
+  const paths=d===today?['/api/v1/today.json','/api'+dated]:oldYear?['/api-archive'+dated,'/api'+dated]:['/api'+dated,'/api-archive'+dated,'/api-mirror'+dated];
   for(const path of paths){
     try{
       const upstream=await fetch(base+path,{signal:AbortSignal.timeout(6500),redirect:'error'});
