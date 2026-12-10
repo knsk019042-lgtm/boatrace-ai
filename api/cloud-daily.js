@@ -5,6 +5,16 @@ function dayAgo(n,now=new Date()){
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
   return new Date(Date.parse(today)-n*86400000).toISOString().slice(0,10);
 }
+function archiveDay(query,now=new Date()){
+  const end=dayAgo(1,now);
+  if(query===undefined)return end;
+  if(typeof query!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(query)||!Number.isFinite(Date.parse(query))||new Date(query).toISOString().slice(0,10)!==query)throw Error('Invalid archive date');
+  const earliestDate=new Date(end+'T00:00:00Z');
+  earliestDate.setUTCFullYear(earliestDate.getUTCFullYear()-5);
+  const earliest=earliestDate.toISOString().slice(0,10);
+  if(query<earliest||query<'2020-01-01'||query>end)throw Error('Archive date outside supported five-year range');
+  return query;
+}
 function authorized(header,secret){
   if(typeof secret!=='string'||secret.length<32||typeof header!=='string')return false;
   const a=Buffer.from(header),b=Buffer.from('Bearer '+secret);
@@ -47,12 +57,21 @@ module.exports=async function handler(req,res){
   const url=(process.env.SUPABASE_URL||'').trim().replace(/\/$/,''),key=(process.env.SUPABASE_PUBLISHABLE_KEY||'').trim(),email=process.env.SOL_ARCHIVE_EMAIL,password=process.env.SOL_ARCHIVE_PASSWORD;
   if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)||!email||!password)return res.status(503).json({error:'Archive credentials not configured'});
   try{
-    const day=dayAgo(1),dated='/v1/'+day.slice(0,4)+'/'+day.replaceAll('-','')+'.json';
+    let day;
+    try{day=archiveDay(req.query?.date)}catch(e){return res.status(400).json({error:e.message})}
+    const dated='/v1/'+day.slice(0,4)+'/'+day.replaceAll('-','')+'.json';
     let data,stats;
-    for(const path of ['/api'+dated,'/api-archive'+dated,'/api-mirror'+dated]){
-      try{const r=await fetch('https://boatraceopenapi.github.io'+path,{redirect:'error',signal:AbortSignal.timeout(5000)});if(!r.ok)continue;let x=await r.json(),z=inspect(x,day);data=x;stats=z;if(z.races===z.withResult)break}catch(e){}
+    const paths=Number(day.slice(0,4))<Number(dayAgo(0).slice(0,4))-1?['/api-archive'+dated,'/api'+dated,'/api-mirror'+dated]:['/api'+dated,'/api-archive'+dated,'/api-mirror'+dated];
+    for(const path of paths){
+      try{
+        const r=await fetch('https://boatraceopenapi.github.io'+path,{redirect:'error',signal:AbortSignal.timeout(5000)});
+        if(!r.ok)continue;
+        const x=await r.json(),z=inspect(x,day);
+        if(!stats||z.withResult>stats.withResult||z.withResult===stats.withResult&&z.races>stats.races){data=x;stats=z}
+        if(z.races===z.withResult&&z.races>0)break;
+      }catch(e){}
     }
-    if(!data)return res.status(502).json({error:'Previous-day source unavailable',day});
+    if(!data)return res.status(502).json({error:'Requested-day source unavailable',day});
     if(!stats.withResult)return res.status(502).json({error:'No results available',day,...stats});
     const login=await fetch(url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({email,password}),redirect:'error',signal:AbortSignal.timeout(7000)});
     if(!login.ok)return res.status(502).json({error:'Archive login failed',status:login.status});
@@ -85,3 +104,4 @@ module.exports=async function handler(req,res){
   }catch(e){console.error('Daily source archive failed',e?.name||'Error');return res.status(502).json({error:'Archive request failed'});}
 };
 module.exports.archiveResearch=archiveResearch;
+module.exports.archiveDay=archiveDay;
