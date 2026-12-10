@@ -7,12 +7,25 @@ const SOURCES={
  14:{url:r=>'https://www.n14.jp/sp/?race='+r,kind:'race'},
  19:{url:r=>'https://www.boatrace-shimonoseki.jp/sp/?race='+r,kind:'race'},
  20:{url:r=>'https://www.wmb.jp/sp/?race='+r,kind:'race'},
- 21:{url:()=> 'https://www.boatrace-ashiya.com/sp/index.php?page=raceinfo-racer_comment',kind:'list'},
- 23:{url:()=> 'https://www.boatrace-karatsu.jp/sp/index.php?page=raceinfo-racers_comment',kind:'list'}
+ 21:{url:()=> 'https://www.boatrace-ashiya.com/modules/raceinfo/?page=index_racers_comment',kind:'list'},
+ 23:{url:()=> 'https://www.boatrace-karatsu.jp/modules/raceinfo/?page=index_racers_comment',kind:'list'}
 };
 const cache=new Map();
 function plain(s){return String(s||'').replace(/<!--[\s\S]*?-->/g,' ').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#(\d+);/g,(_,n)=>Number(n)<=0x10ffff?String.fromCodePoint(Number(n)):'').replace(/\s+/g,' ').trim().normalize('NFKC')}
 const compact=s=>plain(s).replace(/\s/g,'');
+function verifyListDay(html,date,venue){
+ // Match the meeting calendar and its explicitly selected day, not today's site header.
+ const text=plain(html).split(venue===21?'※ コメントは前日のものになります。':'※モーター評価の')[0];
+ const section=text.slice(text.lastIndexOf(venue===21?'選手コメント':'全選手コメント')).slice(-1500);
+ const calendars=[...section.matchAll(/(?:^|\s)(\d{1,2})\s*\/?\s+((?:\d{1,2}\s*[日月火水木金土]\s*){2,})/g)];
+ if(calendars.length!==1)return false;
+ const m=calendars[0],days=[...m[2].matchAll(/(\d{1,2})\s*([日月火水木金土])/g)];
+ const labels=[...section.matchAll(/初\s*日|最終\s*日|([2-9])\s*日目/g)];
+ if(labels.length!==1)return false;
+ const l=labels[0],idx=l[0].includes('初')?0:l[0].includes('最終')?days.length-1:Number(l[1])-1;
+ const wd='日月火水木金土'[new Date(date+'T12:00:00+09:00').getUTCDay()];
+ return idx>=0&&idx<days.length&&+m[1]===+date.slice(5,7)&&+days[idx][1]===+date.slice(8,10)&&days[idx][2]===wd;
+}
 function verifyDay(html,date){
  const top=plain(html).slice(0,1100);
  const [y,m,d]=date.split('-').map(Number),weekday='日月火水木金土'[new Date(date+'T12:00:00+09:00').getUTCDay()];
@@ -31,11 +44,13 @@ function extract(html,venue,ids,names){
  for(let i=0;i<6;i++){
  const name=compact(names[i]); if(name.length<2)continue;
  let comment=null;
- if(venue===21||venue===23){
+ if(venue===21){
+ if(row.length!==4||row[0]!==ids[i]||compact(row[1])!==name||!/^[AB][12]$/.test(row[2]))continue;
+ comment=row[3];
+ }else if(venue===23){
  const first=compact(row[0]);
- if(!first.startsWith(ids[i]+'/')||!first.includes(name)||row.length<(venue===23?3:2))continue;
- comment=row[1];
- if(venue===23)comment=comment.replace(/^出足\s*[:：].*?素性\s*[:：]\s*[A-D]\s*/,'');
+ if(!first.startsWith(ids[i]+'/')||first.replace(/^\d{4}\/[AB][12]/,'')!==name||row.length!==4)continue;
+ comment=row[2];
  }else if(venue===10){
  if(row.length<10||row[1]!==String(i+1)||!compact(row[2]).includes(name)||row[7]!==ids[i])continue;
  comment=row[row.length-1];
@@ -75,10 +90,10 @@ module.exports=async(req,res)=>{
  const html=/charset\s*=\s*["']?(?:shift[_-]?jis|windows-31j)/i.test((r.headers.get('content-type')||'')+' '+utf.slice(0,3000))?new TextDecoder('shift_jis').decode(bytes):utf;
  data={html,at:Date.now()};if(cache.size>80)cache.clear();cache.set(url,data);
  }
- if(!verifyDay(data.html,date))return res.status(422).json({error:'公式ページの開催日を確認できません',source:url});
+ if(!(source.kind==='list'?verifyListDay(data.html,date,+venue):verifyDay(data.html,date)))return res.status(422).json({error:'公式ページの開催日を確認できません',source:url});
  const comments=extract(data.html,+venue,ids.split(','),names.split(','));
  if(!comments.length)return res.status(404).json({error:'選手コメントを照合できません（未掲載・形式変更等）',source:url});
- return res.status(200).json({source:url,dateVerified:true,observed:new Date(data.at).toISOString(),comments});
+ return res.status(200).json({source:url,dateVerified:true,type:+venue===21?'前日':+venue===23?'前日／直前（公式欄）':'掲載区分は公式欄で確認',observed:new Date(data.at).toISOString(),comments});
  }catch(e){return res.status(502).json({error:'公式コメント取得不可：'+e.message,source:url})}
 };
 module.exports.extract=extract;
