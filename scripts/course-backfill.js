@@ -20,15 +20,16 @@ function missingDates(body,month){
  return d.slice().sort().reverse();
 }
 function rotate(list,seed){if(!list.length)return [];const n=Math.abs(seed)%list.length;return list.slice(n).concat(list.slice(0,n))}
-async function execute({base,secret,limit=12,minutes=18,request=fetch,clock=()=>Date.now(),pause=ms=>new Promise(r=>setTimeout(r,ms)),log=console.log}){
+async function execute({base,secret,bypass,limit=12,minutes=18,request=fetch,clock=()=>Date.now(),pause=ms=>new Promise(r=>setTimeout(r,ms)),log=console.log}){
  base=allowedBase(base);
  if(typeof secret!=="string"||secret.length<32)throw Error("Archive authorization is not configured");
+ if(typeof bypass!=="string"||bypass.length!==32)throw Error("Preview automation authorization is not configured");
  if(!Number.isInteger(limit)||limit<1||limit>24||!Number.isInteger(minutes)||minutes<2||minutes>20)throw Error("Invalid batch limits");
  const start=clock(),deadline=start+minutes*60000,months=monthList(new Date(start)),summary={attempted:0,verified:0,failed:[],unresolved:0,monthsScanned:0,halted:null};
  const expired=()=>clock()+75000>deadline;
  async function call(params){
   const query=Object.entries(params).map(([k,v])=>encodeURIComponent(k)+"="+encodeURIComponent(v)).join("&");
-  const response=await request(base+"/api/cloud-daily?"+query,{method:"GET",headers:{Authorization:"Bearer "+secret,Accept:"application/json"},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(75000)});
+  const response=await request(base+"/api/cloud-daily?"+query,{method:"GET",headers:{Authorization:"Bearer "+secret,"x-vercel-protection-bypass":bypass,Accept:"application/json"},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(75000)});
   if(!response.ok){const e=Error("HTTP "+response.status);e.status=response.status;throw e}
   return response.json();
  }
@@ -56,7 +57,7 @@ async function execute({base,secret,limit=12,minutes=18,request=fetch,clock=()=>
  return summary;
 }
 if(require.main===module){
- execute({base:process.env.SOL_ARCHIVE_BASE_URL,secret:process.env.SOL_ARCHIVE_CRON_SECRET,limit:Number(process.env.SOL_BACKFILL_LIMIT||12)})
+ execute({base:process.env.SOL_ARCHIVE_BASE_URL,secret:process.env.SOL_ARCHIVE_CRON_SECRET,bypass:process.env.VERCEL_AUTOMATION_BYPASS_SECRET,limit:Number(process.env.SOL_BACKFILL_LIMIT||12)})
  .then(x=>{console.log(JSON.stringify(x));if(x.halted||x.failed.length)process.exitCode=1})
  .catch(()=>{console.error("Backfill stopped: check configured origin, credentials, and limits.");process.exitCode=1});
 }
