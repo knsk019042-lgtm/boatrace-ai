@@ -1,0 +1,34 @@
+name: Research archive connection check
+on:
+  push:
+    branches: [course-research-v31]
+    paths: ['.github/workflows/course-archive-check.yml']
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: course-archive-check
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.ref == 'refs/heads/course-research-v31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      ARCHIVE_SECRET: ${{ secrets.SOL_ARCHIVE_CRON_SECRET }}
+    steps:
+      - name: Verify authenticated storage inventory (read only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${#ARCHIVE_SECRET}" -lt 32 ]; then
+            echo "Archive secret is missing or too short"
+            exit 1
+          fi
+          month="$(TZ=Asia/Tokyo date -d yesterday +%Y-%m)"
+          body="$(mktemp)"
+          trap 'rm -f "$body"' EXIT
+          code="$(curl --silent --show-error --max-time 75 --output "$body" --write-out '%{http_code}' --header "Authorization: Bearer $ARCHIVE_SECRET" --header 'Accept: application/json' "https://boatrace-ai-git-course-research-v31-knsk019042-8293.vercel.app/api/cloud-daily?mode=inventory&month=$month")"
+          echo "HTTP status: $code"
+          if [ "$code" != 200 ]; then exit 1; fi
+          jq -e --arg month "$month" '.ok == true and .mode == "inventory" and .month == $month and (.present|type == "array") and (.missing|type == "array")' "$body" >/dev/null
+          jq '{month, days, present: (.present|length), missing: (.missing|length), multiple: (.multiple|length), verifiedContents}' "$body"
