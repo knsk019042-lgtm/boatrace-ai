@@ -1,0 +1,33 @@
+name: Research archive scheduled backup
+on:
+  schedule:
+    - cron: '17 7,19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: research-archive-scheduled
+  cancel-in-progress: false
+jobs:
+  historical-research:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the verified research runner revision
+        uses: actions/checkout@v6
+        with:
+          ref: 489b16cf9ecd79b369931be86c7e1d49b064c3f7
+          persist-credentials: false
+      - name: Save and verify a bounded batch of missing historical dates
+        env:
+          SOL_ARCHIVE_BASE_URL: https://boatrace-ai-git-course-research-v31-knsk019042-8293.vercel.app
+          SOL_ARCHIVE_CRON_SECRET: ${{ secrets.SOL_ARCHIVE_CRON_SECRET }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          node - <<'NODE'
+          const {execute}=require('./scripts/course-backfill');
+          execute({base:process.env.SOL_ARCHIVE_BASE_URL,secret:process.env.SOL_ARCHIVE_CRON_SECRET,bypass:process.env.VERCEL_AUTOMATION_BYPASS_SECRET,limit:6,minutes:10})
+            .then(s=>{console.log(JSON.stringify(s));if(s.halted||s.failed.length)process.exitCode=1})
+            .catch(()=>{console.error('Archive job stopped');process.exitCode=1});
+          NODE
