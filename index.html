@@ -614,8 +614,14 @@ async function v40import(){
         out.textContent='照合・取込 '+day+' ／ 追加 '+added+'日';
         files.sort((a,b)=>b.time.localeCompare(a.time)||a.name.localeCompare(b.name));
         try{
-          const file=files[0],entry=v40convert(await v40read(file.name,file.hash),day);
+          let entry=null,lastError=null;
+          for(const file of files){
+            if(v21stop)break;
+            try{entry=v40convert(await v40read(file.name,file.hash),day);break}
+            catch(e){if(e?.status===401||!v29session||e?.name==='QuotaExceededError')throw e;lastError=e}
+          }
           if(v21stop)break;
+          if(!entry)throw lastError||Error('利用可能な原本なし');
           if(await v28addDay(db,entry)){added++;races+=entry.rows.length}else skip++;
         }catch(e){if(e?.status===401||!v29session||e?.name==='QuotaExceededError')throw e;failed++;last=day+' '+e.message}
       }
