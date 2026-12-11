@@ -510,7 +510,9 @@ function v35decode(x,day,fixed){
   const keys=new Set(),out=[];
   for(const r of x.records){
     const m=/^(\d{4}-\d{2}-\d{2})\/(\d{1,2})\/(\d{1,2})$/.exec(r?.key||'');
-    if(!m||m[1]!==day||+m[2]<1||+m[2]>24||+m[3]<1||+m[3]>12||r.date!==day||r.model!==fixed.created||keys.has(r.key)||!['pending','settled','excluded'].includes(r.status)||!instant(r.time)||!instant(r.close)||Date.parse(r.close)-Date.parse(r.time)<=0||Date.parse(r.close)-Date.parse(r.time)>420000||!Array.isArray(r.vectors)||r.vectors.length!==3)throw Error('レース記録の形式・時刻が不正です');
+    // The capture path stores the API's timezone-less Japanese local deadline verbatim.
+    const closeMs=v5close({closed_at:r?.close}), capturedMs=instant(r?.time)?Date.parse(r.time):NaN;
+    if(!m||m[1]!==day||+m[2]<1||+m[2]>24||+m[3]<1||+m[3]>12||r.date!==day||r.model!==fixed.created||keys.has(r.key)||!['pending','settled','excluded'].includes(r.status)||!Number.isFinite(capturedMs)||!Number.isFinite(closeMs)||closeMs-capturedMs<=0||closeMs-capturedMs>420000||!Array.isArray(r.vectors)||r.vectors.length!==3)throw Error('レース記録の形式・時刻が不正です');
     keys.add(r.key);
     const vectors=r.vectors.map(v=>{
       if(v?.type!=='Float32Array'||!Array.isArray(v.values)||v.values.length!==120||!v.values.every(p=>Number.isFinite(p)&&p>=0&&p<=1)||Math.abs(v.values.reduce((a,b)=>a+b,0)-1)>.00001)throw Error('保存された確率分布が不正です');
