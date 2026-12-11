@@ -1,0 +1,50 @@
+name: Research archive connection check
+on:
+  push:
+    branches: [course-research-v31]
+    paths: ['.github/workflows/course-archive-check.yml']
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: course-archive-check
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.ref == 'refs/heads/course-research-v31'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      ARCHIVE_SECRET: ${{ secrets.SOL_ARCHIVE_CRON_SECRET }}
+      BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - name: Verify authenticated storage inventory (read only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${#ARCHIVE_SECRET}" -lt 32 ]; then
+            echo "Archive secret is missing or too short"
+            exit 1
+          fi
+          if [ "${#BYPASS_SECRET}" -ne 32 ]; then
+            echo "Automation access secret is missing or has unexpected length"
+            exit 1
+          fi
+          month="$(TZ=Asia/Tokyo date -d yesterday +%Y-%m)"
+          body="$(mktemp)"
+          trap 'rm -f "$body"' EXIT
+          code="$(curl --silent --show-error --max-time 75 --output "$body" --write-out '%{http_code}' --header "Authorization: Bearer $ARCHIVE_SECRET" --header "x-vercel-protection-bypass: $BYPASS_SECRET" --header 'Accept: application/json' "https://boatrace-ai-git-course-research-v31-knsk019042-8293.vercel.app/api/cloud-daily?mode=inventory&month=$month")"
+          echo "HTTP status: $code"
+          if [ "$code" != 200 ]; then
+            if jq -e '.error == "Unauthorized"' "$body" >/dev/null 2>&1; then
+              echo "Diagnosis: API returned Unauthorized (check matching Preview CRON_SECRET)"
+            elif [ "$code" = 401 ] && grep -Eiq 'Authentication Required|Vercel Authentication|Deployment Protection' "$body"; then
+              echo "Diagnosis: Vercel deployment authentication page"
+            elif [ "$code" = 503 ]; then
+              echo "Diagnosis: server configuration unavailable"
+            else
+              echo "Diagnosis: unexpected HTTP response; response body withheld"
+            fi
+            exit 1
+          fi
+          jq -e --arg month "$month" '.ok == true and .mode == "inventory" and .month == $month and (.present|type == "array") and (.missing|type == "array")' "$body" >/dev/null
+          jq '{month, days, present: (.present|length), missing: (.missing|length), multiple: (.multiple|length), verifiedContents}' "$body"

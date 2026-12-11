@@ -1,0 +1,987 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOL BOAT AI | コース特性研究</title><style>
+*{box-sizing:border-box}body{margin:0;background:#edf4f8;color:#132c42;font:15px/1.6 system-ui,sans-serif}header{background:#0a3453;color:white;padding:20px}header h1{margin:0;font-size:23px}main{max-width:900px;margin:auto;padding:12px}section{background:white;border:1px solid #dce6ee;border-radius:12px;padding:15px;margin:0 0 12px}h2{font-size:18px;margin:0 0 10px}label{display:block;font-size:13px;font-weight:600}input,select,button{font:inherit;min-height:42px;border:1px solid #b9ccda;border-radius:8px;padding:7px;background:white;color:#132c42;max-width:100%}label input,label select{display:block;width:100%}button{cursor:pointer;font-weight:bold}button:disabled{opacity:.5}button.primary{background:#086ea4;color:white}a{color:#086ea4}.flex{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.flex label{flex:1;min-width:140px}.note{border-left:4px solid #a66b17;background:#fff8e8;padding:10px;font-size:13px}.status{white-space:pre-wrap;overflow-wrap:anywhere}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}td,th{text-align:left;padding:8px;border-bottom:1px solid #dce6ee}small{color:#526a7d}.archive-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:10px 0}.archive-cell{border:1px solid #c9d6de;border-radius:7px;min-height:58px;text-align:center;padding:4px 0;font-size:11px;overflow-wrap:anywhere}.archive-cell strong{display:block;font-size:16px}.archive-cell.saved{background:#e4f4e9;color:#14532d}.archive-cell.missing{background:#f4f5f6;color:#465461}.archive-cell.multiple{background:#fff0d4;color:#794b00}.archive-week{text-align:center;font-size:12px;color:#526a7d}.archive-summary{font-weight:600;white-space:pre-wrap}.archive-grid[hidden]{display:none}.research-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.research-nav a{display:flex;flex-direction:column;gap:3px;min-height:92px;padding:12px;border:1px solid #cadce8;border-radius:10px;text-decoration:none;color:#132c42;background:#f7fbfe;overflow-wrap:anywhere}.research-nav a:focus-visible,.research-nav a:hover{outline:2px solid #086ea4;outline-offset:2px}.research-nav .nav-number{font-size:12px;color:#086ea4;font-weight:700}.research-nav strong{font-size:15px}.research-nav small{font-size:12px}.research-back{display:inline-block;padding:8px 0;font-size:13px}.research-snapshot{background:#eef5f9;border-radius:9px;padding:10px;margin:12px 0 0}.research-snapshot p{margin:5px 0;white-space:pre-wrap}section[id],#operations-section{scroll-margin-top:12px}@media(min-width:650px){.research-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:320px){.research-nav{grid-template-columns:1fr}}.ops-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.ops-metric{border:1px solid #dce6ee;border-radius:8px;padding:9px;background:#f7fbfe;min-width:0}.ops-metric strong{display:block;font-size:20px;overflow-wrap:anywhere}.ops-metric small{display:block}.ops-meter{width:100%;height:15px;accent-color:#086ea4}.ops-links{display:flex;flex-wrap:wrap;gap:10px}.ops-links a{display:inline-block;padding:7px 0}@media(min-width:650px){.ops-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}.archive-chart{margin:12px 0}.archive-chart-row{margin:8px 0 12px}.archive-chart-label{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;font-size:13px}.archive-chart-bar{display:flex;height:15px;border:1px solid #c9d6de;border-radius:4px;overflow:hidden;margin:4px 0;background:#f1f5f8}.archive-chart-bar span{display:block;height:100%}.ac-saved{background:#218354}.ac-multiple{background:#cf941f}.ac-missing{background:#d5dfe6}.ac-unchecked{background:repeating-linear-gradient(135deg,#758899 0 3px,#eef2f5 3px 6px)}.archive-chart-legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px}.archive-chart-legend i{display:inline-block;width:12px;height:12px;border:1px solid #c9d6de;border-radius:2px;margin-right:4px;vertical-align:middle}.qc-known{background:#218354}.qc-excluded{background:#8a9eb0}.qc-unresolved{background:#d28b24}.qc-unknown{background:repeating-linear-gradient(135deg,#758899 0 3px,#eef2f5 3px 6px)}.qc-incomplete{background:#d28b24}.qc-invalid{background:#b84c4c}.qc-multiple{background:#9b79a9}.qc-missing{background:#d5dfe6}.qc-panel{border:1px solid #dce6ee;border-radius:9px;padding:12px;margin:10px 0}.qc-panel h3{font-size:15px;margin:12px 0 4px}.qc-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;font-size:12px}.qc-legend i{display:inline-block;width:11px;height:11px;border:1px solid #c9d6de;border-radius:2px;margin-right:4px;vertical-align:middle}.help-list details{border:1px solid #dce6ee;border-radius:8px;margin:10px 0;padding:10px}.help-list summary{font-weight:700;cursor:pointer;min-height:32px}.help-list ol,.help-list ul{padding-left:22px;margin:8px 0}.help-list li{margin:6px 0}.help-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.help-links a{overflow-wrap:anywhere;padding:6px 0}@media(max-width:360px){.help-links{grid-template-columns:1fr}}.history-cards{display:grid;gap:10px;margin:10px 0}.history-table{display:none}.history-card{min-width:0;border:1px solid #dce6ee;border-radius:9px;padding:12px;background:#f8fbfd;overflow-wrap:anywhere}.history-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}.history-card-head strong{font-size:16px}.history-result{font-size:12px;padding:3px 7px;border-radius:5px;border:1px solid #c9d6de;background:#fff;color:#435b6e}.history-result.ok{background:#e4f4e9;color:#14532d}.history-result.review{background:#fff0d4;color:#794b00}.history-result.error{background:#fae7e7;color:#842d2d}.history-date{display:block;margin-top:4px;font-size:12px;color:#526a7d}.history-metrics{margin:9px 0 0;padding:0}.history-metrics div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:1px solid #dce6ee;padding:5px 0}.history-metrics dt{font-size:13px;min-width:0}.history-metrics dd{margin:0;font-weight:700;white-space:nowrap}.history-reason{margin:7px 0 0;font-size:13px}@media(min-width:760px){.history-cards{display:none}.history-table{display:block}}.history-filter{padding:10px;border:1px solid #dce6ee;border-radius:8px;margin:12px 0}.history-filter .flex{align-items:end}.history-filter label{min-width:min(100%,145px);flex:1 1 42%}.history-filter input,.history-filter select{width:100%;min-width:0}.history-filter small{display:block;margin-top:6px}</style></head><body><header><h1>SOL BOAT AI | コース特性研究</h1><p>独自統計・過去レースの事後分析</p></header><main><p><a href="/">← SOL BOAT AIに戻る</a></p>
+<section class="note">研究専用。現行予想・投票・購入履歴は変更しません。取得元は既存の非公式 Boatrace Open API。決まり手は勝者の記録であり、負けた選手が試みた戦法は判定できません。少数標本・欠損のある統計を将来の確率と解釈しないでください。</section>
+<section id="research-menu"><h2>研究・管理メニュー</h2><p>目的の機能を選ぶと、同じページ内の該当箇所へ移動します。クラウド機能はログインしてから利用してください。</p><nav class="research-nav" aria-label="研究・管理機能"><a href="#collect-section"><span class="nav-number">01</span><strong>過去データ収集</strong><small>端末への取得・期間指定</small></a><a href="#cloud-section"><span class="nav-number">02</span><strong>クラウド保存・復元</strong><small>ログイン・バックアップ</small></a><a href="#calendar-section"><span class="nav-number">03</span><strong>月別カレンダー</strong><small>保存済み・未保存日</small></a><a href="#archive-section"><span class="nav-number">04</span><strong>5年間の蓄積状況</strong><small>保存率・容量</small></a><a href="#quality-section"><span class="nav-number">05</span><strong>データ品質管理</strong><small>内容照合・件数確認</small></a><a href="#repair-section"><span class="nav-number">06</span><strong>欠損データの確認</strong><small>再取得・比較</small></a><a href="#operations-section"><span class="nav-number">07</span><strong>自動収集の運用状況</strong><small>実行時刻・履歴リンク</small></a><a href="#racer-section"><span class="nav-number">08</span><strong>選手別の事後統計</strong><small>保存済みデータの集計</small></a><a href="#pattern-section"><span class="nav-number">09</span><strong>過去の決着パターン</strong><small>事後分析</small></a><a href="#sync-check-section"><span class="nav-number">10</span><strong>端末・クラウド比較</strong><small>保存日数・復元対象の確認</small></a><a href="#export-section"><span class="nav-number">11</span><strong>研究データ出力</strong><small>月別CSV・JSON</small></a><a href="#help-section"><span class="nav-number">12</span><strong>操作マニュアル</strong><small>初回設定・復元・エラー対応</small></a><a href="#history-section"><span class="nav-number">13</span><strong>管理操作履歴</strong><small>確認結果・エラー分類</small></a></nav><div class="research-snapshot"><strong>この画面での最終確認結果</strong><p id="menuArchive">5年間の保存状況：未確認</p><p id="menuQuality">データ品質：未確認</p><small>確認時点の数値です。自動更新ではありません。保存の最新状況は各機能で再確認してください。</small></div></section><section id="history-section"><a class="research-back" href="#research-menu">↑ 機能メニューへ</a><h2>13　管理操作履歴</h2><p>このブラウザで実行した主要な研究データ管理操作の結果を最大100件記録します。追加後の操作から記録されます。</p><div class="flex"><button id="historyRefresh">履歴を表示・更新</button><button id="historyExport">全履歴をCSV出力</button><button id="historyClear">操作履歴だけ消去</button></div><div class="history-filter"><div class="flex"><label>操作日（日本時間）<input type="date" id="historyDate"></label><label>操作の種類<select id="historyAction"><option value="">すべて</option></select></label><label>処理結果<select id="historyResult"><option value="">すべて</option></select></label><label>中断分類<select id="historyReason"><option value="">すべて</option></select></label></div><div class="flex" style="margin-top:8px"><button id="historyFilterReset">絞り込み解除</button><button id="historyFilteredExport" disabled>表示中の履歴をCSV出力</button></div><small>条件はすべて一致する履歴を表示します。絞り込みは表示のみで、記録を変更しません。</small></div><p id="historyStatus" class="status" role="status">履歴を確認できます。</p><div id="historyCards" class="history-cards" aria-label="管理操作履歴"></div><div class="tablewrap history-table"><table><thead><tr><th>日時（日本時間）</th><th>操作</th><th>結果</th><th>件数・日数</th><th>中断分類</th></tr></thead><tbody id="historyRows"></tbody></table></div><small>端末内のlocalStorageのみ。メールアドレス、パスワード、トークン、ファイル名、エラー原文は記録しません。サーバー側の定時実行履歴ではありません。ブラウザのデータ消去により履歴も消えます。履歴消去は研究データに影響しません。</small><p><a href="https://github.com/knsk019042-lgtm/boatrace-ai/actions/workflows/research-archive-schedule.yml" target="_blank" rel="noopener noreferrer">定時実行履歴はGitHubで確認</a></p></section><section id="help-section"><a class="research-back" href="#research-menu">↑ 機能メニューへ</a><h2>12　操作マニュアル・困ったとき</h2><p>研究データの保存・管理・過去記録の確認に関する操作ガイドです。ここから各機能へ移動できます。</p><div class="research-snapshot"><strong>最初に確認すること</strong><p>クラウドと端末は別々の保存先です。端末の保存データはブラウザ・URLごとに異なります。ブラウザのデータ消去や機種変更の前にクラウド保存またはJSON出力を確認してください。</p></div><div class="help-list"><details open><summary>初回ログイン・クラウドからの復元</summary><ol><li><a href="#cloud-section">02 クラウド保存・復元</a>で専用アカウントにログインします。</li><li><a href="#sync-check-section">10 端末・クラウド比較</a>で確認範囲を選び、「端末・クラウドを比較」を押します。</li><li>クラウドだけにある単一版の日が復元候補です。「復元候補を端末へ復元」を押します（1回最大30日）。</li><li>再比較後、必要に応じて残りを復元します。「保存内容を照合」で一致を確認します（1回最大50日）。</li></ol><p>既存の日は上書きされません。複数版の日は自動復元の対象外です。パスワードは他人に共有しないでください。</p></details><details><summary>普段の運用・保存状況の確認</summary><ol><li><a href="#operations-section">07 自動収集の運用状況</a>で「運用状況を更新」を押します。</li><li><a href="#archive-section">04 5年間の蓄積状況</a>で年別・月別の保存率を確認します。</li><li><a href="#quality-section">05 データ品質管理</a>で対象期間を選び、「データ品質を確認」を押します。</li><li>端末だけにデータがある場合は、<a href="#sync-check-section">10 端末・クラウド比較</a>で比較後、「バックアップ候補をクラウドへ保存」を使用します（1回最大30日）。</li></ol><p>一覧確認はファイルの存在確認です。内部診断完了は公式成績との全件一致を意味しません。</p></details><details><summary>機種変更・JSONファイルでのバックアップ</summary><ol><li>旧端末で<a href="#export-section">11 研究データ出力</a>を開き、対象月と研究データJSONを選びます。</li><li>「ファイルを出力」を押し、ダウンロード一覧で保存を確認します。必要な月ごとに保管します。</li><li>新端末の同じ研究ページでJSONファイルを選び、「取り込み前の確認」を押します。</li><li>SHA-256一致または旧形式の検査結果を確認し、追加候補がある場合に限り「不足日だけ端末へ追加」を押します。</li></ol><p>旧形式にはハッシュがありません。新形式でも電子署名による真正性の保証はありません。元の統合API用JSONとは取り込み先が異なります。</p></details><details><summary>通信・認証エラー、処理が中断した場合</summary><ul><li>通信エラー：接続を確認し、該当機能の一覧・内容確認を再実行してください。内容照合の一時的な通信障害は最大2回再試行します。</li><li>認証期限切れ：<a href="#cloud-section">02 クラウド保存・復元</a>で再ログインします。権限エラーの場合は設定を確認してください。</li><li>処理中：画面を開いたままにします。停止を押すと処理は可能な区切りで止まります。中断後は保存状況を再確認してください。</li><li>ボタンが押せない：ログイン、比較実施、追加候補の有無、他の処理が動いていないかを確認します。</li><li>ハッシュ・形式異常：ファイルを上書き・削除せず、異常日付と表示を記録してください。複数版も自動で統合しません。</li></ul></details><details><summary>自動収集が予定どおりに見えない場合</summary><p>設定上の実行時刻は日本時間04:17・16:17です。開始は遅れる場合があります。画面を閉じてもGitHub側の定期実行には影響しません。</p><ol><li><a href="#operations-section">07 運用状況</a>で保存日数と作成日時を確認します。</li><li><a href="https://github.com/knsk019042-lgtm/boatrace-ai/actions/workflows/research-archive-schedule.yml" target="_blank" rel="noopener noreferrer">GitHubの実行履歴</a>で定時実行と手動実行を区別し、成否を確認します。</li><li>失敗時は日時とエラーを記録します。履歴のない状態や保存日時だけで成功・失敗を断定しません。認証情報や設定をむやみに変更しないでください。</li></ol></details><details><summary>各管理機能へのショートカット</summary><div class="help-links"><a href="#collect-section">01 過去データ収集</a><a href="#cloud-section">02 クラウド保存・復元</a><a href="#calendar-section">03 月別カレンダー</a><a href="#archive-section">04 5年間の蓄積状況</a><a href="#quality-section">05 データ品質管理</a><a href="#repair-section">06 欠損データの確認</a><a href="#operations-section">07 自動収集の運用状況</a><a href="#sync-check-section">10 端末・クラウド比較</a><a href="#export-section">11 研究データ出力</a></div><p>08・09は保存済み過去データの事後統計です。品質管理や復元の代わりにはなりません。</p></details></div><small>このガイドは操作方法を表示するのみです。データ取得・保存・設定変更は自動で実行しません。</small></section><section id="collect-section"><a class="research-back" href="#research-menu">↑ 機能メニューへ</a><h2>01　過去データの収集</h2><div class="flex"><label>開始日<input type="date" id="from"></label><label>終了日（前日まで）<input type="date" id="to"></label></div><p>保存済みの日はスキップし、停止後も再開可能。5年まで指定できますが、まず30日程度で試してください。取得中は画面を開いてください。</p><div class="flex"><button id="collect" class="primary">指定期間を取得</button><button id="stop" disabled>停止</button><button id="coverage">保存状況</button><label>統合APIの日別JSONを追加<input id="files" type="file" accept=".json,application/json" multiple></label></div><p id="status" class="status" role="status">未確認</p><small>保存先はこのブラウザの専用IndexedDB。既存のデータは変更しません。クラウドへ保存するには下の専用機能を利用してください。</small></section>
+<section id="cloud-section"><a class="research-back" href="#research-menu">↑ 機能メニューへ</a><h2>クラウド保存・復元（Supabase）</h2><p>既存の専用アカウントでログインし、上で指定した期間の保存済み研究データを日別にバックアップできます。認証情報は画面を閉じると消えます。</p><div class="flex"><label>メールアドレス<input id="cloudEmail" type="email" autocomplete="username"></label><label>パスワード<input id="cloudPassword" type="password" autocomplete="current-password"></label><button id="cloudLogin" class="primary">ログイン</button><button id="cloudLogout" disabled>ログアウト</button></div><div class="flex" style="margin-top:10px"><button id="cloudBackup" class="primary" disabled>指定期間をクラウド保存</button><button id="cloudRestore" disabled>未保存の日をクラウドから復元</button></div><p id="cloudStatus" class="status" role="status">未接続</p><small>保存先は既存の sol-boat-backup バケット内のコース研究専用ファイル。既存のクラウドファイル・端末の保存済み日は上書きしません。復元は欠けた日だけ。保存後に内容を照合します。取得そのものをクラウド側で実行する機能ではありません。</small></section><section id="calendar-section"><a class="research-back" href="#research-menu">↑ 機能メニューへ</a><h2>クラウド蓄積状況（月別）</h2><p>上のクラウド機能でログイン後、対象月を指定してください。保存ファイルの一覧を読み取るだけで、追加・上書き・削除は行いません。</p><div class="flex"><label>対象月<input id="archiveMonth" type="month" min="2020-01"></label><button id="archiveRefresh" class="primary" disabled>保存状況を確認</button></div><p id="archiveStatus" class="status" role="status">ログイン後に確認できます。</p><p id="archiveSummary" class="archive-summary"></p><div id="archiveCalendar" class="archive-grid" hidden aria-label="月別保存カレンダー"></div><small>緑：1ファイルあり／灰：未保存／黄：複数版あり（要確認）。未来・当日は対象外。保存の有無はファイル名による確認で、内容の完全性・累計レース数・契約全体の残容量を保証しません。</small></section><section id="archive-section"><a class="research-back" href="#research-menu">↑ 機能メニューへ</a><h2>クラウド蓄積状況（過去5年）</h2><p>前日から5年前までの保存ファイルを年別・月別に集計します。ログイン後に確認してください。</p><div class="flex"><button id="archiveAllRefresh" class="primary" disabled>5年間の保存状況を確認</button><button id="archiveAllStop" disabled>確認を停止</button></div><p id="archiveAllStatus" class="status" role="status">未確認</p><p id="archiveAllSummary" class="archive-summary"></p><div id="operations-section" style="border:1px solid #dce6ee;border-radius:9px;padding:12px;margin:10px 0"><a class="research-back" href="#research-menu">↑ 機能メニューへ</a><h2>運用管理ダッシュボード</h2><p>クラウド研究ファイルの保存状況と定期収集の運用情報を確認できます。</p><div class="flex"><button id="opsRefresh" class="primary" disabled>運用状況を更新</button><button id="opsStop" disabled>確認を停止</button></div><p id="opsChecked" class="status" role="status">ログイン後に確認できます。</p><div class="ops-grid"><div class="ops-metric"><small>保存済みの日数</small><strong id="opsSaved">—</strong></div><div class="ops-metric"><small>確認済み範囲の未保存</small><strong id="opsMissing">—</strong></div><div class="ops-metric"><small>未確認の日数</small><strong id="opsUnchecked">—</strong></div><div class="ops-metric"><small>研究ファイル容量</small><strong id="opsSize">—</strong></div><div class="ops-metric"><small>研究ファイル数</small><strong id="opsFiles">—</strong></div><div class="ops-metric"><small>複数版の日数</small><strong id="opsMultiple">—</strong></div></div><label for="opsProgress">全対象日数に対する保存確認率</label><progress id="opsProgress" class="ops-meter" max="1" value="0" hidden></progress><p id="opsRate" class="status">未確認</p><p id="archiveOps" class="status">5年間の保存状況を確認すると表示されます。</p><div class="research-snapshot"><strong>自動収集の設定・実行履歴</strong><p>定期実行：日本時間 04:17・16:17（各回最大6日、1日最大12日。開始時刻は遅れる場合あり）。</p><p>初期動作確認：2026年12月11日朝の手動実行で6日分の保存・照合に成功。</p><p>現在の定時実行の成功・失敗はこの画面では直接取得していません。</p><div class="ops-links"><a href="https://github.com/knsk019042-lgtm/boatrace-ai/actions/workflows/research-archive-schedule.yml" target="_blank" rel="noopener noreferrer">最新の実行履歴・成否を確認</a><a href="https://github.com/knsk019042-lgtm/boatrace-ai/actions/runs/48672014930" target="_blank" rel="noopener noreferrer">初期確認の実行記録</a></div></div><div class="ops-links"><a href="#quality-section">内容・欠損の品質確認</a><a href="#sync-check-section">端末・クラウド比較</a><a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer">契約全体の使用容量・残容量を確認</a></div><small>ファイル作成日時は手動保存も含み、自動収集の最終成功日時ではありません。保存日数はファイル名の存在確認で、内容の完全性は別途検証してください。容量は確認できた研究ファイルのみです。読み取り専用で、保存・削除は行いません。</small></div><div style="border:1px solid #dce6ee;border-radius:9px;padding:12px;margin:10px 0"><h2>年別・月別の保存状況グラフ</h2><p id="archiveChartStatus" class="status">5年間の保存状況を確認すると表示されます。</p><div class="archive-chart-legend"><span><i class="ac-saved"></i>単一版保存</span><span><i class="ac-multiple"></i>複数版</span><span><i class="ac-missing"></i>未保存</span><span><i class="ac-unchecked"></i>未確認</span></div><h3>年別の保存率</h3><div id="archiveYearChart" class="archive-chart"></div><div class="flex"><label>月別の表示年<select id="archiveChartYear" disabled></select></label></div><div id="archiveMonthChart" class="archive-chart"></div><small>対象期間内の日数を分母とします。複数版は保存済み日数の内数です。未確認を未保存とみなしません。保存ファイルの存在を表すグラフで、レース内容の品質や公式成績との一致は別途確認してください。</small><p><a href="#quality-section">データ品質管理へ移動</a></p></div><details><summary>月別の研究ファイル容量</summary><div class="tablewrap"><table><thead><tr><th>年月</th><th>ファイル数</th><th>容量</th></tr></thead><tbody id="archiveSizeRows"></tbody></table></div></details><div class="tablewrap"><table><thead><tr><th>年</th><th>保存 / 対象日</th><th>保存率</th><th>未保存</th><th>複数版</th><th>研究ファイル容量</th></tr></thead><tbody id="archiveYearRows"></tbody></table></div><details><summary>月別の内訳</summary><div class="tablewrap"><table><thead><tr><th>年月</th><th>保存 / 対象日</th><th>保存率</th><th>未保存</th><th>複数版</th><th>ファイル数</th></tr></thead><tbody id="archiveAllRows"></tbody></table></div></details><small>ファイル名・一覧メタデータによる読み取り専用の集計です。研究ファイルのみの容量であり、生データ・他のバックアップ・契約全体の残容量は含みません。内容照合や学習の進捗を示すものではありません。確認中は画面を開いてください。</small></section><section id="sync-check-section"><a class="research-back" href="#research-menu">↑ 機能メニューへ</a><h2>端末・クラウドの保存状況比較</h2><p>このブラウザとクラウドの日付一覧を比較します。保存内容の一致や復元成功を保証するものではありません。</p><div class="flex"><label>確認範囲<select id="syncScope"><option value="all">過去5年</option><option value="month">指定月</option></select></label><label>対象月<input type="month" id="syncMonth" min="2020-01"></label><button id="syncCheck" class="primary" disabled>端末・クラウドを比較</button><button id="syncStop" disabled>停止</button></div><p id="syncStatus" class="status" role="status">ログイン後に確認できます。</p><p id="syncSummary" class="archive-summary"></p><div style="border:1px solid #dce6ee;border-radius:9px;padding:12px;margin:10px 0"><h2>端末の不足バックアップ</h2><p>端末だけに存在する日を最大30日ずつクラウドに追加します。保存直前にクラウドの一覧を再確認し、既存ファイルがあれば保留します。</p><div class="flex"><button id="syncBackup" class="primary" disabled>バックアップ候補をクラウドへ保存</button><button id="syncBackupStop" disabled>停止</button></div><p id="syncBackupStatus" class="status" role="status">先に端末・クラウド比較を実行してください。</p><small>端末の日別形式を検証し、上書き禁止で追加した後にクラウドから読み直して照合します。同時に別の保存処理が動いた場合は複数版が生じる可能性があるため、保存後にも一覧を確認します。確認中は画面を開いてください。</small></div><div style="border:1px solid #dce6ee;border-radius:9px;padding:12px;margin:10px 0"><h2>不足分だけ端末へ復元</h2><p>比較済みの単一版ファイルだけを最大30日ずつ復元します。端末の既存データは上書きしません。クラウドのファイルも変更しません。</p><button id="syncRestore" class="primary" disabled>復元候補を端末へ復元</button> <button id="syncRestoreStop" disabled>停止</button><p id="syncRestoreStatus" class="status" role="status">先に端末・クラウド比較を実行してください。</p><small>復元前にクラウドのハッシュと保存形式を検証し、追加後に端末から読み直して照合します。処理中は画面を開いてください。</small></div><div class="tablewrap"><table><thead><tr><th>年月</th><th>両方にあり</th><th>クラウドのみ</th><th>端末のみ</th><th>両方なし</th><th>複数版</th><th>未確認</th></tr></thead><tbody id="syncRows"></tbody></table></div><div style="border:1px solid #dce6ee;border-radius:9px;padding:12px;margin:10px 0"><h2>端末・クラウドの内容照合</h2><p>両方に保存されている単一版の日を1回最大50日ずつ検証します。クラウドのハッシュ・形式を確認し、端末の内容と比較します。一時的な通信障害は最大2回再試行し、確認済みの結果を画面内に保持します。</p><div class="flex"><button id="syncVerify" class="primary" disabled>保存内容を照合</button><button id="syncVerifyStop" disabled>停止</button></div><p id="syncVerifyStatus" class="status" role="status">先に端末・クラウド比較を実行してください。</p><p id="syncVerifySummary" class="archive-summary"></p><details><summary>不一致・保留・異常の日付</summary><p id="syncVerifyDetails" class="status"></p></details><small>一致は保存内容の比較結果です。公式成績との全件照合ではありません。キーの並び順だけが異なるJSONは内容一致として別集計します。複数版・一覧変更・通信障害は未照合として区別します。データの追加・上書き・削除は行いません。確認中は画面を開いてください。</small></div><details><summary>クラウドのみの日付（復元候補）</summary><p id="syncCloudOnly" class="status"></p></details><details><summary>端末のみの日付（バックアップ候補）</summary><p id="syncLocalOnly" class="status"></p></details><small>一覧を確認するだけで、追加・上書き・削除は行いません。複数版の日は自動復元候補から除外します。端末のみの日も内容検証後に保存してください。操作は既存のクラウド保存・復元機能から行えます。</small><p><a href="#cloud-section">クラウド保存・復元へ移動</a></p></section><section id="quality-section"><a class="research-back" href="#research-menu">↑ 機能メニューへ</a><h2>クラウドデータ品質検証</h2><p>保存ファイルを読み込み、ハッシュ・形式・件数・欠損診断を検証します。複数版の日は重複集計を避けるため保留します。</p><div class="flex"><label>確認範囲<select id="qualityScope"><option value="month">指定月</option><option value="year">指定年</option><option value="all">過去5年</option></select></label><label>対象年月<input type="month" id="qualityMonth" min="2020-01"></label><button id="qualityStart" class="primary" disabled>データ品質を確認</button><button id="qualityStop" disabled>停止</button></div><p id="qualityStatus" class="status" role="status">ログイン後に確認できます。</p><p id="qualitySummary" class="archive-summary"></p><div class="qc-panel"><h2>データ品質グラフ</h2><p id="qualityChartStatus" class="status">品質検証を実行すると表示されます。</p><div class="flex"><label>グラフ表示範囲<select id="qualityChartScope" disabled><option value="all">確認対象全体</option></select></label></div><div id="qualityChartBody"></div><small>レースの構成比は内容照合済みの日の元レース数が分母です。診断不明日は全レースを診断不明枠に分類し、未保存・複数版・異常・未確認の日はレース数を推計しません。「内部診断完了」は公式成績との全件一致を意味しません。公式中止との照合は下の参考情報を確認してください。</small></div><p id="officialCancelSummary" class="archive-summary"></p><p id="tieReviewSummary" class="archive-summary"></p><details id="tieReviewPanel" hidden><summary>同着の可能性・確認資料</summary><p id="tieReviewDetails" class="status"></p><p><a href="https://www.boatrace-biwako.jp/uploads/pdf/syussou/20261202_03.pdf" target="_blank" rel="noopener noreferrer">びわこ公式競走成績表</a> ／ <a href="https://krodas.krcapp.com/races/2026-12-01/11/2/result" target="_blank" rel="noopener noreferrer">参考結果1</a> ／ <a href="https://regimag.jp/motorboat_race/course/c/biwako/ymd/20261201/rid/270902/" target="_blank" rel="noopener noreferrer">参考結果2</a></p><small>参考サイトでは5着同着と記載されていますが、公式成績表の抽出結果とは一致せず、原本画像による確認は未完了です。参考情報の一致だけで除外・正常化は行いません。</small></details><details><summary>公式中止情報との照合根拠</summary><p id="officialCancelDetails" class="status"></p><p><a href="https://www.bp-umeda.com/umeda/sp/news/?storyid=3116" target="_blank" rel="noopener noreferrer">11月24日 大村中止告知</a> ／ <a href="https://www.boatrace-tokuyama.jp/modules/raceinfo/?page=index_resultlist&amp;resultday=20261128" target="_blank" rel="noopener noreferrer">11月28日 徳山結果一覧</a> ／ <a href="https://www.boatrace.jp/owpc/pc/race/index?hd=20261206&amp;jcd=22" target="_blank" rel="noopener noreferrer">12月6日 福岡開催情報</a></p><small>確認済みの日付・場・レース番号を登録した照合表です。公式情報の自動取得ではありません。元ファイルと元の診断件数は変更せず、確認済み中止を参考内訳として表示します。</small></details><div class="tablewrap"><table><thead><tr><th>年・月</th><th>照合済日</th><th>完全日</th><th>元レース数</th><th>正常形式・決まり手判明</th><th>除外</th><th>未解決</th><th>診断不明日</th><th>未保存日</th><th>複数版日</th><th>異常ファイル日</th><th>未確認日</th></tr></thead><tbody id="qualityRows"></tbody></table></div><details><summary>欠損・異常・保留の詳細</summary><p id="qualityDetails" class="status"></p></details><small>「完全」は保存データ内部の診断で未解決がないことを示し、公式の全レースとの照合ではありません。除外（返還・中止等）と未解決は別集計。旧形式は診断不明とします。容量は上の一覧で確認できますが、Supabase契約全体の使用量・残容量は管理ダッシュボードで別途確認してください。<a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer">Supabase管理画面</a>。読み取り専用。確認中は画面を開いてください。</small></section><section id="export-section"><a class="research-back" href="#research-menu">↑ 機能メニューへ</a><h2>研究データ出力（月別）</h2><p>この端末の保存済み研究データを指定月ごとに出力します。クラウドだけにある日は先に端末へ復元してください。ログイン不要です。</p><div class="flex"><label>対象月<input type="month" id="exportMonth" min="2020-01"></label><label>出力形式<select id="exportFormat"><option value="daily">日別保存・品質一覧 CSV</option><option value="issues">欠損・異常の一覧 CSV</option><option value="json">研究データ JSON（保存内容）</option></select></label><button id="exportRun" class="primary">ファイルを出力</button><button id="exportStop" disabled>停止</button></div><p id="exportStatus" class="status" role="status">対象月と形式を選択してください。</p><small>CSVはExcel向けUTF-8 BOM付き。日別一覧は未保存・形式異常・旧形式も区別します。JSONは端末の検証済み保存データと出力時の状態一覧にSHA-256を付けた形式です。元の統合API形式とは異なります。下の専用機能から再取り込みできます。既存データの上書き・削除は行いません。</small><div style="border-top:1px solid #dce6ee;margin-top:15px;padding-top:12px"><h2>研究データ JSONの再取り込み</h2><p>このページで出力した月別JSON専用です。ファイルを選び、まず読み取り専用で確認します。追加操作は別ボタンで行い、端末に既存の日付は内容が違っていても上書きしません。</p><div class="flex"><label>月別JSONファイル<input id="importFile" type="file" accept=".json,application/json"></label><button id="importPreview" class="primary" disabled>取り込み前の確認</button><button id="importApply" disabled>不足日だけ端末へ追加</button><button id="importStop" disabled>停止</button></div><p id="importStatus" class="status" role="status">ファイルを選択してください。</p><details><summary>確認・保留の日付</summary><p id="importDetails" class="status"></p></details><small>最大31日・64 MiB。ファイル全体の形式と日付を検証し、追加後に読み直して内容を比較します。新形式はSHA-256を検証し、不一致なら追加を禁止します。旧形式はハッシュなしと明示して形式検査します。ハッシュは電子署名ではなく、意図的な改変や公式成績・出力元の真正性を保証しません。クラウドには書き込みません。</small></div></section><section id="repair-section"><a class="research-back" href="#research-menu">↑ 機能メニューへ</a><h2>未解決データの再取得・比較</h2><p>上の品質検証で確認した未解決日を、同じ非公式APIから再取得して比較します。1回最大10日。クラウド・端末の保存済みファイルは変更しません。</p><div class="flex"><button id="repairPreview" class="primary" disabled>未解決日の再取得・比較</button><button id="repairStop" disabled>停止</button></div><p id="repairStatus" class="status" role="status">先に品質検証を行ってください。</p><p id="repairSummary" class="archive-summary"></p><div class="tablewrap"><table><thead><tr><th>日付</th><th>元レース数 前→後</th><th>未解決 前→後</th><th>正常形式 前→後</th><th>判定</th></tr></thead><tbody id="repairRows"></tbody></table></div><details><summary>レース別の比較詳細</summary><p id="repairDetails" class="status"></p></details><small>改善候補は、元件数が同じで既存の正常データが変化せず、未解決件数が減った場合に限ります。公式結果との照合ではなく、保存内容の変更・修復実行は行いません。再取得に失敗した場合は未比較として残します。</small></section><section id="racer-section"><a class="research-back" href="#research-menu">↑ 機能メニューへ</a><h2>02　選手のコース別特性</h2><div class="flex"><label>選手登録番号（空欄＝全国）<input id="id" inputmode="numeric" maxlength="4" placeholder="例：4000"></label><label>場番号（空欄＝全国）<input id="venue" type="number" min="1" max="24"></label><button class="primary" id="analyze">集計</button></div><p id="report" class="status"></p><div class="tablewrap"><table><thead><tr><th>コース</th><th>走数</th><th>1着率</th><th>2連対率</th><th>3連対率</th><th>平均ST</th><th>決まり手判明数</th><th>イン逃げ発生率</th><th>逃げ勝ち</th><th>差し勝ち</th><th>まくり勝ち</th><th>まくり差し勝ち</th><th>1C差され</th><th>1Cまくられ</th><th>1Cまくり差され</th></tr></thead><tbody id="profiles"></tbody></table></div><p><small>逃がし率：2～6コースの当該選手が出走した、決まり手判明レースのうち1コースが逃げた割合。決まり手別勝ち・負け率も決まり手判明数が分母。イン逃げ発生率は1コースでは本人の逃げ勝ち率。全6艇の着順が正常なレースに限定。返還項目のない旧データは決まり手と単一の3連単払戻が着順と一致する場合のみ暫定集計（返還なしを保証するものではありません）。少数例（30走未満）は注意表示。</small></p></section>
+<section id="pattern-section"><a class="research-back" href="#research-menu">↑ 機能メニューへ</a><h2>03　決着パターン・スタート隊形（事後分析）</h2><div class="flex"><label>対象コース<select id="course"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>勝者の決まり手<select id="tech"><option value="0">全決まり手</option><option value="1">逃げ</option><option value="2">差し</option><option value="3">まくり</option><option value="4">まくり差し</option><option value="5">抜き</option><option value="6">恵まれ</option></select></label><label>対象コースの本番ST（隣接内側比）<select id="band"><option value="all">全隊形</option><option value="fast">0.05秒以上先行</option><option value="even">差0.04秒以内</option><option value="slow">0.05秒以上遅れ</option><option value="unknown">不明</option></select></label><button id="patterns" class="primary">条件別集計</button></div><p id="patternReport" class="status"></p><div class="tablewrap"><table><thead><tr><th>2着までの進入順</th><th>件数</th><th>構成比</th><th>3着までの進入順</th><th>件数</th><th>構成比</th></tr></thead><tbody id="patternRows"></tbody></table></div><small>実際の進入コース順で集計（艇番とは異なる場合あり）。1コースだけは2コースと比較。決まり手条件は勝者全体を指し、対象選手が攻めたかは不明。本番STは事前に利用できないため、予想機能とは分離しています。</small></section>
+<section><small>データ仕様：<a href="https://boatraceopenapi.github.io/" target="_blank" rel="noopener">Boatrace Open API（非公式）</a> ／ <a href="https://www.boatrace.jp/owpc/pc/extra/data/download.html" target="_blank" rel="noopener">公式競走成績ダウンロード</a>（公式LZHの直接取込は未対応）。</small></section></main><script>
+"use strict";
+function compactRace(r,day){
+  const z=r?.result;
+  if(r?.date!==day||!z||(z.refunds!==undefined&&(!Array.isArray(z.refunds)||z.refunds.length))||/同着|返還|不成立|中止/.test(z.remarks||""))return null;
+  const v=Number(r.stadium_number),race=Number(r.race_number);
+  if(!Number.isInteger(v)||v<1||v>24||!Number.isInteger(race)||race<1||race>12)return null;
+  const boats=[];
+  for(let i=1;i<=6;i++){
+    const a=r.racers?.[i],b=z.racers?.[i],id=String(b?.number??a?.number??"");
+    if(!/^\d{4}$/.test(id)||a?.number!=null&&String(a.number)!==id||!Number.isInteger(b?.course_number)||b.course_number<1||b.course_number>6||!Number.isInteger(b?.place_number)||b.place_number<1||b.place_number>6)return null;
+    boats.push({id,c:b.course_number,p:b.place_number,st:typeof b.start_timing==="number"&&b.start_timing>=0&&b.start_timing<=1?b.start_timing:null});
+  }
+  if(["id","c","p"].some(k=>new Set(boats.map(b=>b[k])).size!==6))return null;
+  const t=Number.isInteger(z.technique_number)&&z.technique_number>=1&&z.technique_number<=6?z.technique_number:null;
+  const order=boats.slice().sort((a,b)=>a.p-b.p).map(b=>b.c);
+  const legacy=z.refunds===undefined;
+  if(legacy){const trifecta=z.payouts?.trifecta,expected=[1,2,3].map(p=>boats.find(b=>b.p===p)).map(b=>Object.values(z.racers).findIndex(x=>x.course_number===b.c)+1).join("-");if(t===null||!Array.isArray(trifecta)||trifecta.length!==1||trifecta[0]?.combination!==expected||!(Number(trifecta[0]?.amount)>0))return null;}
+  return {v,race,t,legacy,boats:boats.sort((a,b)=>a.c-b.c),order};
+}
+function profile(rows,id){
+  const p=Array.from({length:6},(_,i)=>({c:i+1,n:0,w:0,top2:0,top3:0,known:0,escape:0,own:[0,0,0,0,0,0,0],lost:[0,0,0,0,0,0,0],stSum:0,stN:0}));
+  for(const r of rows)for(const b of r.boats){
+    if(id&&b.id!==id)continue;
+    const s=p[b.c-1];s.n++;s.w+=Number(b.p===1);s.top2+=Number(b.p<=2);s.top3+=Number(b.p<=3);
+    if(b.st!==null){s.stN++;s.stSum+=b.st}
+    if(r.t!==null){s.known++;s.escape+=Number(r.t===1&&r.order[0]===1);if(b.p===1)s.own[r.t]++;else if(b.c===1)s.lost[r.t]++;}
+  }
+  return p;
+}
+function startBand(r,c){
+  const a=r.boats[c-1],b=r.boats[c===1?1:c-2];
+  if(!a||!b||a.st===null||b.st===null)return "unknown";
+  const d=Math.round((a.st-b.st)*100);
+  return d<=-5?"fast":d>=5?"slow":"even";
+}
+function summarize(rows,{id="",course=2,tech=0,band="all"}={}){
+  const selected=rows.filter(r=>(!id||r.boats[course-1].id===id)&&(band==="all"||startBand(r,course)===band));
+  const all=selected.filter(r=>r.t!==null);
+  const wins=all.filter(r=>r.order[0]===course&&(!tech||r.t===tech));
+  const outcomes=all.filter(r=>!tech||r.t===tech);
+  const patterns={};for(const r of outcomes){const k=r.order.slice(0,3).join("-");patterns[k]=(patterns[k]||0)+1}
+  const pair={};for(const r of outcomes){const k=r.order.slice(0,2).join("-");pair[k]=(pair[k]||0)+1}
+  return {n:selected.length,known:all.length,match:outcomes.length,ownWins:wins.length,patterns,pair};
+}
+const $=id=>document.getElementById(id), dayAgo=n=>{const d=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());return new Date(Date.parse(d)-n*86400000).toISOString().slice(0,10)};
+$("from").value=dayAgo(30);$("to").value=dayAgo(1);$("from").max=$("to").max=dayAgo(1);
+let busy=false,stop=false;
+function range(){const a=$("from").value,b=$("to").value;if(!a||!b||a>b||b>=dayAgo(0)||a<"2020-01-01"||Date.parse(b)-Date.parse(a)>1827*86400000)throw Error("2020年以降・前日まで・5年以内を指定してください");return [a,b]}
+function db(){return new Promise((res,rej)=>{const q=indexedDB.open("sol-boat-course-research-v31",1);q.onupgradeneeded=()=>q.result.createObjectStore("days",{keyPath:"day"});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+function req(d,mode,fn){return new Promise((res,rej)=>{const tx=d.transaction("days",mode),q=fn(tx.objectStore("days"));let result;q.onsuccess=()=>result=q.result;tx.oncomplete=()=>res(result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}
+function days(a,b){const out=[];for(let t=Date.parse(a);t<=Date.parse(b);t+=86400000)out.push(new Date(t).toISOString().slice(0,10));return out}
+function diagnoseRace(r,day){
+ const z=r?.result,labels={7:"妨害失格",8:"エンスト失格",9:"転覆失格",10:"落水失格",11:"沈没失格",12:"不完走失格",13:"失格",14:"フライング",15:"出遅れ",16:"欠場"};
+ if(Array.isArray(z?.refunds)&&z.refunds.length)return {excluded:true,why:"返還"};
+ const remark=String(z?.remarks||"").match(/同着|返還|中止|不成立/);
+ if(remark)return {excluded:true,why:remark[0]};
+ if(/中止|順延/.test(r.day_number_source||""))return {excluded:true,why:"中止・順延"};
+ if(!z)return {why:"結果なし"};
+ if(!z.racers)return {why:"選手結果なし"};
+ const reasons=[],abnormal=[],ids=[],courses=[],places=[];
+ if(z.refunds!==undefined&&!Array.isArray(z.refunds))reasons.push("返還情報の形式不明");
+ for(let i=1;i<=6;i++){
+  const a=r.racers?.[i],b=z.racers?.[i];if(!b){reasons.push(i+"号艇:結果なし");continue}
+  const id=String(b.number??a?.number??"");
+  if(!/^\d{4}$/.test(id)||a?.number!=null&&String(a.number)!==id)reasons.push(i+"号艇:登録番号不一致");else ids.push(id);
+  if(Object.hasOwn(labels,b.place_number)&&Number.isInteger(b.place_number)){abnormal.push(labels[b.place_number]);continue}
+  if(!Number.isInteger(b.place_number)||b.place_number<1||b.place_number>6)reasons.push(i+"号艇:着順="+String(b.place_number??"欠損"));else places.push(b.place_number);
+  if(!Number.isInteger(b.course_number)||b.course_number<1||b.course_number>6)reasons.push(i+"号艇:進入="+String(b.course_number??"欠損"));else courses.push(b.course_number);
+ }
+ if(abnormal.length)return {excluded:true,why:[...new Set(abnormal)].join("・")};
+ if(new Set(ids).size!==ids.length)reasons.push("登録番号重複");
+ if(new Set(courses).size!==courses.length)reasons.push("進入コース重複");
+ if(new Set(places).size!==places.length)reasons.push("着順重複");
+ if(reasons.length)return {why:reasons.join("、")};
+ if(!Number.isInteger(z.technique_number)||z.technique_number<1||z.technique_number>6)return {why:"決まり手不明"};
+ if(z.refunds===undefined)return {why:"旧形式:払戻と着順の照合不一致"};
+ return {why:"その他の検証不一致"};
+}
+function pack(data,day){const s=data?.programs?.stadiums;if(!s||typeof s!=="object")throw Error("統合API形式ではありません");const rs=Object.values(s).flatMap(v=>Object.values(v.races||{}));if(!rs.length||rs.length>288||rs.some(r=>r.date!==day))throw Error("日付・件数不一致");const map=new Map(),seen=new Set(),issues=[],excludedReasons={};let excluded=0;for(const r of rs){const k=Number(r.stadium_number)+"/"+Number(r.race_number);if(seen.has(k))throw Error("重複レース");seen.add(k);const x=compactRace(r,day);if(x)map.set(k,x);if(x?.t!=null)continue;const d=diagnoseRace(r,day);if(d.excluded){excluded++;excludedReasons[d.why]=(excludedReasons[d.why]||0)+1;continue}issues.push({key:k,why:d.why});}return {day,rows:[...map.values()],sourceCount:rs.length,excluded,excludedReasons,issues,diagnosticVersion:2,complete:issues.length===0}}
+function save(d,x){return new Promise((res,rej)=>{const tx=d.transaction("days","readwrite"),s=tx.objectStore("days"),q=s.get(x.day);q.onsuccess=()=>{const old=q.result;if(!old||(x.rows.length>=old.rows.length&&x.rows.filter(r=>r.t!==null).length>=old.rows.filter(r=>r.t!==null).length&&(!old.complete||x.complete)))s.put(x)};tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}
+function setBusy(v){busy=v;for(const id of ["collect","coverage","files","analyze","patterns","from","to","id","venue","course","tech","band","exportMonth","exportFormat","exportRun"])$(id).disabled=v;$("stop").disabled=!v;cloudButtons();importButtons()}
+async function run(fn){if(busy)return;setBusy(true);stop=false;try{await fn()}catch(e){$("status").textContent="未完了："+e.message}finally{setBusy(false)}}
+$("stop").onclick=()=>stop=true;
+$("collect").onclick=()=>run(async()=>{const [a,b]=range(),d=await db(),list=days(a,b);let ok=0,skip=0,fail=0,partial=0;try{for(const day of list){if(stop)break;const old=await req(d,"readonly",s=>s.get(day));if(old?.complete&&old.diagnosticVersion===2){skip++;continue}try{const r=await fetch("/api/races?date="+encodeURIComponent(day),{cache:"no-store",signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error("HTTP "+r.status);const x=pack(await r.json(),day);await save(d,x);ok++;if(!x.complete)partial++}catch(e){fail++;if(e.name==="QuotaExceededError")throw e} $("status").textContent=day+"："+(ok+skip+fail)+"/"+list.length+"日／追加・更新 "+ok+"／既存 "+skip+"／要再確認 "+partial+"／失敗 "+fail;await new Promise(r=>setTimeout(r,500))} $("status").textContent+=(stop?"\n停止しました":"\n収集処理終了")+"。未取得・不完全な日は再取得できます。"}finally{d.close()}});
+$("files").onchange=()=>run(async()=>{const d=await db();let ok=0,fail=0;try{for(const f of $("files").files){if(stop)break;try{if(f.size>30*1024*1024)throw Error("ファイルが大きすぎます");const j=JSON.parse(await f.text()),rs=Object.values(j.programs?.stadiums||{}).flatMap(v=>Object.values(v.races||{})),day=rs[0]?.date;if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day<"2020-01-01"||day>=dayAgo(0))throw Error("過去日のJSONが必要です");await save(d,pack(j,day));ok++}catch(e){fail++}}$("status").textContent="読込 "+ok+"日／失敗 "+fail+"件"}finally{d.close();$("files").value=""}});
+async function readRows(){const [a,b]=range(),d=await db(),rows=[];let saved=0,complete=0,known=0,source=0,excluded=0,unresolved=0,diagnosticDays=0,details=[],excludedReasons={};const venue=$("venue").value;if(venue&&(!Number.isInteger(+venue)||+venue<1||+venue>24))throw Error("場番号は1～24です");try{for(const day of days(a,b)){if(stop)throw Error("集計停止");const x=await req(d,"readonly",s=>s.get(day));if(!x)continue;saved++;if(x.complete)complete++;source+=Number(x.sourceCount)||0;if(x.diagnosticVersion===2&&Array.isArray(x.issues)){diagnosticDays++;excluded+=x.excluded||0;unresolved+=x.issues.length;for(const [k,n] of Object.entries(x.excludedReasons||{}))excludedReasons[k]=(excludedReasons[k]||0)+n;if(x.issues.length)details.push(day+' '+x.issues.length+'件：'+x.issues.slice(0,4).map(i=>i.key+' '+i.why).join('、'));}for(const r of x.rows)if(!venue||r.v===+venue){rows.push(r);if(r.t!==null)known++}if(saved%30===0)$("status").textContent="保存データ集計中 "+saved+"日"}return {rows,saved,complete,known,source,excluded,unresolved,diagnosticDays,details,excludedReasons,expected:days(a,b).length}}finally{d.close()}}
+const pct=(n,d)=>d?(100*n/d).toFixed(1)+"% ("+n+")":"—";
+function line(el,values){const tr=document.createElement("tr");for(const v of values){const td=document.createElement("td");td.textContent=v;tr.append(td)}el.append(tr)}
+function validId(){const id=$("id").value.trim();if(id&&!/^\d{4}$/.test(id))throw Error("登録番号は4桁です");return id}
+const coverageText=x=>"保存 "+x.saved+"/"+x.expected+"日（取得内容の完了扱い "+x.complete+"日）／対象 "+x.rows.length+"レース／決まり手判明 "+x.known+"レース。";
+$("coverage").onclick=()=>run(async()=>{const x=await readRows();$("status").textContent=coverageText(x)+"\n配信元の掲載件数（全場） "+x.source+"件／理由確認済み日 "+x.diagnosticDays+"/"+x.saved+"日／明示的除外 "+x.excluded+"件／要確認 "+x.unresolved+"件。"+(x.diagnosticDays<x.saved?"\n旧保存分は期間を再取得すると詳細判定できます。":"")+(Object.keys(x.excludedReasons).length?"\n除外内訳："+Object.entries(x.excludedReasons).map(([k,n])=>k+" "+n+"件").join("／"):"")+(x.details.length?"\n"+x.details.slice(0,30).join("\n"):"")});
+$("analyze").onclick=()=>run(async()=>{const id=validId(),x=await readRows();$("profiles").replaceChildren();for(const p of profile(x.rows,id)){line($("profiles"),[p.c,p.n+(p.n<30?" ※":""),pct(p.w,p.n),pct(p.top2,p.n),pct(p.top3,p.n),p.stN?(p.stSum/p.stN).toFixed(3):"—",p.known,pct(p.escape,p.known),...p.own.slice(1,5).map(n=>pct(n,p.known)),...p.lost.slice(2,5).map(n=>p.c===1?pct(n,p.known):"—")])}$("report").textContent=(id?"登録番号 "+id:"全選手")+"／"+coverageText(x)+" ※30走未満は参考値";$("status").textContent="集計終了"});
+$("patterns").onclick=()=>run(async()=>{const id=validId(),x=await readRows(),course=Number($("course").value),tech=Number($("tech").value),band=$("band").value,z=summarize(x.rows,{id,course,tech,band});$("patternRows").replaceChildren();const sorted=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));const p=sorted(z.pair),t=sorted(z.patterns);for(let i=0;i<Math.max(p.length,t.length);i++){const a=p[i],b=t[i];line($("patternRows"),[a?.[0]||"—",a?.[1]??"—",a?pct(a[1],z.match):"—",b?.[0]||"—",b?.[1]??"—",b?pct(b[1],z.match):"—"])}$("patternReport").textContent=coverageText(x)+"\n対象コース "+course+"／条件対象 "+z.n+"レース／決まり手判明 "+z.known+"／決まり手条件一致 "+z.match+"／対象コース勝利 "+z.ownWins+"件。"+(z.match<30?"\n少数標本のため参考値です。":"");$("status").textContent="集計終了"});
+
+let cloudSession=null,cloudCfg=null;
+const cloudBucket="sol-boat-backup",cloudPrefix="course-research-v31-";
+function cloudButtons(){
+ const ready=!!cloudSession&&Date.now()<cloudSession.expires;
+ for(const k of ["cloudLogin","cloudEmail","cloudPassword"])$(k).disabled=busy||ready;
+ for(const k of ["cloudLogout","cloudBackup","cloudRestore","archiveRefresh","archiveMonth","archiveAllRefresh","opsRefresh","qualityStart","qualityScope","qualityMonth","syncCheck","syncScope","syncMonth"])$(k).disabled=busy||!ready;
+ $("repairPreview").disabled=busy||!ready||!repairCandidates.some(x=>!repairResults.has(x.day));
+ $("syncRestore").disabled=busy||!ready||!syncRestoreCandidates(syncSnapshot).length;
+ $("syncBackup").disabled=busy||!ready||!syncBackupCandidates(syncSnapshot).length;
+ $("syncVerify").disabled=busy||!ready||!syncVerifyCandidates(syncSnapshot).some(r=>!syncVerifyResults.has(r.day));
+}
+async function cloudConfig(){
+ if(cloudCfg)return cloudCfg;
+ const r=await fetch("/api/cloud-config",{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000)}),x=await r.json();
+ if(!r.ok||!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(x.url||"")||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(x.key||""))throw Error("クラウド設定を確認してください");
+ return cloudCfg={url:x.url,key:x.key};
+}
+async function cloudRequest(path,opts={},auth=true){
+ const c=await cloudConfig(),headers={apikey:c.key,...opts.headers};
+ if(auth){if(!cloudSession||Date.now()>=cloudSession.expires){cloudSession=null;throw Error("ログイン期限切れです。再ログインしてください")}headers.Authorization="Bearer "+cloudSession.token}
+ const r=await fetch(c.url+path,{...opts,headers,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(30000)});
+ if(!r.ok){if(auth&&r.status===401)cloudSession=null;const e=Error("Supabase応答 "+r.status+"（認証・権限・接続先を確認）");e.status=r.status;throw e}return r;
+}
+async function cloudRun(task){
+ if(busy)return;setBusy(true);stop=false;
+ try{await task()}catch(e){$("cloudStatus").textContent+="\n未完了："+e.message}finally{setBusy(false)}
+}
+function cloudValidDate(d){return typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d&&d>="2020-01-01"&&d<dayAgo(0)}
+function validateCloudDay(x,day){
+ if(!cloudValidDate(day)||x?.day!==day||!Array.isArray(x.rows)||x.rows.length>288||!Number.isInteger(x.sourceCount)||x.sourceCount<x.rows.length||x.sourceCount>288||typeof x.complete!=="boolean")throw Error("日別保存形式が不正");
+ const seen=new Set();
+ for(const r of x.rows){
+  if(!Number.isInteger(r.v)||r.v<1||r.v>24||!Number.isInteger(r.race)||r.race<1||r.race>12||!(r.t===null||Number.isInteger(r.t)&&r.t>=1&&r.t<=6)||!Array.isArray(r.boats)||r.boats.length!==6||!Array.isArray(r.order)||r.order.length!==6)throw Error("レース形式が不正");
+  const k=r.v+"/"+r.race;if(seen.has(k))throw Error("重複レース");seen.add(k);
+  const ids=new Set(),places=new Set();for(let i=0;i<6;i++){const b=r.boats[i];if(!/^\d{4}$/.test(b.id)||ids.has(b.id)||b.c!==i+1||!Number.isInteger(b.p)||b.p<1||b.p>6||places.has(b.p)||!(b.st===null||typeof b.st==="number"&&b.st>=0&&b.st<=1))throw Error("選手形式が不正");ids.add(b.id);places.add(b.p)}
+  if(r.boats.slice().sort((a,b)=>a.p-b.p).map(b=>b.c).join("-")!==r.order.join("-"))throw Error("着順不一致");
+ }
+ if(x.diagnosticVersion===2){
+  if(!Array.isArray(x.issues)||!Number.isInteger(x.excluded)||x.excluded<0||x.complete!==(x.issues.length===0)||!x.excludedReasons||Object.values(x.excludedReasons).some(n=>!Number.isInteger(n)||n<0)||Object.values(x.excludedReasons).reduce((a,b)=>a+b,0)!==x.excluded)throw Error("診断形式が不正");
+ }
+ return x;
+}
+async function cloudHash(bytes){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("")}
+function cloudObject(name,read=false){return "/storage/v1/object/"+(read?"authenticated/":"")+cloudBucket+"/"+encodeURIComponent(name)}
+async function cloudRead(name){
+ const r=await cloudRequest(cloudObject(name,true));const bytes=await r.arrayBuffer();
+ if(bytes.byteLength>2*1024*1024)throw Error("保存ファイルが大きすぎます");
+ const hash=await cloudHash(bytes);if(!name.endsWith("-"+hash+".json"))throw Error("保存ファイルのハッシュ不一致");
+ const x=JSON.parse(new TextDecoder().decode(bytes));if(x.format!=="sol-course-day"||x.version!==1)throw Error("バックアップ形式不正");return x;
+}
+async function cloudPut(x){
+ validateCloudDay(x,x.day);const bytes=new TextEncoder().encode(JSON.stringify({format:"sol-course-day",version:1,data:x}));const name=cloudPrefix+x.day+"-"+await cloudHash(bytes)+".json";
+ if(bytes.length>2*1024*1024)throw Error("保存ファイルが大きすぎます");
+ let existing=false;
+ try{await cloudRequest(cloudObject(name),{method:"POST",headers:{"Content-Type":"application/json","x-upsert":"false"},body:bytes})}catch(e){if(e.status!==400&&e.status!==409)throw e;existing=true}
+ const restored=await cloudRead(name);validateCloudDay(restored.data,x.day);
+ return existing;
+}
+async function cloudList(day){
+ let names=[],offset=0;
+ while(offset<1000){const r=await cloudRequest("/storage/v1/object/list/"+cloudBucket,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prefix:"",search:cloudPrefix+day+"-",limit:100,offset,sortBy:{column:"name",order:"asc"}})});const a=await r.json();if(!Array.isArray(a))throw Error("一覧形式不正");for(const x of a){const n=x.name;if(typeof n==="string"&&n.startsWith(cloudPrefix+day+"-")&&/^[a-f0-9]{64}\.json$/.test(n.slice((cloudPrefix+day+"-").length)))names.push(n)}if(a.length<100)return [...new Set(names)];offset+=a.length}throw Error("一覧上限超過");
+}
+function cloudAddOnly(d,x){return new Promise((res,rej)=>{const tx=d.transaction("days","readwrite"),store=tx.objectStore("days"),q=store.getKey(x.day);let added=false;q.onsuccess=()=>{if(q.result===undefined){store.add(x);added=true}};tx.oncomplete=()=>res(added);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}
+$("cloudLogin").onclick=()=>cloudRun(async()=>{const email=$("cloudEmail").value.trim(),password=$("cloudPassword").value;if(!email||!password)throw Error("メールとパスワードを入力してください");try{const r=await cloudRequest("/auth/v1/token?grant_type=password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})},false),x=await r.json();if(!x.access_token||!x.user?.id||!Number.isFinite(x.expires_in)||x.expires_in<=0)throw Error("認証応答不正");cloudSession={token:x.access_token,expires:Date.now()+x.expires_in*1000-5000};$("cloudStatus").textContent="ログイン成功。指定期間のクラウド保存・復元を実行できます。"}finally{$("cloudPassword").value=""}});
+$("cloudLogout").onclick=()=>cloudRun(async()=>{try{await cloudRequest("/auth/v1/logout",{method:"POST"})}finally{cloudSession=null;$("cloudPassword").value="";$("cloudStatus").textContent="ログアウトしました。";archiveClear("ログイン後に確認できます。");archiveAllClear("ログイン後に確認できます。");qualityClear("ログイン後に確認できます。");syncClear("ログイン後に確認できます。")}});
+$("cloudBackup").onclick=()=>cloudRun(async()=>{const [a,b]=range(),list=days(a,b),d=await db();let saved=0,existing=0,missing=0;try{for(const day of list){if(stop)break;const x=await req(d,"readonly",st=>st.get(day));if(!x)missing++;else if(await cloudPut(x))existing++;else saved++;$("cloudStatus").textContent=day+"：新規 "+saved+"日／既存照合 "+existing+"日／端末未保存 "+missing+"日（"+(saved+existing+missing)+"/"+list.length+"日）";} $("cloudStatus").textContent+=(stop?"\n停止しました。":"\n保存処理終了。")+ " 保存済みファイルは内容照合済みです。"}finally{d.close()}});
+$("cloudRestore").onclick=()=>cloudRun(async()=>{const [a,b]=range(),list=days(a,b),d=await db();let added=0,skip=0,missing=0,conflict=0;try{for(const day of list){if(stop)break;if(await req(d,"readonly",st=>st.getKey(day))!==undefined){skip++}else{const names=await cloudList(day);if(!names.length)missing++;else if(names.length!==1){conflict++;}else{const x=await cloudRead(names[0]);validateCloudDay(x.data,day);if(await cloudAddOnly(d,x.data))added++;else skip++}}$("cloudStatus").textContent=day+"：復元 "+added+"日／端末既存 "+skip+"日／未保存 "+missing+"日／複数版で保留 "+conflict+"日（"+(added+skip+missing+conflict)+"/"+list.length+"日）"}$("cloudStatus").textContent+=(stop?"\n停止しました。":"\n復元処理終了。")+" 端末の既存データは維持しています。"}finally{d.close()}});
+
+function archiveMonthDays(month,end){
+ if(!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)||month<"2020-01"||month>end.slice(0,7))throw Error("2020年1月以降・前日までの月を指定してください");
+ const first=Date.parse(month+"-01T00:00:00Z"),list=[];
+ for(let i=0;i<31;i++){const day=new Date(first+i*86400000).toISOString().slice(0,10);if(!day.startsWith(month+"-")||day>end)break;list.push(day)}
+ if(!list.length)throw Error("対象日がありません");return list;
+}
+function archiveInventory(list,objects){
+ const byDay=new Map(list.map(d=>[d,[]])),seen=new Set();
+ let bytes=0,unknownSizes=0;
+ for(const o of objects){
+  const m=typeof o?.name==="string"&&o.name.match(/^course-research-v31-(\d{4}-\d{2}-\d{2})-[a-f0-9]{64}\.json$/);
+  if(!m||!byDay.has(m[1]))continue;
+  if(seen.has(o.name))throw Error("一覧の重複。もう一度確認してください");seen.add(o.name);
+  byDay.get(m[1]).push(o.name);
+  const n=o.metadata?.size;if(Number.isSafeInteger(n)&&n>=0)bytes+=n;else unknownSizes++;
+ }
+ const rows=list.map(day=>({day,count:byDay.get(day).length}));
+ return {rows,present:rows.filter(r=>r.count>0).length,missing:rows.filter(r=>!r.count).length,multiple:rows.filter(r=>r.count>1).length,files:seen.size,bytes,unknownSizes};
+}
+async function archiveMonthObjects(month,request=cloudRequest){
+ const objects=[],seen=new Set();
+ for(let offset=0;offset<1000;offset+=100){
+  if(stop)throw Error("確認を停止しました");
+  const r=await request("/storage/v1/object/list/"+cloudBucket,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prefix:"",search:cloudPrefix+month+"-",limit:100,offset,sortBy:{column:"name",order:"asc"}})});
+  const a=await r.json();if(!Array.isArray(a)||a.length>100)throw Error("一覧形式不正");
+  for(const o of a){if(typeof o?.name!=="string"||seen.has(o.name))throw Error("一覧が変化しました。再確認してください");seen.add(o.name);objects.push(o)}
+  if(a.length<100)return objects;
+ }
+ throw Error("一覧上限超過。管理画面で確認してください");
+}
+function archiveClear(message){
+ $("archiveCalendar").replaceChildren();$("archiveCalendar").hidden=true;$("archiveSummary").textContent="";$("archiveStatus").textContent=message;
+}
+function archiveRender(month,x){
+ const grid=$("archiveCalendar");grid.replaceChildren();
+ for(const label of ["日","月","火","水","木","金","土"]){const el=document.createElement("span");el.className="archive-week";el.textContent=label;grid.append(el)}
+ const blank=new Date(x.rows[0].day+"T00:00:00Z").getUTCDay();
+ for(let i=0;i<blank;i++)grid.append(document.createElement("span"));
+ for(const row of x.rows){const el=document.createElement("div"),n=document.createElement("strong"),t=document.createElement("span");el.className="archive-cell "+(row.count===1?"saved":row.count===0?"missing":"multiple");n.textContent=String(Number(row.day.slice(8)));t.textContent=row.count===1?"保存":row.count===0?"未保存":row.count+"版";el.append(n,t);grid.append(el)}
+ grid.hidden=false;
+ $("archiveSummary").textContent=month+"：保存 "+x.present+" / "+x.rows.length+"日（"+(100*x.present/x.rows.length).toFixed(1)+"%）\n未保存 "+x.missing+"日／複数版 "+x.multiple+"日／研究ファイル "+x.files+"件\n月内研究ファイル容量："+(x.unknownSizes?"サイズ不明 "+x.unknownSizes+"件（判明分 "+(x.bytes/1048576).toFixed(2)+" MiB）":(x.bytes/1048576).toFixed(2)+" MiB");
+}
+$("archiveMonth").max=$("archiveMonth").value=dayAgo(1).slice(0,7);
+$("archiveMonth").onchange=()=>archiveClear("保存状況を確認してください。");
+$("archiveRefresh").onclick=()=>cloudRun(async()=>{
+ archiveClear("クラウドの一覧を確認中...");
+ try{const month=$("archiveMonth").value,list=archiveMonthDays(month,dayAgo(1)),objects=await archiveMonthObjects(month);if(stop)throw Error("確認を停止しました");const x=archiveInventory(list,objects);archiveRender(month,x);$("archiveStatus").textContent="一覧確認完了："+new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"})+"（日本時間）";}
+ catch(e){archiveClear("未確認："+e.message);}
+});
+
+
+function archiveFiveYearRange(end){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(end)||!Number.isFinite(Date.parse(end))||new Date(end).toISOString().slice(0,10)!==end)throw Error("日付不正");
+ const t=new Date(end+"T00:00:00Z");t.setUTCFullYear(t.getUTCFullYear()-5);
+ const start=t.toISOString().slice(0,10)<"2020-01-01"?"2020-01-01":t.toISOString().slice(0,10);
+ const years=[];
+ for(let y=Number(end.slice(0,4));y>=Number(start.slice(0,4));y--){
+  const from=start>y+"-01-01"?start:y+"-01-01",to=end<y+"-12-31"?end:y+"-12-31";
+  years.push({year:String(y),from,to,dates:days(from,to)});
+ }
+ return {start,end,years};
+}
+function archiveTotals(items){
+ const sum={days:0,present:0,missing:0,multiple:0,files:0,bytes:0,unknownSizes:0};
+ for(const x of items){sum.days+=x.rows.length;for(const k of ["present","missing","multiple","files","bytes","unknownSizes"])sum[k]+=x[k]}
+ return sum;
+}
+function archiveYearInventory(spec,objects){
+ const datesByMonth=new Map();
+ for(const d of spec.dates){const m=d.slice(0,7);if(!datesByMonth.has(m))datesByMonth.set(m,[]);datesByMonth.get(m).push(d)}
+ const months=Array.from(datesByMonth,([month,dates])=>({month,...archiveInventory(dates,objects)})).reverse();
+ return {year:spec.year,months,total:archiveTotals(months)};
+}
+function archiveOpsStats(dates,objects){
+ const accepted=new Set(dates),seen=new Set(),saved=new Set();let latest=null,unknownCreated=0;
+ for(const o of objects){const m=typeof o?.name==="string"&&o.name.match(/^course-research-v31-(\d{4}-\d{2}-\d{2})-[a-f0-9]{64}\.json$/);if(!m||!accepted.has(m[1])||seen.has(o.name))continue;
+  seen.add(o.name);saved.add(m[1]);const n=typeof o.created_at==="string"?Date.parse(o.created_at):NaN;
+  if(Number.isFinite(n)){if(latest===null||n>latest)latest=n}else unknownCreated++;
+ }
+ const sorted=[...saved].sort();return {oldest:sorted[0]||null,newest:sorted.at(-1)||null,latest,unknownCreated};
+}
+function opsDashboardValues(t,expected){
+ const checked=t.days,unconfirmed=Math.max(0,expected-checked);
+ return {saved:t.present+"日",missing:t.missing+"日",unchecked:unconfirmed+"日",size:archiveSize(t),files:t.files+"件",multiple:t.multiple+"日",percent:expected?100*t.present/expected:0,checked,expected};
+}
+function opsDashboardClear(message){
+ for(const id of ["opsSaved","opsMissing","opsUnchecked","opsSize","opsFiles","opsMultiple"])$(id).textContent="—";
+ $("opsProgress").hidden=true;$("opsProgress").value=0;$("opsRate").textContent="未確認";$("opsChecked").textContent=message;
+}
+function opsDashboardRender(t,expected){
+ const v=opsDashboardValues(t,expected);
+ for(const [id,k] of [["opsSaved","saved"],["opsMissing","missing"],["opsUnchecked","unchecked"],["opsSize","size"],["opsFiles","files"],["opsMultiple","multiple"]])$(id).textContent=v[k];
+ $("opsProgress").max=100;$("opsProgress").value=v.percent;$("opsProgress").hidden=false;
+ $("opsRate").textContent=v.percent.toFixed(1)+"%（保存確認 "+t.present+" / "+expected+"日）"+(v.checked<expected?"・一部確認のため下限値":"");
+ $("opsChecked").textContent=(v.checked===expected?"一覧確認完了":"一部確認のみ")+"：確認済 "+v.checked+" / "+expected+"日\n確認日時 "+new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"});
+}
+function archiveOpsRender(items,t,expected){
+ opsDashboardRender(t,expected);
+ const oldest=items.map(x=>x.oldest).filter(Boolean).sort()[0],newest=items.map(x=>x.newest).filter(Boolean).sort().at(-1);
+ const times=items.map(x=>x.latest).filter(x=>x!==null),unknown=items.reduce((n,x)=>n+x.unknownCreated,0);
+ const latest=times.length?new Date(Math.max(...times)).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"}):"取得できず";
+ $("archiveOps").textContent=(t.days===expected?"全対象日を一覧確認済み":"一部確認のみ（未確認 "+(expected-t.days)+"日）")+"\n最古の保存対象日："+(oldest||"なし")+"\n最新の保存対象日："+(newest||"なし")+"\n確認できたファイルの最新作成日時："+latest+"（日本時間）"+(unknown?"／日時不明 "+unknown+"件":"")+"\n確認済み範囲の未保存日："+t.missing+"日";
+}
+
+let archiveChartData=[];
+function archiveChartSeries(range,done){
+ const byYear=new Map(done.map(x=>[x.year,x]));
+ return range.years.map(spec=>{
+  const expected=spec.dates.length,actual=byYear.get(spec.year),months=new Map();
+  for(const day of spec.dates){const m=day.slice(0,7);months.set(m,(months.get(m)||0)+1)}
+  const savedMonths=new Map((actual?.months||[]).map(x=>[x.month,x]));
+  const make=(label,n,t)=>({label,days:n,single:(t?.present||0)-(t?.multiple||0),multiple:t?.multiple||0,missing:t?.missing||0,unchecked:n-(t?.days||0)});
+  return {...make(spec.year,expected,actual?.total),months:[...months.entries()].reverse().map(([m,n])=>{const x=savedMonths.get(m);return make(m,n,x?{...x,days:x.rows.length}:null)})};
+ });
+}
+function archiveChartLine(host,x){
+ const div=document.createElement("div"),label=document.createElement("div"),name=document.createElement("strong"),count=document.createElement("span"),bar=document.createElement("div"),detail=document.createElement("small");
+ div.className="archive-chart-row";label.className="archive-chart-label";bar.className="archive-chart-bar";
+ name.textContent=x.label;const saved=x.single+x.multiple;
+ count.textContent=saved+" / "+x.days+"日（"+(100*saved/x.days).toFixed(1)+"%）"+(x.unchecked?" ※":"");
+ detail.textContent="単一 "+x.single+"日／複数 "+x.multiple+"日／未保存 "+x.missing+"日／未確認 "+x.unchecked+"日";
+ bar.setAttribute("aria-hidden","true");
+ for(const [key,cls] of [["single","ac-saved"],["multiple","ac-multiple"],["missing","ac-missing"],["unchecked","ac-unchecked"]]){
+  if(!x[key])continue;const part=document.createElement("span");part.className=cls;part.style.width=(100*x[key]/x.days)+"%";bar.append(part);
+ }
+ label.append(name,count);div.append(label,bar,detail);host.append(div);
+}
+function archiveChartClear(message){
+ archiveChartData=[];$("archiveYearChart").replaceChildren();$("archiveMonthChart").replaceChildren();$("archiveChartYear").replaceChildren();$("archiveChartYear").disabled=true;$("archiveChartStatus").textContent=message;
+}
+function archiveChartMonthRender(){
+ const host=$("archiveMonthChart");host.replaceChildren();
+ const y=archiveChartData.find(x=>x.label===$("archiveChartYear").value);
+ if(y)for(const m of y.months)archiveChartLine(host,m);
+}
+function archiveChartRender(range,done){
+ archiveChartClear("");archiveChartData=archiveChartSeries(range,done);
+ const host=$("archiveYearChart"),select=$("archiveChartYear");
+ for(const x of archiveChartData){archiveChartLine(host,x);const option=document.createElement("option");option.value=x.label;option.textContent=x.label+"年";select.append(option)}
+ select.disabled=!archiveChartData.length;archiveChartMonthRender();
+ $("archiveChartStatus").textContent=(done.length===range.years.length?"全対象期間を一覧確認済み":"一部確認のみ。※付きの保存率は確認できた下限値")+"（"+new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"})+"）";
+}
+$("archiveChartYear").onchange=archiveChartMonthRender;
+function archiveAllClear(message){archiveChartClear(message);opsDashboardClear(message);$("menuArchive").textContent="5年間の保存状況：未確認";
+ for(const id of ["archiveYearRows","archiveAllRows","archiveSizeRows"])$(id).replaceChildren();
+ $("archiveAllSummary").textContent="";$("archiveAllStatus").textContent=message;$("archiveOps").textContent="5年間の保存状況を確認すると表示されます。";
+}
+function archiveAddRow(id,values){const tr=document.createElement("tr");for(const v of values){const td=document.createElement("td");td.textContent=String(v);tr.append(td)}$(id).append(tr)}
+function archiveSize(x){return (x.bytes/1048576).toFixed(2)+" MiB"+(x.unknownSizes?"（"+x.unknownSizes+"件不明）":"")}
+function archiveRate(x){return x.days?(100*x.present/x.days).toFixed(1)+"%":"—"}
+$("archiveAllStop").onclick=$("opsStop").onclick=()=>{stop=true;$("archiveAllStop").disabled=$("opsStop").disabled=true};
+$("opsRefresh").onclick=()=>$("archiveAllRefresh").click();
+$("archiveAllRefresh").onclick=()=>cloudRun(async()=>{
+ archiveAllClear("一覧確認中...");
+ $("archiveAllStop").disabled=$("opsStop").disabled=false;
+ const range=archiveFiveYearRange(dayAgo(1)),done=[];let issue="";
+ try{
+  for(const y of range.years){
+   if(stop)throw Error("停止しました");
+   $("archiveAllStatus").textContent=y.year+"年を確認中（"+done.length+"/"+range.years.length+"年区分）";
+   const objects=await archiveMonthObjects(y.year);
+   if(stop)throw Error("停止しました");
+   const x=archiveYearInventory(y,objects);x.ops=archiveOpsStats(y.dates,objects);done.push(x);
+   const t=x.total;
+   archiveAddRow("archiveYearRows",[x.year,t.present+" / "+t.days,archiveRate(t),t.missing,t.multiple,archiveSize(t)]);
+   for(const m of x.months){const v=archiveTotals([m]);archiveAddRow("archiveAllRows",[m.month,v.present+" / "+v.days,archiveRate(v),v.missing,v.multiple,v.files]);archiveAddRow("archiveSizeRows",[m.month,v.files,archiveSize(v)])}
+  }
+ }catch(e){issue=e.message}
+ finally{
+  $("archiveAllStop").disabled=$("opsStop").disabled=true;
+  const t=archiveTotals(done.flatMap(x=>x.months)),expected=range.years.reduce((n,y)=>n+y.dates.length,0);
+  $("archiveAllSummary").textContent=range.start+" ～ "+range.end+"\n確認済み対象 "+t.days+" / "+expected+"日\n保存 "+t.present+"日／未保存 "+t.missing+"日／未確認 "+(expected-t.days)+"日\n確認済み範囲の保存率 "+archiveRate(t)+"／複数版 "+t.multiple+"日\n研究ファイル "+t.files+"件／容量 "+archiveSize(t);
+  archiveOpsRender(done.map(x=>x.ops),t,expected);
+  archiveChartRender(range,done);
+  auditLog("蓄積状況確認",{"対象日":expected,"確認済日":t.days,"保存日":t.present,"未保存日":t.missing,"複数版日":t.multiple},issue,t.multiple>0);
+  $("menuArchive").textContent="過去5年："+t.present+" / "+expected+"日保存／未確認 "+(expected-t.days)+"日（"+(issue?"一部確認":"一覧確認完了")+"）\n確認："+new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"});
+  $("archiveAllStatus").textContent=(issue?"一部のみ確認："+issue:"全期間の一覧確認完了")+"："+new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"});
+ }
+});
+
+
+const officialCancelRules=[
+ {day:"2026-11-24",venue:24,first:10,last:12,label:"大村・中止"},
+ {day:"2026-11-28",venue:18,first:7,last:12,label:"徳山・中止"},
+ {day:"2026-12-06",venue:22,first:12,last:12,label:"福岡・中止"}
+];
+let officialCancelMatches=[],tieReviewMatches=[];
+function matchTieReview(x){
+ const q=qualityClassify(x);if(q.unknownDiag||x.day!=="2026-12-01")return [];
+ return x.issues.filter(i=>i.key==="11/2"&&i.why==="着順重複").map(i=>({day:x.day,key:i.key,label:"びわこ2R：同着の可能性あり・公式確認待ち"}));
+}
+function matchOfficialCancellation(x){
+ const q=qualityClassify(x);if(q.unknownDiag)return [];
+ const normal=new Set(x.rows.filter(r=>r.t!==null).map(r=>r.v+"/"+r.race));
+ const matches=[];
+ for(const issue of x.issues){
+  const m=/^(\d{1,2})\/(\d{1,2})$/.exec(issue.key);
+  if(!m||normal.has(Number(m[1])+"/"+Number(m[2])))continue;
+  const rule=officialCancelRules.find(r=>r.day===x.day&&r.venue===Number(m[1])&&Number(m[2])>=r.first&&Number(m[2])<=r.last);
+  if(rule)matches.push({day:x.day,key:issue.key,label:rule.label});
+ }
+ return matches;
+}
+function qualityClassify(x){
+ const known=x.rows.filter(r=>r.t!==null).length;
+ const validDiag=x.diagnosticVersion===2&&Array.isArray(x.issues)&&Number.isInteger(x.excluded)&&x.excluded>=0&&known+x.excluded+x.issues.length===x.sourceCount&&x.issues.every(i=>i&&typeof i.key==="string"&&typeof i.why==="string")&&new Set(x.issues.map(i=>i.key)).size===x.issues.length;
+ return {source:x.sourceCount,known,excluded:validDiag?x.excluded:0,unresolved:validDiag?x.issues.length:0,unknownDiag:validDiag?0:1,complete:validDiag&&x.complete?1:0};
+}
+function qualityEmpty(n=0){return {days:n,verified:0,complete:0,source:0,known:0,excluded:0,unresolved:0,unknownDiag:0,missing:0,multiple:0,invalid:0,unchecked:n,chartUnknownSource:0,chartUnknownKnown:0}}
+function qualitySum(rows){const t=qualityEmpty();for(const x of rows)for(const k of Object.keys(t))t[k]+=x[k];return t}
+function qualityGroup(spec,objects){
+ const map=new Map(spec.dates.map(d=>[d,[]])),seen=new Set();
+ for(const o of objects){const m=typeof o?.name==="string"&&o.name.match(/^course-research-v31-(\d{4}-\d{2}-\d{2})-[a-f0-9]{64}\.json$/);if(!m||!map.has(m[1]))continue;if(seen.has(o.name))throw Error("一覧に重複があります");seen.add(o.name);map.get(m[1]).push(o.name)}
+ return map;
+}
+function qualityScopes(scope,month,end){
+ if(scope==="all")return archiveFiveYearRange(end).years;
+ const ds=archiveMonthDays(month,end),year=month.slice(0,4);
+ if(scope==="month")return [{year,dates:ds}];
+ if(scope==="year")return [{year,dates:days(year+"-01-01",end<year+"-12-31"?end:year+"-12-31")}];
+ throw Error("範囲不正");
+}
+
+let qualityChartGroups=new Map();
+function qualityChartSeries(t){
+ return {races:{total:t.source,parts:[
+  ["正常形式・決まり手判明",t.known-t.chartUnknownKnown,"qc-known"],
+  ["除外",t.excluded,"qc-excluded"],
+  ["未解決",t.unresolved,"qc-unresolved"],
+  ["診断不明日の元レース",t.chartUnknownSource,"qc-unknown"]
+ ]},days:{total:t.days,parts:[
+  ["内部診断完了",t.complete,"qc-known"],
+  ["照合済・未解決あり",t.verified-t.complete-t.unknownDiag,"qc-incomplete"],
+  ["診断不明",t.unknownDiag,"qc-unknown"],
+  ["未保存",t.missing,"qc-missing"],
+  ["複数版・保留",t.multiple,"qc-multiple"],
+  ["異常ファイル",t.invalid,"qc-invalid"],
+  ["未確認",t.unchecked,"ac-unchecked"]
+ ]}};
+}
+function qualityChartDraw(host,title,x,unit){
+ const heading=document.createElement("h3");heading.textContent=title+"（"+x.total.toLocaleString("ja-JP")+unit+"）";host.append(heading);
+ if(x.parts.some(p=>!Number.isInteger(p[1])||p[1]<0)||x.parts.reduce((n,p)=>n+p[1],0)!==x.total){
+  const p=document.createElement("p");p.textContent="集計の整合性を確認できないため表示を保留します。";host.append(p);return;
+ }
+ if(!x.total){const p=document.createElement("p");p.textContent="対象データなし";host.append(p);return;}
+ const bar=document.createElement("div"),legend=document.createElement("div");bar.className="archive-chart-bar";bar.setAttribute("aria-hidden","true");legend.className="qc-legend";
+ for(const [label,n,cls] of x.parts){
+  if(n){const part=document.createElement("span");part.className=cls;part.style.width=(100*n/x.total)+"%";bar.append(part)}
+  const row=document.createElement("span"),swatch=document.createElement("i");swatch.className=cls;row.append(swatch,document.createTextNode(label+" "+n.toLocaleString("ja-JP")+unit+"（"+(100*n/x.total).toFixed(1)+"%）"));legend.append(row);
+ }
+ host.append(bar,legend);
+}
+function qualityChartRenderSelected(){
+ const host=$("qualityChartBody"),key=$("qualityChartScope").value;host.replaceChildren();
+ if(!qualityChartGroups.size)return;
+ const t=key==="all"?qualitySum([...qualityChartGroups.values()]):qualityChartGroups.get(key);if(!t)return;
+ const x=qualityChartSeries(t);
+ qualityChartDraw(host,"照合済みレースの構成",x.races,"件");qualityChartDraw(host,"対象日ごとの確認状況",x.days,"日");
+ $("qualityChartStatus").textContent=(key==="all"?"確認対象全体":key)+"：照合済 "+t.verified+"日／未確認 "+t.unchecked+"日"+(t.unchecked?"（確認途中・未確認を含む）":"");
+}
+function qualityChartClear(){
+ qualityChartGroups=new Map();$("qualityChartScope").replaceChildren(new Option("確認対象全体","all"));$("qualityChartScope").disabled=true;$("qualityChartBody").replaceChildren();$("qualityChartStatus").textContent="品質検証を実行すると表示されます。";
+}
+function qualityChartUpdate(groups){
+ const select=$("qualityChartScope"),key=select.value,keys=[...groups.keys()].sort().reverse();
+ qualityChartGroups=new Map(groups);
+ if([...select.options].map(x=>x.value).join(",")!==["all",...keys].join(",")){
+  select.replaceChildren(new Option("確認対象全体","all"),...keys.map(k=>new Option(k,k)));select.value=keys.includes(key)?key:"all";
+ }
+ select.disabled=!keys.length;qualityChartRenderSelected();
+}
+$("qualityChartScope").onchange=qualityChartRenderSelected;
+function qualityClear(msg){qualityChartClear();$("menuQuality").textContent="データ品質：未確認";repairReset();officialCancelMatches=[];tieReviewMatches=[];$("tieReviewSummary").textContent="";$("tieReviewDetails").textContent="";$("tieReviewPanel").hidden=true;$("officialCancelSummary").textContent="";$("officialCancelDetails").textContent="";$("qualityStatus").textContent=msg;$("qualitySummary").textContent="";$("qualityRows").replaceChildren();$("qualityDetails").textContent=""}
+function qualityRender(groups,detail){
+ const rows=[...groups.entries()].sort((a,b)=>b[0].localeCompare(a[0])),total=qualitySum(rows.map(x=>x[1]));
+ qualityChartUpdate(groups);
+ $("qualitySummary").textContent="対象 "+total.days+"日／内容照合済 "+total.verified+"日／完全 "+total.complete+"日\n元レース "+total.source+"件／正常形式・決まり手判明 "+total.known+"件\n除外 "+total.excluded+"件／未解決 "+total.unresolved+"件（診断判明分のみ）\n診断不明 "+total.unknownDiag+"日／未保存 "+total.missing+"日／複数版 "+total.multiple+"日\n異常ファイル "+total.invalid+"日／未確認 "+total.unchecked+"日";
+ $("officialCancelSummary").textContent="中止告知と一致 "+officialCancelMatches.length+"件／中止分を除いた未解決 "+(total.unresolved-officialCancelMatches.length)+"件（診断判明・照合済み分のみ）";
+ $("tieReviewSummary").textContent="同着の可能性・公式確認待ち "+tieReviewMatches.length+"件（未解決に含む）";
+ $("tieReviewPanel").hidden=!tieReviewMatches.length;
+ $("tieReviewDetails").textContent=tieReviewMatches.map(m=>m.day+" "+m.key+"："+m.label).join("\n");
+ $("officialCancelDetails").textContent=officialCancelMatches.length?officialCancelMatches.map(m=>m.day+" "+m.key+"："+m.label).join("\n"):"一致した未解決レースなし";
+ $("qualityRows").replaceChildren();
+ const cols=(name,x)=>[name,x.verified,x.complete,x.source,x.known,x.excluded,x.unresolved,x.unknownDiag,x.missing,x.multiple,x.invalid,x.unchecked];
+ const years=new Map();for(const [m,x] of rows){const y=m.slice(0,4);if(!years.has(y))years.set(y,[]);years.get(y).push([m,x])}
+ for(const [y,items] of years){archiveAddRow("qualityRows",cols(y+"年計",qualitySum(items.map(z=>z[1]))));for(const [m,x] of items)archiveAddRow("qualityRows",cols(m,x))}
+ $("qualityDetails").textContent=detail.length?detail.slice(0,300).join("\n")+(detail.length>300?"\nほか "+(detail.length-300)+"件（表示上限）":""):"詳細事項なし（未確認日は除く）";
+}
+function qualityIntegrityError(e){return e instanceof SyntaxError||["保存ファイルが大きすぎます","保存ファイルのハッシュ不一致","バックアップ形式不正"].includes(e?.message)}
+$("qualityMonth").max=$("qualityMonth").value=dayAgo(1).slice(0,7);
+$("qualityStop").onclick=()=>{stop=true;$("qualityStop").disabled=true};
+$("qualityStart").onclick=()=>cloudRun(async()=>{
+ qualityClear("確認中...");$("qualityStop").disabled=false;
+ const groups=new Map(),detail=[];let failure="";
+ try{
+  const specs=qualityScopes($("qualityScope").value,$("qualityMonth").value,dayAgo(1));
+  for(const spec of specs)for(const d of spec.dates){const m=d.slice(0,7);if(!groups.has(m))groups.set(m,qualityEmpty());const x=groups.get(m);x.days++;x.unchecked++}
+  qualityRender(groups,detail);
+  for(const spec of specs){
+   if(stop)throw Error("停止しました");
+   const search=$("qualityScope").value==="month"?$("qualityMonth").value:spec.year;
+   $("qualityStatus").textContent=search+" のファイル一覧を取得中...";
+   const map=qualityGroup(spec,await archiveMonthObjects(search));
+   for(const [day,names] of map){
+    if(stop)throw Error("停止しました");
+    const x=groups.get(day.slice(0,7));
+    if(!names.length){x.missing++;x.unchecked--;continue}
+    if(names.length!==1){x.multiple++;x.unchecked--;detail.push(day+"：複数版のため集計保留");continue}
+    $("qualityStatus").textContent=day+" の内容を照合中...";
+    let data;
+    try{data=(await cloudRead(names[0])).data}
+    catch(e){if(!qualityIntegrityError(e))throw Error("通信・認証エラーで中断。残りは未確認です");x.invalid++;x.unchecked--;detail.push(day+"：ハッシュ・形式・サイズ異常");continue}
+    if(stop)throw Error("停止しました");
+    try{validateCloudDay(data,day)}catch(e){x.invalid++;x.unchecked--;detail.push(day+"：日別データ形式異常");continue}
+    const q=qualityClassify(data);officialCancelMatches.push(...matchOfficialCancellation(data));tieReviewMatches.push(...matchTieReview(data));for(const k of Object.keys(q))x[k]+=q[k];if(q.unknownDiag){x.chartUnknownSource+=q.source;x.chartUnknownKnown+=q.known}x.verified++;x.unchecked--;
+    if(q.unknownDiag)detail.push(day+"：旧形式または診断件数不整合");
+    if(q.unresolved){detail.push(day+"：未解決 "+q.unresolved+"件");repairCandidates.push({day,name:names[0],unresolved:q.unresolved});repairStatusUpdate()}
+    qualityRender(groups,detail);
+   }
+  }
+ }catch(e){failure=e.message}
+ finally{$("qualityStop").disabled=true;qualityRender(groups,detail);$("qualityStatus").textContent=(failure?"一部確認："+failure:"対象期間の内容確認完了")+"（"+new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"})+"）";const t=qualitySum([...groups.values()]);auditLog("品質確認",{"対象日":t.days,"照合済日":t.verified,"元レース件":t.source,"未解決件":t.unresolved,"異常日":t.invalid,"未確認日":t.unchecked},failure,!!(t.unresolved||t.invalid||t.multiple||t.unknownDiag));$("menuQuality").textContent="品質検証（"+($("qualityScope").value==="all"?"過去5年":$("qualityScope").value==="year"?$("qualityMonth").value.slice(0,4)+"年":$("qualityMonth").value)+"）：元レース "+t.source+"件／照合済 "+t.verified+"日／未確認 "+t.unchecked+"日"+(failure?"（一部確認）":"")+"\n確認："+new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"});}
+});
+
+
+let repairCandidates=[],repairResults=new Map();
+function repairReset(){repairCandidates=[];repairResults.clear();$("repairRows").replaceChildren();$("repairDetails").textContent="";$("repairSummary").textContent="";$("repairStatus").textContent="先に品質検証を行ってください。"}
+function repairStatusUpdate(){ $("repairSummary").textContent="品質検証で確認した未解決日 "+repairCandidates.length+"日／比較済 "+repairResults.size+"日／残り "+(repairCandidates.length-repairResults.size)+"日"; }
+function repairCompare(before,after){
+ const a=qualityClassify(before),b=qualityClassify(after),key=r=>r.v+"/"+r.race;
+ const signature=r=>JSON.stringify([r.v,r.race,r.t,r.legacy??null,r.boats.map(z=>[z.id,z.c,z.p,z.st]),r.order]);
+ const oldKnown=new Map(before.rows.filter(r=>r.t!==null).map(r=>[key(r),signature(r)])),newKnown=new Map(after.rows.filter(r=>r.t!==null).map(r=>[key(r),signature(r)]));
+ const changed=[...oldKnown].filter(([k,v])=>newKnown.get(k)!==v).map(([k])=>k);
+ const oldIssues=new Map((before.issues||[]).map(i=>[i.key,i.why])),newIssues=new Map((after.issues||[]).map(i=>[i.key,i.why]));
+ const resolved=[...oldIssues].filter(([k])=>!newIssues.has(k)),introduced=[...newIssues].filter(([k])=>!oldIssues.has(k));
+ const recovered=resolved.filter(([k])=>newKnown.has(k)).length;
+ const comparable=!a.unknownDiag&&!b.unknownDiag&&a.source===b.source;
+ const improved=comparable&&!changed.length&&!introduced.length&&b.unresolved<a.unresolved&&recovered===resolved.length&&a.excluded===b.excluded;
+ const label=!comparable?"件数・診断不一致：保留":changed.length||introduced.length?"既存正常データ変化・新規欠損：保留":improved?"改善候補":b.unresolved>a.unresolved?"悪化：保留":b.unresolved<a.unresolved?"要確認（正常化を確認できない）":"未解決数は変化なし";
+ const details=[...oldIssues].map(([k,why])=>k+"："+why+" → "+(newIssues.has(k)?newIssues.get(k):newKnown.has(k)?"正常形式・決まり手判明":"未解決一覧から消失（理由要確認）"));
+ for(const [k,why] of introduced)details.push(k+"：新規未解決 "+why);
+ for(const k of changed)details.push(k+"：既存正常データに変化");
+ return {a,b,label,improved,details};
+}
+$("repairStop").onclick=()=>{stop=true;$("repairStop").disabled=true};
+$("repairPreview").onclick=()=>cloudRun(async()=>{
+ $("repairStop").disabled=false;let failure="";
+ try{
+  const batch=repairCandidates.filter(x=>!repairResults.has(x.day)).slice(0,10);
+  for(const c of batch){
+   if(stop)throw Error("停止しました");
+   $("repairStatus").textContent=c.day+" の再取得・比較中...";
+   const names=await cloudList(c.day);
+   if(names.length!==1||names[0]!==c.name)throw Error("保存一覧が変化しました。品質検証を再実行してください。");
+   const before=validateCloudDay((await cloudRead(c.name)).data,c.day);
+   if(stop)throw Error("停止しました");
+   const r=await fetch("/api/races?date="+encodeURIComponent(c.day),{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(30000)});
+   if(!r.ok)throw Error("再取得 HTTP "+r.status+"。未比較のままです。");
+   const after=validateCloudDay(pack(await r.json(),c.day),c.day);
+   if(stop)throw Error("停止しました");
+   const x=repairCompare(before,after);repairResults.set(c.day,x);
+   archiveAddRow("repairRows",[c.day,x.a.source+" → "+x.b.source,x.a.unresolved+" → "+x.b.unresolved,x.a.known+" → "+x.b.known,x.label]);
+   $("repairDetails").textContent+=c.day+"："+x.label+"\n"+x.details.join("\n")+"\n\n";
+   repairStatusUpdate();
+   await new Promise(r=>setTimeout(r,500));
+  }
+ }catch(e){failure=e.message}
+ finally{
+  $("repairStop").disabled=true;
+  const n=[...repairResults.values()].filter(x=>x.improved).length;
+  $("repairStatus").textContent=(failure?"一部比較："+failure:"今回の比較終了")+"／改善候補 "+n+"日。保存内容は変更していません。";
+  repairStatusUpdate();
+ }
+});
+
+
+function syncClassify(date,local,names){
+ const has=local.has(date),n=names.length;
+ return {day:date,kind:has?(n?"both":"local"):(n?"cloud":"neither"),multiple:n>1,name:n===1?names[0]:null};
+}
+function syncTotals(rows){const t={both:0,cloud:0,local:0,neither:0,multiple:0,unchecked:0,restore:0};for(const r of rows){t[r.kind]++;if(r.multiple)t.multiple++;if(r.kind==="cloud"&&!r.multiple)t.restore++}return t}
+function syncClear(msg){syncSnapshot=new Map();syncVerifyReset();$("syncBackupStatus").textContent="先に端末・クラウド比較を実行してください。";$("syncRestoreStatus").textContent="先に端末・クラウド比較を実行してください。";$("syncStatus").textContent=msg;$("syncSummary").textContent="";$("syncRows").replaceChildren();$("syncCloudOnly").textContent="";$("syncLocalOnly").textContent=""}
+function syncRender(all){
+ const rows=[...all.values()],t=syncTotals(rows),months=new Map();
+ for(const r of rows){const m=r.day.slice(0,7);if(!months.has(m))months.set(m,[]);months.get(m).push(r)}
+ $("syncSummary").textContent="対象 "+rows.length+"日／確認済 "+(rows.length-t.unchecked)+"日／未確認 "+t.unchecked+"日\n端末にあり "+(t.both+t.local)+"日／クラウドにあり "+(t.both+t.cloud)+"日（照合済範囲）\n両方にあり "+t.both+"日／クラウドのみ "+t.cloud+"日／端末のみ "+t.local+"日\n両方なし "+t.neither+"日／クラウド複数版 "+t.multiple+"日\n復元候補（単一版） "+t.restore+"日";
+ $("syncRows").replaceChildren();
+ for(const [m,list] of [...months].sort((a,b)=>b[0].localeCompare(a[0]))){const x=syncTotals(list);archiveAddRow("syncRows",[m,x.both,x.cloud,x.local,x.neither,x.multiple,x.unchecked])}
+ const fmt=list=>list.length?list.slice(0,300).map(x=>x.day).join("\n")+(list.length>300?"\nほか "+(list.length-300)+"日":""):"なし（確認済範囲）";
+ $("syncCloudOnly").textContent=fmt(rows.filter(x=>x.kind==="cloud"&&!x.multiple));$("syncLocalOnly").textContent=fmt(rows.filter(x=>x.kind==="local"));
+}
+$("syncMonth").max=$("syncMonth").value=dayAgo(1).slice(0,7);
+$("syncStop").onclick=()=>{stop=true;$("syncStop").disabled=true};
+$("syncCheck").onclick=()=>cloudRun(async()=>{
+ syncClear("確認中...");$("syncStop").disabled=false;const all=new Map();let failure="",d;
+ try{
+  const scope=$("syncScope").value,month=$("syncMonth").value,specs=qualityScopes(scope,month,dayAgo(1));
+  for(const spec of specs)for(const day of spec.dates)all.set(day,{day,kind:"unchecked",multiple:false});
+  d=await db();const keys=await req(d,"readonly",s=>s.getAllKeys());const local=new Set(keys);d.close();d=null;
+  for(const spec of specs){
+   if(stop)throw Error("停止しました");
+   const search=scope==="month"?month:spec.year;$("syncStatus").textContent=search+" のクラウド一覧を確認中...";
+   const map=qualityGroup(spec,await archiveMonthObjects(search));if(stop)throw Error("停止しました");
+   for(const [day,names] of map)all.set(day,syncClassify(day,local,names));
+  }
+ }catch(e){failure=e.message}finally{if(d)d.close();$("syncStop").disabled=true;syncSnapshot=failure?new Map():all;syncRender(all);const auditT=syncTotals([...all.values()]);auditLog("端末・クラウド比較",{"対象日":all.size,"両方日":auditT.both,"クラウドのみ日":auditT.cloud,"端末のみ日":auditT.local,"未確認日":auditT.unchecked},failure,auditT.multiple>0);$("syncBackupStatus").textContent=failure?"比較が未完了です。再比較してください。":"バックアップ候補 "+syncBackupCandidates(syncSnapshot).length+"日。";$("syncRestoreStatus").textContent=failure?"比較が未完了です。再比較してください。":"復元候補 "+syncRestoreCandidates(syncSnapshot).length+"日。";$("syncStatus").textContent=(failure?"一部確認："+failure:"一覧比較完了")+"（"+new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"})+"）";}
+});
+
+
+let syncSnapshot=new Map();
+function syncRestoreCandidates(map){return [...map.values()].filter(r=>r.kind==="cloud"&&!r.multiple&&typeof r.name==="string").sort((a,b)=>a.day.localeCompare(b.day))}
+$("syncScope").onchange=$("syncMonth").onchange=()=>{syncClear("比較範囲が変わりました。再比較してください。");cloudButtons()};
+$("syncRestoreStop").onclick=()=>{stop=true;$("syncRestoreStop").disabled=true};
+$("syncRestore").onclick=()=>cloudRun(async()=>{
+ const batch=syncRestoreCandidates(syncSnapshot).slice(0,30);if(!batch.length)return;
+ $("syncRestoreStop").disabled=false;let d,added=0,verified=0,existing=0,held=0,failure="";
+ try{
+  d=await db();
+  for(const item of batch){
+   if(stop)throw Error("停止しました");
+   const day=item.day;$("syncRestoreStatus").textContent=day+"：検証・復元中（照合済 "+verified+"日）";
+   if(await req(d,"readonly",st=>st.getKey(day))!==undefined){existing++;syncSnapshot.delete(day);continue}
+   const names=await cloudList(day);
+   if(stop)throw Error("停止しました");
+   if(names.length!==1||names[0]!==item.name){held++;syncSnapshot.delete(day);continue}
+   const envelope=await cloudRead(item.name),data=validateCloudDay(envelope.data,day);
+   if(stop)throw Error("停止しました");
+   if(!(await cloudAddOnly(d,data))){existing++;syncSnapshot.delete(day);continue}
+   added++;
+   const readback=await req(d,"readonly",st=>st.get(day));
+   validateCloudDay(readback,day);
+   const actual=await cloudHash(new TextEncoder().encode(JSON.stringify({format:"sol-course-day",version:1,data:readback})));
+   if(!item.name.endsWith("-"+actual+".json"))throw Error(day+"：復元後の照合不一致。再比較・確認が必要です");
+   verified++;syncSnapshot.delete(day);
+  }
+ }catch(e){failure=e.message;syncSnapshot=new Map()}
+ finally{
+  if(d)d.close();$("syncRestoreStop").disabled=true;
+  auditLog("不足日復元",{"対象日":batch.length,"追加日":added,"照合成功日":verified,"既存日":existing,"保留日":held},failure,held>0);
+  $("syncRestoreStatus").textContent=(failure?"中断："+failure:"今回の復元終了")+"／対象 "+batch.length+"日\n新規追加 "+added+"日／復元後照合成功 "+verified+"日／端末既存でスキップ "+existing+"日／一覧変化で保留 "+held+"日\n"+(failure?"再比較が必要です。":"続ける前に再比較してください。")+" クラウドは変更していません。";
+  syncSnapshot=new Map();syncVerifyReset();$("syncBackupStatus").textContent="復元後は再比較してください。";$("syncSummary").textContent+="\n※復元操作後のため、この一覧は古い情報です。再比較してください。";
+ }
+});
+
+
+let syncVerifyResults=new Map();
+function syncVerifyCandidates(map){return [...map.values()].filter(r=>r.kind==="both"&&!r.multiple&&typeof r.name==="string").sort((a,b)=>a.day.localeCompare(b.day))}
+function syncVerifyReset(){syncVerifyResults.clear();$("syncVerifyStatus").textContent="先に端末・クラウド比較を実行してください。";$("syncVerifySummary").textContent="";$("syncVerifyDetails").textContent=""}
+function syncCanonical(v){
+ if(v===null||typeof v!=="object")return JSON.stringify(v);
+ if(Array.isArray(v))return "["+v.map(syncCanonical).join(",")+"]";
+ return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+syncCanonical(v[k])).join(",")+"}";
+}
+function syncVerifyCounts(map,results){
+ const candidates=syncVerifyCandidates(map),t={exact:0,equivalent:0,different:0,invalid:0,held:0,unchecked:0,multiple:0};
+ for(const r of map.values())if(r.kind==="both"&&r.multiple)t.multiple++;
+ for(const r of candidates){const x=results.get(r.day);t[x?x.kind:"unchecked"]++}
+ return t;
+}
+function syncVerifyRender(){
+ const t=syncVerifyCounts(syncSnapshot,syncVerifyResults);
+ $("syncVerifySummary").textContent="ハッシュ一致 "+t.exact+"日／JSON内容一致（ハッシュ差あり） "+t.equivalent+"日\n一致合計 "+(t.exact+t.equivalent)+"日／内容不一致 "+t.different+"日／形式・ハッシュ異常 "+t.invalid+"日\n一覧変化等で保留 "+t.held+"日／未照合 "+t.unchecked+"日／複数版で対象外 "+t.multiple+"日";
+ const issues=[...syncVerifyResults.entries()].filter(([,v])=>v.kind!=="exact").map(([day,v])=>day+"："+v.label);
+ $("syncVerifyDetails").textContent=issues.length?issues.slice(0,300).join("\n")+(issues.length>300?"\nほか "+(issues.length-300)+"日":""):"該当なし（未照合日を除く）";
+}
+
+function syncRetryable(e){
+ if(Number.isInteger(e?.status))return [408,429,500,502,503,504].includes(e.status);
+ return e instanceof TypeError||["TimeoutError","NetworkError"].includes(e?.name);
+}
+function syncFailureLabel(e){
+ if(e?.status===401||e?.message==="ログイン期限切れです。再ログインしてください")return "認証期限切れ：再ログインが必要です";
+ if(e?.status===403)return "アクセス権限エラー（HTTP 403）";
+ if(Number.isInteger(e?.status))return "クラウド応答 HTTP "+e.status;
+ if(syncRetryable(e))return "通信・タイムアウトエラー";
+ if(e?.message==="停止しました")return e.message;
+ if(qualityIntegrityError(e))return "クラウド応答の形式・整合性異常";
+ return "照合処理エラー";
+}
+async function syncReadRetry(task,onRetry,shouldStop=()=>stop,wait=ms=>new Promise(r=>setTimeout(r,ms))){
+ for(let attempt=0;attempt<3;attempt++){
+  if(shouldStop())throw Error("停止しました");
+  try{return await task()}
+  catch(e){
+   if(shouldStop())throw Error("停止しました");
+   if(!syncRetryable(e)||attempt===2)throw e;
+   onRetry(attempt+1,syncFailureLabel(e));
+   await wait((attempt+1)*1500);
+  }
+ }
+}
+$("syncVerifyStop").onclick=()=>{stop=true;$("syncVerifyStop").disabled=true};
+$("syncVerify").onclick=()=>cloudRun(async()=>{
+ const batch=syncVerifyCandidates(syncSnapshot).filter(r=>!syncVerifyResults.has(r.day)).slice(0,50);
+ $("syncVerifyStop").disabled=false;let d,failure="";
+ try{
+  d=await db();
+  for(const item of batch){
+   if(stop)throw Error("停止しました");
+   const day=item.day;syncVerifyRender();$("syncVerifyStatus").textContent=day+" の内容を照合中（確認済 "+syncVerifyResults.size+"日）";
+   const retry=(n,msg)=>{$("syncVerifyStatus").textContent=day+"："+msg+"／再試行 "+n+"/2";};
+   const names=await syncReadRetry(()=>cloudList(day),retry);
+   if(stop)throw Error("停止しました");
+   if(names.length!==1||names[0]!==item.name){syncVerifyResults.set(day,{kind:"held",label:"クラウド一覧変更。再比較が必要"});continue}
+   const local=await req(d,"readonly",st=>st.get(day));
+   if(!local){syncVerifyResults.set(day,{kind:"held",label:"端末一覧変更。再比較が必要"});continue}
+   let cloud;
+   try{cloud=await syncReadRetry(()=>cloudRead(item.name),retry)}
+   catch(e){if(!qualityIntegrityError(e))throw e;syncVerifyResults.set(day,{kind:"invalid",label:"クラウドのハッシュ・形式・サイズ異常"});continue}
+   if(stop)throw Error("停止しました");
+   try{validateCloudDay(cloud.data,day);validateCloudDay(local,day)}
+   catch(e){syncVerifyResults.set(day,{kind:"invalid",label:"端末またはクラウドの日別形式異常"});continue}
+   const serialized=JSON.stringify({format:"sol-course-day",version:1,data:local}),hash=await cloudHash(new TextEncoder().encode(serialized));
+   if(item.name.endsWith("-"+hash+".json"))syncVerifyResults.set(day,{kind:"exact",label:"ハッシュ一致"});
+   else if(syncCanonical(JSON.parse(serialized))===syncCanonical(cloud))syncVerifyResults.set(day,{kind:"equivalent",label:"JSON内容一致（キー順等によるハッシュ差）"});
+   else syncVerifyResults.set(day,{kind:"different",label:"保存内容に相違あり"});
+  }
+ }catch(e){failure=syncFailureLabel(e)+"。残りは未照合です。"}
+ finally{if(d)d.close();$("syncVerifyStop").disabled=true;syncVerifyRender();const auditT=syncVerifyCounts(syncSnapshot,syncVerifyResults);auditLog("保存内容照合",{"今回対象日":batch.length,"累計一致日":auditT.exact+auditT.equivalent,"不一致日":auditT.different,"異常日":auditT.invalid,"未照合日":auditT.unchecked},failure,!!(auditT.different||auditT.invalid||auditT.held||auditT.unchecked));$("syncVerifyStatus").textContent=(failure?"一部照合："+failure:"今回の照合終了")+"（"+new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"})+"）。保存内容は変更していません。"}
+});
+
+
+function syncBackupCandidates(map){return [...map.values()].filter(r=>r.kind==="local"&&!r.multiple).sort((a,b)=>a.day.localeCompare(b.day))}
+$("syncBackupStop").onclick=()=>{stop=true;$("syncBackupStop").disabled=true};
+$("syncBackup").onclick=()=>cloudRun(async()=>{
+ const batch=syncBackupCandidates(syncSnapshot).slice(0,30);if(!batch.length)return;
+ $("syncBackupStop").disabled=false;
+ let d,verified=0,existing=0,held=0,invalid=0,attempted=0,failure="";
+ try{
+  d=await db();
+  for(const item of batch){
+   if(stop)throw Error("停止しました");
+   const day=item.day;$("syncBackupStatus").textContent=day+"：保存前確認中（照合成功 "+verified+"日）";
+   const local=await req(d,"readonly",st=>st.get(day));
+   if(!local){held++;continue}
+   try{validateCloudDay(local,day)}catch(e){invalid++;continue}
+   const bytes=new TextEncoder().encode(JSON.stringify({format:"sol-course-day",version:1,data:local}));
+   if(bytes.byteLength>2*1024*1024){invalid++;continue}
+   const expected=cloudPrefix+day+"-"+await cloudHash(bytes)+".json";
+   const names=await syncReadRetry(()=>cloudList(day),()=>{});
+   if(stop)throw Error("停止しました");
+   if(names.length){held++;continue}
+   attempted++;
+   const already=await cloudPut(local);
+   const after=await syncReadRetry(()=>cloudList(day),()=>{});
+   if(after.length!==1||after[0]!==expected){held++;continue}
+   if(already)existing++;else verified++;
+  }
+ }catch(e){failure=syncFailureLabel(e)}
+ finally{
+  if(d)d.close();$("syncBackupStop").disabled=true;
+  auditLog("不足分バックアップ",{"対象日":batch.length,"照合成功日":verified,"既存日":existing,"保留日":held,"異常日":invalid},failure,!!(held||invalid));
+  $("syncBackupStatus").textContent=(failure?"中断："+failure:"今回のバックアップ終了")+"／対象 "+batch.length+"日\n新規保存・照合成功 "+verified+"日／既存同一ファイル照合 "+existing+"日／保留 "+held+"日／端末形式異常 "+invalid+"日\n未確定・未処理 "+(batch.length-verified-existing-held-invalid)+"日／保存処理試行 "+attempted+"日\n端末は変更していません。再比較で最新の保存状況を確認してください。";
+  syncSnapshot=new Map();syncVerifyReset();$("syncRestoreStatus").textContent="バックアップ後は再比較してください。";
+  $("syncSummary").textContent+="\n※バックアップ操作後のため、この一覧は古い情報です。再比較してください。";
+ }
+});
+
+
+function exportCsvCell(value){
+ let t=value==null?"":String(value);
+ if(/^[\s\uFEFF]*[=+\-@]/.test(t)||/^[\t\r\n]/.test(t))t="'"+t;
+ return '"'+t.replace(/"/g,'""')+'"';
+}
+function exportCsv(rows){return "\uFEFF"+rows.map(row=>row.map(exportCsvCell).join(",")).join("\r\n")+"\r\n"}
+function exportDayRecord(day,data){
+ if(data===undefined||data===null)return {day,status:"未保存",data:null};
+ try{validateCloudDay(data,day);const q=qualityClassify(data);return {day,status:q.unknownDiag?"診断不明":q.complete?"内部診断完了":"未解決あり",data,q}}
+ catch(e){return {day,status:"形式異常",data:null}}
+}
+function exportBuild(records,month,format,exportedAt){
+ const counts={saved:0,missing:0,invalid:0,unknown:0,unresolved:0};
+ for(const r of records){if(r.data)counts.saved++;if(r.status==="未保存")counts.missing++;if(r.status==="形式異常")counts.invalid++;if(r.status==="診断不明")counts.unknown++;if(r.q&&!r.q.unknownDiag)counts.unresolved+=r.q.unresolved}
+ const manifest=records.map(r=>({day:r.day,status:r.status}));
+ if(format==="json")return {ext:"json",type:"application/json;charset=utf-8",counts,body:JSON.stringify({format:"sol-course-month-export",version:1,source:"local-indexeddb",month,exportedAt,counts,manifest,days:records.filter(r=>r.data).map(r=>r.data)},null,2)};
+ if(format==="daily"){
+  const rows=[["日付","保存・診断状態","元レース数","決まり手判明","除外","未解決","診断不明"]];
+  for(const r of records){const q=r.q;rows.push([r.day,r.status,q?.source,q?.known,q&&!q.unknownDiag?q.excluded:null,q&&!q.unknownDiag?q.unresolved:null,q?.unknownDiag])}
+  return {ext:"csv",type:"text/csv;charset=utf-8",counts,body:exportCsv(rows)};
+ }
+ if(format==="issues"){
+  const rows=[["日付","区分","場・レース番号","内容","件数"]];
+  for(const r of records){
+   if(!r.data||r.q.unknownDiag){rows.push([r.day,r.status,"",r.status,1]);continue}
+   for(const i of r.data.issues)rows.push([r.day,"未解決",i.key,i.why,1]);
+   for(const [why,n] of Object.entries(r.data.excludedReasons||{}))rows.push([r.day,"除外","",why,n]);
+  }
+  return {ext:"csv",type:"text/csv;charset=utf-8",counts,body:exportCsv(rows)};
+ }
+ throw Error("出力形式不正");
+}
+
+async function exportHashEnvelope(payload,hash=cloudHash){
+ const digest=await hash(new TextEncoder().encode(syncCanonical(payload)));
+ if(!/^[a-f0-9]{64}$/.test(digest))throw Error("SHA-256計算失敗");
+ return {format:"sol-course-month-export",version:2,integrity:{algorithm:"SHA-256",canonicalization:"sorted-json-v1",digest},payload};
+}
+async function importHashEnvelope(doc,hash=cloudHash){
+ if(!doc||doc.format!=="sol-course-month-export")throw Error("月別研究JSON形式ではありません");
+ if(doc.version===1){
+  if(Object.hasOwn(doc,"integrity")||Object.hasOwn(doc,"payload"))throw Error("旧形式とハッシュ形式が混在しています");
+  return {payload:doc,label:"旧形式：ハッシュなし（形式・内容のみ検査）"};
+ }
+ if(doc.version!==2||doc.payload?.format!=="sol-course-month-export"||doc.payload.version!==1||doc.integrity?.algorithm!=="SHA-256"||doc.integrity.canonicalization!=="sorted-json-v1"||typeof doc.integrity.digest!=="string"||!/^[a-f0-9]{64}$/.test(doc.integrity.digest)||Object.keys(doc).length!==4||Object.keys(doc.integrity).length!==3||Object.hasOwn(doc.payload,"integrity")||Object.hasOwn(doc.payload,"payload"))throw Error("ハッシュ付きJSON形式不正");
+ const actual=await hash(new TextEncoder().encode(syncCanonical(doc.payload)));
+ if(actual!==doc.integrity.digest)throw Error("SHA-256不一致：取り込みを中止します");
+ return {payload:doc.payload,label:"SHA-256一致（出力内容の整合性確認）"};
+}
+function exportDownload(file,content,type){
+ const link=document.createElement("a"),url=URL.createObjectURL(new Blob([content],{type}));
+ link.href=url;link.download=file;document.body.append(link);
+ try{link.click()}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+}
+$("exportMonth").max=$("exportMonth").value=dayAgo(1).slice(0,7);
+$("exportStop").onclick=()=>{stop=true;$("exportStop").disabled=true};
+$("exportRun").onclick=async()=>{
+ if(busy)return;stop=false;setBusy(true);$("exportStop").disabled=false;let d;
+ try{
+  const month=$("exportMonth").value,format=$("exportFormat").value,list=archiveMonthDays(month,dayAgo(1));
+  if(!list.length||list.length>31)throw Error("有効な対象月を指定してください");
+  const records=[];d=await db();
+  for(const day of list){if(stop)throw Error("停止しました");$("exportStatus").textContent=day+" を確認中（"+records.length+"/"+list.length+"日）";records.push(exportDayRecord(day,await req(d,"readonly",st=>st.get(day))))}
+  if(stop)throw Error("停止しました");
+  const result=exportBuild(records,month,format,new Date().toISOString());
+  let filename="SOL_BOAT_RESEARCH_"+month+"_"+format+"."+result.ext,hashNote="";
+  if(format==="json"){
+   $("exportStatus").textContent="SHA-256を計算中...";
+   const wrapped=await exportHashEnvelope(JSON.parse(result.body));
+   result.body=JSON.stringify(wrapped,null,2);
+   filename="SOL_BOAT_RESEARCH_"+month+"_json_sha256.json";
+   hashNote="\nSHA-256付与済み（正規化したJSON内容）";
+   if(new TextEncoder().encode(result.body).byteLength>64*1024*1024)throw Error("出力が64 MiBを超えています");
+  }
+  if(stop)throw Error("停止しました");
+  exportDownload(filename,result.body,result.type);const c=result.counts;
+  auditLog("ファイル出力",{"対象日":list.length,"保存日":c.saved,"未保存日":c.missing,"異常日":c.invalid},"",c.invalid>0);
+  $("exportStatus").textContent="出力要求完了："+filename+hashNote+"\n対象 "+list.length+"日／出力可能な保存 "+c.saved+"日／未保存 "+c.missing+"日／形式異常 "+c.invalid+"日／診断不明 "+c.unknown+"日／未解決 "+c.unresolved+"件\nブラウザのダウンロード一覧で保存を確認してください。元データは変更していません。";
+ }catch(e){auditLog("ファイル出力",{},e.message||"その他");$("exportStatus").textContent="出力未完了："+e.message+"。元データは変更していません。"}
+ finally{if(d)d.close();$("exportStop").disabled=true;setBusy(false)}
+};
+
+
+let importPlan=null;
+function importButtons(){
+ $("importFile").disabled=busy;
+ $("importPreview").disabled=busy||!$("importFile").files?.length;
+ $("importApply").disabled=busy||!importPlan?.missing.length;
+}
+function importParse(doc,end){
+ if(!doc||doc.format!=="sol-course-month-export"||doc.version!==1||doc.source!=="local-indexeddb"||typeof doc.month!=="string"||!Array.isArray(doc.days)||doc.days.length>31||!Array.isArray(doc.manifest)||doc.manifest.length<1||doc.manifest.length>31)throw Error("月別研究JSON形式ではありません");
+ const allowed=archiveMonthDays(doc.month,end),allowedSet=new Set(allowed),manifest=new Map(),data=new Map();
+ for(const m of doc.manifest){
+  if(!m||!allowedSet.has(m.day)||manifest.has(m.day)||!["未保存","形式異常","診断不明","内部診断完了","未解決あり"].includes(m.status))throw Error("状態一覧の日付・形式不正");
+  manifest.set(m.day,m.status);
+ }
+ if([...manifest.keys()].sort().some((d,i)=>d!==allowed[i]))throw Error("状態一覧の日付範囲不正");
+ for(const x of doc.days){
+  if(!x||!manifest.has(x.day)||data.has(x.day))throw Error("データの日付・重複不正");
+  if(JSON.stringify(x).length>2*1024*1024)throw Error("日別データが大きすぎます");
+  const record=exportDayRecord(x.day,x);
+  if(!record.data||record.status!==manifest.get(x.day))throw Error(x.day+"：日別形式・状態不正");
+  data.set(x.day,x);
+ }
+ for(const [day,status] of manifest)if(data.has(day)===["未保存","形式異常"].includes(status))throw Error("データと状態一覧の不一致");
+ return {month:doc.month,days:[...data.values()].sort((a,b)=>a.day.localeCompare(b.day)),manifest};
+}
+function importClassify(incoming,existing){
+ if(existing===undefined)return "missing";
+ try{return syncCanonical(existing)===syncCanonical(incoming)?"same":"different"}catch(e){return "different"}
+}
+$("importFile").onchange=()=>{importPlan=null;$("importStatus").textContent="取り込み前の確認を押してください。";$("importDetails").textContent="";importButtons()};
+$("importStop").onclick=()=>{stop=true;$("importStop").disabled=true};
+$("importPreview").onclick=async()=>{
+ if(busy)return;
+ importPlan=null;stop=false;setBusy(true);$("importStop").disabled=false;let d;
+ try{
+  const file=$("importFile").files[0];if(!file||file.size>64*1024*1024)throw Error("ファイルが未選択、または64 MiB超過");
+  $("importStatus").textContent="ファイルの形式を確認中...";
+  const checked=await importHashEnvelope(JSON.parse(await file.text()));
+  if(stop)throw Error("停止しました");
+  const parsed=importParse(checked.payload,dayAgo(1)),missing=[],details=[];let same=0,different=0;
+  d=await db();
+  for(const x of parsed.days){
+   if(stop)throw Error("停止しました");
+   const kind=importClassify(x,await req(d,"readonly",st=>st.get(x.day)));
+   if(kind==="missing"){missing.push(x);details.push(x.day+"：追加候補")}
+   else if(kind==="same"){same++;details.push(x.day+"：既存内容一致")}
+   else{different++;details.push(x.day+"：既存内容と相違（保留）")}
+  }
+  if(stop)throw Error("停止しました");
+  importPlan={month:parsed.month,missing};
+  auditLog("JSON事前確認",{"ファイル内日":parsed.days.length,"追加候補日":missing.length,"既存一致日":same,"保留日":different},"",different>0);
+  $("importStatus").textContent="事前確認完了："+parsed.month+"\n"+checked.label+"\nファイル内保存 "+parsed.days.length+"日／追加候補 "+missing.length+"日／既存内容一致 "+same+"日／相違・保留 "+different+"日\nまだデータは変更していません。";
+  $("importDetails").textContent=details.join("\n")||"追加対象データなし";
+ }catch(e){auditLog("JSON事前確認",{},e.message||"その他");$("importStatus").textContent="事前確認中止："+e.message+"。データは変更していません。";$("importDetails").textContent=""}
+ finally{if(d)d.close();$("importStop").disabled=true;setBusy(false)}
+};
+$("importApply").onclick=async()=>{
+ if(busy||!importPlan?.missing.length)return;
+ const batch=importPlan.missing;importPlan=null;stop=false;setBusy(true);$("importStop").disabled=false;
+ let d,added=0,same=0,held=0,attempted=0,failed="",details=[];
+ try{
+  d=await db();
+  for(const x of batch){
+   if(stop)throw Error("停止しました");
+   $("importStatus").textContent=x.day+"：追加前の確認中";
+   const previous=await req(d,"readonly",st=>st.get(x.day)),kind=importClassify(x,previous);
+   if(kind!=="missing"){if(kind==="same")same++;else held++;details.push(x.day+"：既存データ保持");continue}
+   if(stop)throw Error("停止しました");
+   attempted++;
+   const inserted=await cloudAddOnly(d,x),actual=await req(d,"readonly",st=>st.get(x.day));
+   const check=importClassify(x,actual);
+   if(inserted){if(check!=="same")throw Error(x.day+"：追加後の内容照合不一致");added++;details.push(x.day+"：追加・内容一致")}
+   else if(check==="same"){same++;details.push(x.day+"：既存内容一致")}
+   else{held++;details.push(x.day+"：既存内容相違・保留")}
+  }
+ }catch(e){failed=e.message}
+ finally{
+  if(d)d.close();$("importStop").disabled=true;
+  auditLog("JSON追加",{"対象日":batch.length,"照合成功日":added,"既存日":same,"保留日":held},failed,held>0);
+  $("importStatus").textContent=(failed?"一部処理："+failed:"取り込み完了")+"\n対象 "+batch.length+"日／追加・照合成功 "+added+"日／既存一致 "+same+"日／保留 "+held+"日／未確定・未処理 "+(batch.length-added-same-held)+"日\n既存データを上書きせず、クラウドは変更していません。再度事前確認してください。";
+  $("importDetails").textContent=details.join("\n");
+  if(attempted)syncClear("端末への追加操作後は再比較してください。");
+  setBusy(false)
+ }
+};
+
+
+const auditKey="sol-course-management-history-v1";
+const auditFields={
+ "蓄積状況確認":["対象日","確認済日","保存日","未保存日","複数版日"],
+ "品質確認":["対象日","照合済日","元レース件","未解決件","異常日","未確認日"],
+ "端末・クラウド比較":["対象日","両方日","クラウドのみ日","端末のみ日","未確認日"],
+ "不足日復元":["対象日","追加日","照合成功日","既存日","保留日"],
+ "保存内容照合":["今回対象日","累計一致日","不一致日","異常日","未照合日"],
+ "不足分バックアップ":["対象日","照合成功日","既存日","保留日","異常日"],
+ "ファイル出力":["対象日","保存日","未保存日","異常日"],
+ "JSON事前確認":["ファイル内日","追加候補日","既存一致日","保留日"],
+ "JSON追加":["対象日","照合成功日","既存日","保留日"]
+};
+const auditReasons=["なし","停止","認証・権限","通信・タイムアウト","形式・整合性","設定・入力","その他"];
+function auditReason(failure){
+ if(!failure)return "なし";
+ const s=String(failure);
+ if(/停止しました|停止しました/.test(s))return "停止";
+ if(/認証|ログイン|権限|HTTP 40[13]|Supabase応答 40[13]/i.test(s))return "認証・権限";
+ if(/通信|タイムアウト|network|fetch|HTTP 429|HTTP 5\d\d|Supabase応答 5\d\d/i.test(s))return "通信・タイムアウト";
+ if(/ハッシュ|SHA-256|不一致|形式|整合|JSON|checksum/i.test(s))return "形式・整合性";
+ if(/設定|指定|選択|入力|対象月/.test(s))return "設定・入力";
+ return "その他";
+}
+function auditSafe(row){
+ if(!row||!Object.hasOwn(auditFields,row.action)||!["処理完了","要確認あり","中断","停止","出力要求済"].includes(row.result)||!auditReasons.includes(row.reason)||typeof row.at!=="string"||!Number.isFinite(Date.parse(row.at)))return null;
+ const metrics={};
+ for(const k of auditFields[row.action]){const n=row.metrics?.[k];if(Number.isSafeInteger(n)&&n>=0)metrics[k]=n}
+ return {at:new Date(row.at).toISOString(),action:row.action,result:row.result,reason:row.reason,metrics};
+}
+function auditRead(){const v=JSON.parse(localStorage.getItem(auditKey)||"[]");return Array.isArray(v)?v.slice(0,100).map(auditSafe).filter(Boolean):[]}
+function auditLog(action,metrics,failure="",review=false){
+ try{
+  const reason=auditReason(failure),result=reason==="停止"?"停止":failure?"中断":review?"要確認あり":action==="ファイル出力"?"出力要求済":"処理完了";
+  const row=auditSafe({at:new Date().toISOString(),action,result,reason,metrics});if(!row)return;
+  const old=auditRead();localStorage.setItem(auditKey,JSON.stringify([row,...old].slice(0,100)));
+  auditRender();
+ }catch(e){$("historyStatus").textContent="操作履歴の記録に失敗しました。ブラウザの保存設定を確認してください。研究データ処理の結果とは別です。"}
+}
+function auditMetricText(row){return Object.entries(row.metrics).map(([k,n])=>k+" "+n).join("／")||"—"}
+
+function auditCardClass(result){
+ return result==="処理完了"?"ok":result==="要確認あり"?"review":result==="中断"?"error":"neutral";
+}
+function auditCard(row){
+ const card=document.createElement("article"),head=document.createElement("div"),name=document.createElement("strong"),result=document.createElement("span"),date=document.createElement("time");
+ card.className="history-card";head.className="history-card-head";name.textContent=row.action;result.className="history-result "+auditCardClass(row.result);result.textContent=row.result;
+ date.className="history-date";date.dateTime=row.at;date.textContent=new Date(row.at).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"})+"（日本時間）";
+ head.append(name,result);card.append(head,date);
+ const entries=Object.entries(row.metrics);
+ if(entries.length){
+  const dl=document.createElement("dl");dl.className="history-metrics";
+  for(const [key,n] of entries){const line=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=key;dd.textContent=n.toLocaleString("ja-JP")+(key.endsWith("日")?"日":key.endsWith("件")?"件":"");line.append(dt,dd);dl.append(line)}
+  card.append(dl);
+ }
+ if(row.reason!=="なし"){const reason=document.createElement("p");reason.className="history-reason";reason.textContent="中断分類："+row.reason;card.append(reason)}
+ return card;
+}
+
+const auditResults=["処理完了","要確認あり","中断","停止","出力要求済"];
+function auditDay(at){
+ return new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(at));
+}
+function auditFilterRows(rows,f){
+ return rows.filter(r=>(!f.date||auditDay(r.at)===f.date)&&(!f.action||r.action===f.action)&&(!f.result||r.result===f.result)&&(!f.reason||r.reason===f.reason));
+}
+function auditCurrentFilter(){return {date:$("historyDate").value,action:$("historyAction").value,result:$("historyResult").value,reason:$("historyReason").value}}
+function auditInitFilters(){
+ for(const [id,values] of [["historyAction",Object.keys(auditFields)],["historyResult",auditResults],["historyReason",auditReasons]]){
+  for(const value of values){const option=document.createElement("option");option.value=value;option.textContent=value;$(id).append(option)}
+ }
+ for(const id of ["historyDate","historyAction","historyResult","historyReason"])$(id).addEventListener("change",auditRender);
+ $("historyFilterReset").onclick=()=>{for(const id of ["historyDate","historyAction","historyResult","historyReason"])$(id).value="";auditRender()};
+}
+function auditRender(){
+ try{
+  const all=auditRead(),rows=auditFilterRows(all,auditCurrentFilter()),cards=$("historyCards");$("historyRows").replaceChildren();cards.replaceChildren();
+  for(const row of rows){archiveAddRow("historyRows",[new Date(row.at).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"}),row.action,row.result,auditMetricText(row),row.reason]);cards.append(auditCard(row))}
+  if(!rows.length){const p=document.createElement("p");p.textContent=all.length?"条件に一致する履歴はありません。":"まだ操作履歴はありません。管理機能の実行後に表示されます。";cards.append(p)}
+  $("historyStatus").textContent="表示 "+rows.length+"件 / 全 "+all.length+"件（最大100件・このブラウザのみ）";$("historyExport").disabled=!all.length;$("historyFilteredExport").disabled=!rows.length;
+ }catch(e){$("historyRows").replaceChildren();$("historyCards").replaceChildren();$("historyStatus").textContent="履歴を読み取れません。";$("historyExport").disabled=true;$("historyFilteredExport").disabled=true}
+}
+$("historyRefresh").onclick=auditRender;
+$("historyClear").onclick=()=>{if(confirm("管理操作履歴だけを消去しますか？研究データは削除しません。")){try{localStorage.removeItem(auditKey);auditRender()}catch(e){$("historyStatus").textContent="履歴を消去できませんでした。"}}};
+$("historyExport").onclick=()=>{try{const rows=auditRead();if(!rows.length)return;exportDownload("SOL_RESEARCH_OPERATION_HISTORY.csv",exportCsv([["日時（日本時間）","操作","結果","件数・日数","中断分類"],...rows.map(r=>[new Date(r.at).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"}),r.action,r.result,auditMetricText(r),r.reason])]),"text/csv;charset=utf-8");$("historyStatus").textContent="CSV出力を要求しました。ダウンロード一覧で確認してください。"}catch(e){$("historyStatus").textContent="履歴CSVを出力できませんでした。"}};
+
+$("historyFilteredExport").onclick=()=>{try{const rows=auditFilterRows(auditRead(),auditCurrentFilter());if(!rows.length)return;exportDownload("SOL_RESEARCH_OPERATION_HISTORY_FILTERED.csv",exportCsv([["日時（日本時間）","操作","結果","件数・日数","中断分類"],...rows.map(r=>[new Date(r.at).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"}),r.action,r.result,auditMetricText(r),r.reason])]),"text/csv;charset=utf-8");$("historyStatus").textContent="表示中 "+rows.length+"件のCSV出力を要求しました。ダウンロード一覧で確認してください。"}catch(e){$("historyStatus").textContent="履歴CSVを出力できませんでした。"}};
+cloudButtons();importButtons();auditInitFilters();auditRender();
+
+</script></body></html>
