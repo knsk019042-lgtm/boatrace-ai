@@ -9,6 +9,11 @@
       "schedule": "0 21 * * *",
       "path": "/api/cloud-daily",
       "requestMethod": "GET"
+    },
+    "cloud-daily-retry": {
+      "schedule": "0 3 * * *",
+      "path": "/api/cloud-daily",
+      "requestMethod": "GET"
     }
   }
 }
