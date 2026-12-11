@@ -491,7 +491,7 @@ async function v35list(){
     try{
       const all=[];let scanned=0;
       for(let offset=0;offset<10000;offset+=100){
-        const r=await v29request('/storage/v1/object/list/'+v29bucket,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:'research-v30-records-',limit:100,offset,sortBy:{column:'name',order:'asc'}})});
+        const r=await v29request('/storage/v1/object/list/'+v29bucket,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:'',limit:100,offset,sortBy:{column:'name',order:'asc'}})});
         const rows=await r.json();if(!Array.isArray(rows))throw Error('一覧形式が不正です');
         scanned+=rows.length;
         for(const row of rows){const m=v35pattern.exec(String(row.name));if(m)all.push({name:row.name,day:m[1],date:String(row.updated_at||row.created_at||''),hash:m[2]})}
@@ -499,7 +499,7 @@ async function v35list(){
       }
       all.sort((a,b)=>b.day.localeCompare(a.day)||b.date.localeCompare(a.date)||a.name.localeCompare(b.name));
       for(const x of all)option(select,x.name,x.day+' ／ 保存 '+(x.date.slice(0,19)||'日時不明')+' ／ '+x.hash.slice(0,10));
-      out.textContent='復元候補 '+all.length+'件（複数の保存版を含む）。'+(scanned>=10000?'一覧上限に到達。':'')+'\n対象日と保存日時を確認してください。';
+      out.textContent='復元候補 '+all.length+'件（複数の保存版を含む／一覧 '+scanned+'件確認）。'+(scanned>=10000?'一覧上限に到達。':'')+'\n対象日と保存日時を確認してください。';
     }catch(e){out.textContent='候補取得未完了：'+e.message;select.replaceChildren()}
   });
 }
