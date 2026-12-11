@@ -26,32 +26,47 @@ module.exports=async function handler(req,res){
   if(!authorized(req.headers.authorization,process.env.CRON_SECRET))return res.status(401).json({error:'Unauthorized'});
   const url=(process.env.SUPABASE_URL||'').trim().replace(/\/$/,''),key=(process.env.SUPABASE_PUBLISHABLE_KEY||'').trim(),email=process.env.SOL_ARCHIVE_EMAIL,password=process.env.SOL_ARCHIVE_PASSWORD;
   if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)||!email||!password)return res.status(503).json({error:'Archive credentials not configured'});
+  let stage='source';
+  function fail(status,error,details={}){
+    console.warn('Daily archive diagnostic',JSON.stringify({stage,httpStatus:status,error,...details}));
+    return res.status(status).json({error,...details});
+  }
   try{
     const day=dayAgo(1),dated='/v1/'+day.slice(0,4)+'/'+day.replaceAll('-','')+'.json';
     let data,stats;
     for(const path of ['/api'+dated,'/api-archive'+dated,'/api-mirror'+dated]){
       try{const r=await fetch('https://boatraceopenapi.github.io'+path,{redirect:'error',signal:AbortSignal.timeout(6000)});if(!r.ok)continue;let x=await r.json(),z=inspect(x,day);data=x;stats=z;if(z.races===z.withResult)break}catch(e){}
     }
-    if(!data)return res.status(502).json({error:'Previous-day source unavailable',day});
-    if(!stats.withResult)return res.status(502).json({error:'No results available',day,...stats});
+    if(!data)return fail(502,'Previous-day source unavailable',{day});
+    if(!stats.withResult)return fail(502,'No results available',{day,...stats});
+    stage='supabase-login';
     const login=await fetch(url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({email,password}),redirect:'error',signal:AbortSignal.timeout(8000)});
-    if(!login.ok)return res.status(502).json({error:'Archive login failed',status:login.status});
+    if(!login.ok){
+      const reply=await login.json().catch(()=>null);
+      const allowed=['invalid_credentials','email_not_confirmed','user_banned','over_request_rate_limit','over_email_send_rate_limit','captcha_failed','email_provider_disabled','unexpected_failure','request_timeout','validation_failed','user_not_found'];
+      const code=allowed.includes(reply?.error_code)?reply.error_code:'unclassified';
+      return fail(502,'Archive login failed',{status:login.status,code});
+    }
     const session=await login.json();
-    if(!session.access_token)return res.status(502).json({error:'Archive login invalid'});
+    if(!session.access_token)return fail(502,'Archive login invalid');
+    stage='compress';
     const headers={apikey:key,Authorization:'Bearer '+session.access_token};
     const bytes=Buffer.from(JSON.stringify(data)),hash=createHash('sha256').update(bytes).digest('hex');
     const name='daily-source-'+day+'-'+hash+'.json.gz',body=gzipSync(bytes);
-    if(body.length>10*1024*1024)return res.status(502).json({error:'Archive too large'});
+    if(body.length>10*1024*1024)return fail(502,'Archive too large');
     const path='/storage/v1/object/sol-boat-backup/'+encodeURIComponent(name),read='/storage/v1/object/authenticated/sol-boat-backup/'+encodeURIComponent(name);
+    stage='storage-upload';
     let upload=await fetch(url+path,{method:'POST',headers:{...headers,'Content-Type':'application/gzip','x-upsert':'false'},body,redirect:'error',signal:AbortSignal.timeout(10000)});
-    if(!upload.ok&&upload.status!==400&&upload.status!==409)return res.status(502).json({error:'Archive upload failed',status:upload.status});
+    if(!upload.ok&&upload.status!==400&&upload.status!==409)return fail(502,'Archive upload failed',{status:upload.status});
+    stage='storage-read';
     const verify=await fetch(url+read,{headers,redirect:'error',signal:AbortSignal.timeout(10000)});
-    if(!verify.ok)return res.status(502).json({error:'Archive verification failed',status:verify.status});
+    if(!verify.ok)return fail(502,'Archive verification failed',{status:verify.status});
+    stage='checksum';
     const received=Buffer.from(await verify.arrayBuffer());
     const actual=createHash('sha256').update(require('node:zlib').gunzipSync(received,{maxOutputLength:50*1024*1024})).digest('hex');
-    if(actual!==hash)return res.status(502).json({error:'Archive checksum mismatch'});
+    if(actual!==hash)return fail(502,'Archive checksum mismatch');
     const result={ok:true,day,...stats,completeResults:stats.withResult===stats.races,existing:!upload.ok,file:name,bytes:body.length};
     console.info('Daily source archive',JSON.stringify(result));
     return res.status(200).json(result);
-  }catch(e){console.error('Daily source archive failed',e?.name||'Error');return res.status(502).json({error:'Archive request failed'});}
+  }catch(e){const kind=['AbortError','TimeoutError','TypeError','SyntaxError','RangeError'].includes(e?.name)?e.name:'Error';return fail(502,'Archive request failed',{kind});}
 };
