@@ -4,11 +4,14 @@
       "maxDuration": 60
     }
   },
-  "schedules": {
-    "cloud-daily": {
-      "schedule": "0 21 * * *",
+  "crons": [
+    {
       "path": "/api/cloud-daily",
-      "requestMethod": "GET"
+      "schedule": "0 21 * * *"
+    },
+    {
+      "path": "/api/cloud-daily",
+      "schedule": "0 3 * * *"
     }
-  }
+  ]
 }
