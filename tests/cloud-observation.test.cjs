@@ -12,3 +12,26 @@ test('JST cutoff and invalid dates',()=>{assert.equal(deadline(day+' 12:10:00',d
 test('valid observation, no result data',()=>{const s=snapshot(input(race()),day,observed);assert.equal(s.rows.length,1);assert.equal(s.rows[0].boats.length,6);assert.equal(s.sourceUpdatedAt,null);assert.equal(s.rows[0].result,undefined);});
 test('excludes closed, settled and incomplete observations',()=>{let a=race(1),b=race(2),c=race(3);a.closed_at=day+' 12:00:00';b.result={racers:{1:{place_number:1}}};delete c.preview.racers[6];assert.equal(snapshot(input(a,b,c),day,observed).rows.length,0);});
 test('rejects duplicate race identities',()=>assert.throws(()=>snapshot(input(race(),race()),day,observed)));
+
+test('diagnostics classify each race once without changing the archive',()=>{
+  const rows=Array.from({length:9},(_,i)=>race(i+1));
+  rows[1].closed_at='invalid';
+  rows[2].closed_at=day+' 12:00:00';
+  rows[3].result={remarks:'中止'};
+  delete rows[4].racers[6];
+  delete rows[5].preview.racers[6];
+  rows[6].preview.racers[6].exhibition_time=null;
+  rows[7].preview.racers[6].start_timing=null;
+  rows[8].preview.racers[6].course_number=1;
+  const d={}, data=input(...rows);
+  assert.deepEqual(snapshot(data,day,observed,d),snapshot(data,day,observed));
+  assert.deepEqual(d.counts,{eligible:1,invalid_deadline:1,scheduled_deadline_passed:1,result_or_cancelled:1,missing_entry:1,missing_preview:1,invalid_or_missing_exhibition_time:1,invalid_or_missing_exhibition_st:1,duplicate_course:1});
+  assert.equal(d.total,9);
+  assert.deepEqual(d.byVenue[2].duplicate_course,[9]);
+});
+test('zero eligible observations still have selection diagnostics',()=>{
+  const a=race();a.preview.racers[6].course_number=7;
+  const d={};assert.equal(snapshot(input(a),day,observed,d).rows.length,0);
+  assert.deepEqual(d.counts,{invalid_or_missing_course:1});
+  assert.equal(d.total,1);
+});
