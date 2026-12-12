@@ -35,3 +35,16 @@ test('zero eligible observations still have selection diagnostics',()=>{
   assert.deepEqual(d.counts,{invalid_or_missing_course:1});
   assert.equal(d.total,1);
 });
+
+test('diagnostic record remains separate from observation archive',()=>{
+  const {diagnosticRecord}=require('../lib/cloud-observation.cjs');
+  const d={},original=snapshot(input(race()),day,observed,d);
+  const record=diagnosticRecord(day,original.observedAt,d,[{path:'/api/v1/today.json',status:200,reason:'accepted'}],{status:'verified',races:1});
+  assert.equal(record.kind,'research-selection-diagnostic-v1');
+  assert.equal(record.selection.total,1);
+  assert.equal(record.selection.counts.eligible,1);
+  assert.equal(record.rows,undefined);
+  assert.equal(original.selection,undefined);
+  const failed=diagnosticRecord(day,observed.toISOString(),null,[],{status:'source_unavailable',races:0});
+  assert.equal(failed.selection,null);
+});
