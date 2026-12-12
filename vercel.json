@@ -2,6 +2,14 @@
   "functions": {
     "api/cloud-daily.js": {
       "maxDuration": 60
+    },
+    "api/cloud-observation.ts": {
+      "maxDuration": 60,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
     }
   },
   "crons": [
@@ -13,5 +21,12 @@
       "path": "/api/cloud-daily",
       "schedule": "0 3 * * *"
     }
-  ]
+  ],
+  "schedules": {
+    "research-observation-pilot": {
+      "schedule": "0,30 8-21 * * *",
+      "timezone": "Asia/Tokyo",
+      "function": "api/cloud-observation"
+    }
+  }
 }

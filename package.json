@@ -1,0 +1,10 @@
+{
+  "name": "sol-boat-research",
+  "private": true,
+  "dependencies": {
+    "@vercel/schedules": "0.0.3"
+  },
+  "scripts": {
+    "test": "node --test tests/cloud-observation.test.cjs"
+  }
+}

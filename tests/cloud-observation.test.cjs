@@ -1,0 +1,14 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {snapshot,deadline}=require('../lib/cloud-observation.cjs');
+const day='2026-12-12', observed=new Date(day+'T03:00:00Z');
+function race(n=1){
+  const racers={},preview={racers:{}};
+  for(let i=1;i<=6;i++){racers[i]={number:4000+i};preview.racers[i]={course_number:i,exhibition_time:6.8,start_timing:.12,tilt_adjustment:0};}
+  return {date:day,stadium_number:2,race_number:n,closed_at:day+' 12:10:00',racers,preview};
+}
+const input=(...races)=>({programs:{stadiums:{2:{races:Object.fromEntries(races.map((r,i)=>[i,r]))}}}});
+test('JST cutoff and invalid dates',()=>{assert.equal(deadline(day+' 12:10:00',day),Date.parse(day+'T03:10:00Z'));assert.ok(Number.isNaN(deadline('bad',day)));});
+test('valid observation, no result data',()=>{const s=snapshot(input(race()),day,observed);assert.equal(s.rows.length,1);assert.equal(s.rows[0].boats.length,6);assert.equal(s.sourceUpdatedAt,null);assert.equal(s.rows[0].result,undefined);});
+test('excludes closed, settled and incomplete observations',()=>{let a=race(1),b=race(2),c=race(3);a.closed_at=day+' 12:00:00';b.result={racers:{1:{place_number:1}}};delete c.preview.racers[6];assert.equal(snapshot(input(a,b,c),day,observed).rows.length,0);});
+test('rejects duplicate race identities',()=>assert.throws(()=>snapshot(input(race(),race()),day,observed)));
