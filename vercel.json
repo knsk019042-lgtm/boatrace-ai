@@ -10,6 +10,14 @@
           "type": "schedule/v1beta"
         }
       ]
+    },
+    "api/cloud-result-audit.ts": {
+      "maxDuration": 60,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
     }
   },
   "crons": [
@@ -27,6 +35,11 @@
       "schedule": "0,30 8-21 * * *",
       "timezone": "Asia/Tokyo",
       "function": "api/cloud-observation"
+    },
+    "research-result-audit-pilot": {
+      "schedule": "0 14 * * *",
+      "timezone": "Asia/Tokyo",
+      "function": "api/cloud-result-audit"
     }
   }
 }
