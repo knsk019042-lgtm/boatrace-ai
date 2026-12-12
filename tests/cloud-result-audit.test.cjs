@@ -1,0 +1,29 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {audit}=require('../lib/cloud-result-audit.cjs');
+const day='2026-12-12';
+const boats=Array.from({length:6},(_,i)=>({lane:i+1,number:4001+i}));
+const row={stadium:2,race:1,scheduledClose:day+'T03:10:00Z',boats};
+const obs={kind:'research-observation-v1',day,observedAt:day+'T03:00:00Z',rows:[row]};
+const racers=Object.fromEntries(boats.map(b=>[b.lane,{number:b.number}]));
+const race={date:day,stadium_number:2,race_number:1,racers,result:{racers:{1:{place_number:1},2:{place_number:2},3:{place_number:3}}}};
+const ref=(...races)=>({programs:{stadiums:{2:{races}}}});
+function expect(os,rs,status){
+  const out=audit(day,os,rs);
+  assert.equal(out.rows.length,1);
+  assert.equal(out.rows[0].status,status);
+  assert.equal(out.counts[status],1);
+  assert.equal(Object.values(out.counts).reduce((a,b)=>a+b,0),1);
+}
+test('matches settled records',()=>expect([obs],[ref(race)],'matched'));
+test('no reference remains pending',()=>expect([obs],[],'pending'));
+test('unfinished result remains pending',()=>expect([obs],[ref({...race,result:{}})],'pending'));
+test('cancelled record is excluded',()=>expect([obs],[ref({...race,result:{remarks:'中止'}})],'excluded'));
+test('identity mismatch remains unverified',()=>expect([obs],[ref({...race,racers:{...racers,1:{number:9999}}})],'unverified'));
+test('conflicting result versions remain unverified',()=>expect([obs],[ref(race),ref({...race,result:{racers:{1:{place_number:2},2:{place_number:1},3:{place_number:3}}}})],'unverified'));
+test('repeated observations are counted once',()=>expect([obs,obs],[ref(race)],'matched'));
+test('rejects wrong observation date',()=>assert.throws(()=>audit(day,[{...obs,day:'2026-12-11'}],[ref(race)])));
+test('rejects duplicate rows in one observation',()=>assert.throws(()=>audit(day,[{...obs,rows:[row,row]}],[ref(race)])));
+test('rejects duplicate reference race identifiers',()=>assert.throws(()=>audit(day,[obs],[ref(race,race)])));
+test('empty observations produce no decisions',()=>{const x=audit(day,[],[ref(race)]);assert.equal(x.rows.length,0);assert.equal(Object.values(x.counts).reduce((a,b)=>a+b,0),0);});
+test('HTTP metadata is optional and does not affect matching',()=>expect([{...obs,responseMetadata:{httpDate:day+'T03:00:00.000Z',httpLastModified:null,httpAgeSeconds:0}}],[ref(race)],'matched'));
