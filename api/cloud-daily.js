@@ -20,6 +20,19 @@ function inspect(data,day){
   for(const r of rs){const p=r.result?.racers||{},places=Object.values(p).map(x=>x.place_number);if([1,2,3].every(n=>places.includes(n))||r.result?.payouts?.trifecta?.length||/中止|不成立/.test(r.result?.remarks||''))result++}
   return {races:rs.length,withResult:result};
 }
+// Compare complete upstream snapshots without merging or altering the original data.
+function chooseDailySource(candidates){
+  const valid=candidates.filter(c=>c&&c.stats&&c.stats.withResult>0);
+  return valid.sort((a,b)=>b.stats.withResult-a.stats.withResult||b.stats.races-a.stats.races||a.priority-b.priority)[0]||null;
+}
+async function readDailySource(path,day,priority,fetcher=fetch){
+  try{
+    const r=await fetcher('https://boatraceopenapi.github.io'+path,{redirect:'error',signal:AbortSignal.timeout(6000)});
+    if(!r.ok)return {priority,status:'http-'+r.status};
+    const data=await r.json(),stats=inspect(data,day);
+    return {priority,status:'valid',data,stats};
+  }catch(e){return {priority,status:'invalid-or-unavailable'}}
+}
 module.exports=async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
   if(req.method!=='GET')return res.status(405).json({error:'GET only'});
@@ -33,12 +46,11 @@ module.exports=async function handler(req,res){
   }
   try{
     const day=dayAgo(1),dated='/v1/'+day.slice(0,4)+'/'+day.replaceAll('-','')+'.json';
-    let data,stats;
-    for(const path of ['/api'+dated,'/api-archive'+dated,'/api-mirror'+dated]){
-      try{const r=await fetch('https://boatraceopenapi.github.io'+path,{redirect:'error',signal:AbortSignal.timeout(6000)});if(!r.ok)continue;let x=await r.json(),z=inspect(x,day);data=x;stats=z;if(z.races===z.withResult)break}catch(e){}
-    }
-    if(!data)return fail(502,'Previous-day source unavailable',{day});
-    if(!stats.withResult)return fail(502,'No results available',{day,...stats});
+    const candidates=await Promise.all(['/api'+dated,'/api-archive'+dated,'/api-mirror'+dated].map((path,i)=>readDailySource(path,day,i)));
+    const sources=candidates.map(({priority,status,stats})=>({source:['primary','archive','mirror'][priority],status,...(stats||{})}));
+    const chosen=chooseDailySource(candidates);
+    if(!chosen)return fail(502,candidates.some(c=>c.stats)?'No results available':'Previous-day source unavailable',{day,sources});
+    const {data,stats}=chosen;
     stage='supabase-login';
     const login=await fetch(url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({email,password}),redirect:'error',signal:AbortSignal.timeout(8000)});
     if(!login.ok){
@@ -65,8 +77,10 @@ module.exports=async function handler(req,res){
     const received=Buffer.from(await verify.arrayBuffer());
     const actual=createHash('sha256').update(require('node:zlib').gunzipSync(received,{maxOutputLength:50*1024*1024})).digest('hex');
     if(actual!==hash)return fail(502,'Archive checksum mismatch');
-    const result={ok:true,day,...stats,completeResults:stats.withResult===stats.races,existing:!upload.ok,file:name,bytes:body.length};
+    const result={ok:true,day,...stats,completeResults:stats.withResult===stats.races,source:['primary','archive','mirror'][chosen.priority],sources,existing:!upload.ok,file:name,bytes:body.length};
     console.info('Daily source archive',JSON.stringify(result));
     return res.status(200).json(result);
   }catch(e){const kind=['AbortError','TimeoutError','TypeError','SyntaxError','RangeError'].includes(e?.name)?e.name:'Error';return fail(502,'Archive request failed',{kind});}
 };
+module.exports.chooseDailySource=chooseDailySource;
+module.exports.readDailySource=readDailySource;
