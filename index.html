@@ -2621,7 +2621,50 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
   }
   return w;
  }
- function slitWeightedMake(){return {maps:slitCorrectionNames.map(()=>new Map()),fitN:0,days:[new Set(),new Set(),new Set()],mom:slitWeightMoments(),pair:slitWeightMoments(),weights:null,metrics:Array.from({length:4},make),dist:Array.from({length:4},slitDistMake),coverage:Array(2).fill(0)}}
+ // Descriptive research only: predicted gaps between exhibition-adjacent boats.
+ const slitAdjacentBands=['外側が0.05秒以上早い','外側が0.02〜0.05秒早い','差0.02秒未満','内側が0.02〜0.05秒早い','内側が0.05秒以上早い'];
+ function slitAdjacentBand(d){return d<=-.05+1e-9?0:d<=-.02+1e-9?1:d<.02-1e-9?2:d<.05-1e-9?3:4}
+ function slitAdjacentGroup(){return {n:0,gapAbs:0,nonTie:0,agree:0,outerAhead:0,outerWin:0,innerWin:0,knownTech:0,outerTech:Array(7).fill(0)}}
+ function slitAdjacentMake(){return {seen:0,excluded:0,used:0,tech:0,actualKnown:0,actualChanged:0,frameChanged:0,pairs:Array.from({length:5},()=>Array.from({length:5},slitAdjacentGroup)),overall:Array.from({length:5},slitAdjacentGroup),entry:Array.from({length:3},()=>({n:0,actualKnown:0,actualChanged:0,tech:0,k:Array(7).fill(0)}))}}
+ function slitAdjacentAdd(g,pg,ag,ip,op,tech){
+  g.n++;g.gapAbs+=Math.abs(pg-ag);
+  if(Math.abs(ag)>1e-9){g.nonTie++;if(Math.abs(pg)>1e-9&&Math.sign(pg)===Math.sign(ag))g.agree++}
+  g.outerAhead+=+(op<ip);g.outerWin+=+(op===1);g.innerWin+=+(ip===1);
+  if(tech!==null){g.knownTech++;if(op===1)g.outerTech[tech]++}
+ }
+ function slitAdjacentCollect(z,r,display,pred,actual){
+  z.seen++;
+  if(!pred.every(valid)||!actual.every(valid)||display.length!==6||!display.every(x=>Number.isInteger(x.course)&&x.course>=1&&x.course<=6)||new Set(display.map(x=>x.course)).size!==6){z.excluded++;return}
+  const finish=Array.from({length:6},(_,i)=>{const a=r.racers?.[i+1],b=r.result?.racers?.[i+1];return b?.number!=null&&String(b.number)!==String(a?.number)?null:num(b?.place_number)});
+  if(!finish.every(x=>Number.isInteger(x)&&x>=1&&x<=6)||new Set(finish).size!==6||!order(r)){z.excluded++;return}
+  const lanes=display.slice().sort((a,b)=>a.course-b.course).map(x=>x.lane-1);
+  const actualCourse=Array.from({length:6},(_,i)=>num(r.result?.racers?.[i+1]?.course_number));
+  const known=actualCourse.every(x=>Number.isInteger(x)&&x>=1&&x<=6)&&new Set(actualCourse).size===6;
+  const changed=known&&lanes.some((lane,i)=>actualCourse[lane]!==i+1),frame=lanes.some((lane,i)=>lane!==i);
+  const t=num(r.result?.technique_number),winner=finish.indexOf(1),tech=known&&Number.isInteger(t)&&t>=1&&t<=6&&(t!==1||actualCourse[winner]===1)?t:null;
+  z.used++;z.frameChanged+=+frame;z.actualKnown+=+known;z.actualChanged+=+changed;z.tech+=+(tech!==null);
+  const e=z.entry[0],f=z.entry[frame?2:1];
+  for(const x of [e,f]){x.n++;x.actualKnown+=+known;x.actualChanged+=+changed;if(tech!==null){x.tech++;x.k[tech]++}}
+  for(let k=0;k<5;k++){
+   const i=lanes[k],j=lanes[k+1],pg=pred[j]-pred[i],ag=actual[j]-actual[i],b=slitAdjacentBand(pg);
+   for(const g of [z.overall[b],z.pairs[k][b]])slitAdjacentAdd(g,pg,ag,finish[i],finish[j],tech);
+  }
+ }
+ function slitAdjacentReport(z,cut,end){
+  const names=['逃げ','差し','捲り','捲り差し','抜き','恵まれ'];
+  const lines=['【展示進入・隣接艇ST差と実着順の記述研究】','対象 '+cut+'〜'+v7date(end,-1)+'（学習重みの後半評価期のみ）。艇間ST差重視モデルの推定STを使用。6艇の展示進入・推定ST・実ST・着順が全て有効なレースに限定。','対象候補 '+z.seen+'R／有効 '+z.used+'R／除外 '+z.excluded+'R。実進入確認 '+z.actualKnown+'R／決まり手確認 '+z.tech+'R。'];
+  if(z.overall.reduce((a,g)=>a+g.n,0)!==5*z.used)throw Error('隣接艇件数不一致');
+  lines.push('【展示進入と本番進入】','展示枠なりでない '+pct(z.frameChanged,z.used)+'／本番と展示が異なる '+pct(z.actualChanged,z.actualKnown)+'（実進入既知のみ）');
+  z.entry.forEach((e,i)=>lines.push(['全体','展示枠なり','展示枠なりでない'][i]+' '+e.n+'R／本番進入変化 '+pct(e.actualChanged,e.actualKnown)+'（'+e.actualKnown+'R）／決まり手既知 '+e.tech+'R：'+names.map((n,k)=>n+' '+pct(e.k[k+1],e.tech)).join('・')));
+  const format=g=>'比較 '+g.n+'組／ST差MAE '+(g.n?(g.gapAbs/g.n).toFixed(4)+'秒':'—')+'／ST先後一致 '+pct(g.agree,g.nonTie)+'／外側先着 '+pct(g.outerAhead,g.n)+'／内側1着 '+pct(g.innerWin,g.n)+'／外側1着 '+pct(g.outerWin,g.n);
+  lines.push('【展示で隣接する全5組の集計】','差＝外側ST−内側ST。外側先着は実着順。1レースが5組に含まれ、独立観測ではない。ST先後一致は実ST同着を除く。');
+  z.overall.forEach((g,b)=>lines.push(slitAdjacentBands[b]+'：'+format(g)));
+  lines.push('【展示コースの隣接組別】','各区分100組未満は割合を表示しない。決まり手の分母は当該区分の決まり手既知組。勝った外側艇の決まり手のみ計上。');
+  z.pairs.forEach((gs,k)=>{lines.push((k+1)+'・'+(k+2)+'コース');gs.forEach((g,b)=>{lines.push(slitAdjacentBands[b]+'：'+(g.n<100?g.n+'組（少数）':format(g)+'／決まり手既知 '+g.knownTech+'組'+(g.knownTech>=100?'／外側艇勝利の決まり手：'+names.map((n,i)=>n+' '+pct(g.outerTech[i+1],g.knownTech)).join('・'):'')))})});
+  lines.push('既閲覧の期間を用いた探索的記述統計。実進入・決まり手は結果照合にのみ使用し推定入力には使用しない。因果関係・将来精度・収益は判定しない。現行予測と固定登録済みモデルは変更していません。');
+  return lines;
+ }
+ function slitWeightedMake(){return {maps:slitCorrectionNames.map(()=>new Map()),fitN:0,days:[new Set(),new Set(),new Set()],mom:slitWeightMoments(),pair:slitWeightMoments(),weights:null,metrics:Array.from({length:4},make),dist:Array.from({length:4},slitDistMake),coverage:Array(2).fill(0),adjacent:slitAdjacentMake()}}
  function slitWeightedCollect(z,hy,r,display,base,h,c,a,day,stage){
   if(!hy.pick)slitHybridLock(hy);
   const common=a.map((v,i)=>valid(v)&&valid(base[i])&&valid(c[i])?v:null),byLane=Array(6).fill(null);
@@ -2658,6 +2701,7 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
     slitWeightAdd(z.pair,features[i].map((v,k)=>v-features[j][k]),residual[i]-residual[j]);
    }
   }
+  if(stage===2&&z.weights[1])slitAdjacentCollect(z.adjacent,r,display,pred[1],common);
   if(stage===2)[p,equal,...pred].forEach((q,j)=>{
    add(z.metrics[j],q,common);
    for(let i=0;i<6;i++)if(valid(common[i]))slitDistAdd(z.dist[j],q[i],common[i]);
@@ -2744,7 +2788,7 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
    }
    if(!races)throw Error('対象期間に保存済み有効レースがありません');
    if(twoDist.some((x,i)=>x.n!==twoMetrics[i].n)||twoDist[0].n!==twoDist[1].n||twoWins.reduce((a,b)=>a+b,0)!==twoDist[0].n||twoDist[0].n<dist[0].n)throw Error('2方式共通の比較件数が不一致です');
-   out.textContent=['対象期間 '+start+'〜'+v7date(end,-1),'保存日 '+days+'/'+span+'日／'+races+'重複除外レース／無効・重複 '+excluded+'件','正常実ST '+normal+'/'+(races*6)+'艇／履歴推定 '+hist+'艇／条件別参考 '+context+'艇','展示進入6艇確認 '+courseKnown+'R','【各方式の利用可能範囲】',line('公表平均ST',all[0]),line('7日履歴推定',all[1]),line('30日条件別参考',all[2]),'【3方式共通サンプル】',line('公表平均ST',paired[0]),line('7日履歴推定',paired[1]),line('30日条件別参考',paired[2]),...slitCIReport(blocks,days,span),...slitDistReport(dist,courseDist),...slitTwoDistReport(twoDist,twoCourseDist,twoMetrics,twoWins,dist[0].n),...(hybrid?hybrid.flatMap(z=>slitHybridReport(z,start,mid,end)):[]),...(correction?slitCorrectionReport(correction,start,mid,correctionCut,end):[]),...(weighted?slitWeightedReport(weighted,start,mid,weightStart,correctionCut,end):[]),'対象日以前の保存データのみ使用。展示進入と艇位置は別の概念。これはSTの検証であり、着順予測や決まり手の改善を保証しません。現行モデル・保存データは変更していません。'].join('\n');
+   out.textContent=['対象期間 '+start+'〜'+v7date(end,-1),'保存日 '+days+'/'+span+'日／'+races+'重複除外レース／無効・重複 '+excluded+'件','正常実ST '+normal+'/'+(races*6)+'艇／履歴推定 '+hist+'艇／条件別参考 '+context+'艇','展示進入6艇確認 '+courseKnown+'R','【各方式の利用可能範囲】',line('公表平均ST',all[0]),line('7日履歴推定',all[1]),line('30日条件別参考',all[2]),'【3方式共通サンプル】',line('公表平均ST',paired[0]),line('7日履歴推定',paired[1]),line('30日条件別参考',paired[2]),...slitCIReport(blocks,days,span),...slitDistReport(dist,courseDist),...slitTwoDistReport(twoDist,twoCourseDist,twoMetrics,twoWins,dist[0].n),...(hybrid?hybrid.flatMap(z=>slitHybridReport(z,start,mid,end)):[]),...(correction?slitCorrectionReport(correction,start,mid,correctionCut,end):[]),...(weighted?slitWeightedReport(weighted,start,mid,weightStart,correctionCut,end):[]),...(weighted?slitAdjacentReport(weighted.adjacent,correctionCut,end):[]),'対象日以前の保存データのみ使用。展示進入と艇位置は別の概念。これはSTの検証であり、着順予測や決まり手の改善を保証しません。現行モデル・保存データは変更していません。'].join('\n');
    groupResult=groups;groupPeriods=[start+'〜'+v7date(mid,-1),mid+'〜'+v7date(end,-1)];el('slitBreakdown').hidden=false;groupRender();
    status.textContent='検証完了（現行予測未変更）・結果を保存中';
    try{const saved=await slitSave({mode:fixed?'fixed':'retrospective',start,end,span,days,races,all,paired,code,periods:groupPeriods,report:out.textContent},groups);await slitRefresh();status.textContent='検証完了・'+(saved.added?'端末へ自動保存':'同一結果保存済み')+'（現行予測未変更）';if(fixed)el('slitHoldoutStatus').textContent='固定期間の検証完了・保存日 '+days+'/30日。網羅性・有意差は未確認';}catch(e){status.textContent='検証完了・保存未完了：'+e.message;}
