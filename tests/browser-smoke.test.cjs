@@ -221,6 +221,14 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return {n:out.n,excluded:out.excluded,pending:out.pending,actual:out.actual,mean:Math.abs(out.sum/out.n-.4)<1e-9,brier:Math.abs(out.brier/out.n-.26)<1e-9,bin:out.bins[2].n};
       });
       assert.deepEqual(favoriteAudit,{n:2,excluded:4,pending:1,actual:1,mean:true,brier:true,bin:2});
+      const distributionAudit=await page.evaluate(()=>{
+        const q=probabilities(Array.from({length:6},()=>Array(W0.length).fill(0)),W0),a=v63snapshot(q);
+        const p={diagnostic:{top:a.favorite},conditionalAudit:a},prob=a.mass,k='2026-12-13/1/1',r={win:a.items[0].key};
+        const row={k,p,r,prob,y:1};
+        const out=v63audit([row,{...row,y:0},{...row,p:{diagnostic:p.diagnostic}},{...row,p:{...p,conditionalAudit:{...a,mass:0}}}]);
+        return {n:out.n,hit:out.hit,missing:out.missing,invalid:out.invalid,favoriteWon:out.favoriteWon,days:out.days.length,venues:out.venues.length,sum:Math.abs(out.sum-a.items.reduce((s,c)=>s+c.conditional,0))<1e-9};
+      });
+      assert.deepEqual(distributionAudit,{n:1,hit:1,missing:1,invalid:1,favoriteWon:1,days:1,venues:1,sum:true});
       const graph=page.locator('#v49refresh');
       const graphParents=graph.locator('xpath=ancestor::details');
       for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
