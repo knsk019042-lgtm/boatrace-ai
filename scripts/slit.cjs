@@ -40,7 +40,9 @@ if(require.main===module){
       }
     }
     return api.v21compact(races,d)
-  },()=>{}).then(report=>{
+  },()=>{},model=>{
+    if(process.argv[3])fs.writeFileSync(process.argv[3],require('node:v8').serialize(model.snapshot()),{flag:'wx'})
+  }).then(report=>{
     console.log(report)
     console.log('\n公開APIの保存条件適用前　取得 / 欠損')
     for(const [label,{n,got}] of Object.entries(fields)){

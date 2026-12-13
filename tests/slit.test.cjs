@@ -64,3 +64,36 @@ test('case is held out even with subsequent dates',async()=>{
   assert.match(report,/学習 1R/)
   assert.match(report,/着順 .*1-2-3/)
 })
+
+test('full refit stays independent of holdout scores and rejects past forecasts',async()=>{
+  const dates=[train,testDay], read=d=>[row(d)]
+  const baseline=await slitRun(dates,read,()=>{})
+  let full
+  const report=await slitRun(dates,read,()=>{},m=>{full=m})
+  assert.equal(report,baseline+'\n全期間再学習 2R（検証集計とは別の研究用モデル）')
+  assert.throws(()=>full.forecast(row(testDay).raw))
+  const next=row('2026-12-14').raw
+  const forecast=full.forecast(next)
+  for(const a of [forecast.win,forecast.technique]){
+    assert.ok(a.every(x=>x>=0&&x<=1))
+    assert.ok(Math.abs(a.reduce((s,v)=>s+v,0)-1)<1e-9)
+  }
+  assert.equal(new Set(forecast.top).size,3)
+  delete next.result
+  assert.deepEqual(slitModel(full.snapshot()).forecast(next),forecast)
+  assert.equal(full.snapshot().players.get(4501).n,2)
+})
+
+test('changed holdout labels cannot change scenario predictions',async()=>{
+  const m=slitModel()
+  m.day(train,[row(train)],false)
+  const b=row(testDay), expected=m.forecast(b.raw)
+  b.raw.result.technique_number=4
+  b.raw.result.racers[1].start_timing=.9
+  m.day(testDay,[b],true,v18profiles([]))
+  const sample=m.report().sample
+  assert.deepEqual(sample.scenario,expected.times)
+  assert.deepEqual(sample.orders[2],expected.top)
+  assert.equal(sample.tech[2],expected.tech)
+  assert.throws(()=>m.snapshot())
+})

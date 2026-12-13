@@ -34,6 +34,29 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
           await page.locator("#slitTrain").click();
           await page.locator("#slitOutput").filter({hasText:"保存日なし"}).waitFor();
           assert.match(await page.locator("#slitOutput").innerText(),/大村 MAE —/);
+          const result=await page.evaluate(async()=>{
+            const keys=v23keys,read=v24day,original=current,wasDemo=demo
+            const make=date=>{
+              const r={date,stadium_number:20,race_number:12,racers:{},result:{racers:{},technique_number:1}}
+              for(let i=1;i<=6;i++){
+                r.racers[i]={number:5000+i,name:'test',average_start_timing:.16}
+                r.result.racers[i]={place_number:i,start_timing:i/20,course_number:i}
+              }
+              return r
+            }
+            try{
+              v23keys=async()=>['2024-01-01','2024-01-02']
+              v24day=async(db,date)=>[{raw:make(date)}]
+              $('slitEnd').value='2024-01-02'
+              await slitResearch()
+              current=make('2024-01-03')
+              demo=false
+              $('slitForecast').click()
+              return [$('slitOutput').textContent,$('slitPrediction').textContent]
+            }finally{v23keys=keys;v24day=read;current=original;demo=wasDemo}
+          })
+          assert.match(result[0],/全期間再学習 2R/)
+          assert.match(result[1],/枠順1着率/)
         }
         assert.equal(await page.locator('#solNav [aria-pressed="true"]').count(),1);
         const sections=await page.locator('main > section[data-sol-tab]').evaluateAll(nodes=>nodes.map(n=>({tab:n.dataset.solTab,hidden:n.hidden,visible:n.getClientRects().length>0})));
