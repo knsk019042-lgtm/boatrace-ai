@@ -2169,8 +2169,7 @@ el('fullHistTrain').onclick=fullHistTrain;el('fullHistStop').onclick=()=>{v21sto
 el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};el('pdbModelCheck').onclick=async()=>{try{const m=await getModel('pdb-v1');el('pdbModelStatus').textContent=m?'統合研究モデル保存済み（現行予測未適用）':'統合研究モデルは未保存';if(m)el('pdbModelReport').textContent=report(m)}catch(e){el('pdbModelStatus').textContent='確認エラー：'+e.message}};
 })();
 
-</script>
-<script>
+
 /* Retrospective, read-only start timing research. No changes to live predictions. */
 (()=>{
  const root=document.getElementById('fullHistReport');
@@ -2241,5 +2240,4 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
  }
  el('slitResearchRun').onclick=run;el('slitResearchStop').onclick=()=>{v21stop=true;};
 })();
-</script>
-</body></html>
+</script></body></html>
