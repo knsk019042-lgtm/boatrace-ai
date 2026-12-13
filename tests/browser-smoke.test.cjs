@@ -245,6 +245,15 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return {count:out.rows.length,total:out.total,rejected};
       });
       assert.deepEqual(venueCoverage,{count:24,total:{listed:3,saved:2,missing:1,settled:1,outside:1},rejected:true});
+      const gapDiagnostics=await page.evaluate(()=>{
+        const day='2026-12-13',racers=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{name:'test'}]));
+        const race=(n,extra={})=>({date:day,stadium_number:1,race_number:n,closed_at:day+' 12:00:00',racers,...extra});
+        const list=[race(1),race(2,{closed_at:day+' 14:00:00'}),race(3,{closed_at:day+' 14:00:00',racers:{}}),race(4,{result:{remarks:'中止'}}),race(5,{closed_at:null}),race(6),race(7,{closed_at:day+' 14:00:00'})];
+        const data={programs:{stadiums:{1:{races:Object.fromEntries(list.map(r=>[r.race_number,r]))}}}};
+        const a=v66diagnose(data,day,{[day+'/1/6']:{revision:19}},{[day+'/1/7']:{status:'settled'}},Date.parse(day+'T04:00:00Z'));
+        return {counts:a.counts,rows:a.rows.length};
+      });
+      assert.deepEqual(gapDiagnostics,{counts:{excluded:1,closed:2,unknown:1,future:1,info:1},rows:6});
       const graph=page.locator('#v49refresh');
       const graphParents=graph.locator('xpath=ancestor::details');
       for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
