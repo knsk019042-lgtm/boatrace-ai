@@ -43,6 +43,20 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
       assert.equal(await login.isEnabled(),true);
       assert.equal(await page.locator('#v49refresh').isDisabled(),true);
       assert.equal(await page.locator('#v48read').isDisabled(),true);
+      assert.equal(await page.locator('#v50read').isDisabled(),true);
+      const diagnostic=await page.evaluate(()=>{
+        const day=v7date(jst(),-1),race=(n,result)=>({date:day,stadium_number:2,race_number:n,result});
+        const settled={racers:{1:{place_number:1},2:{place_number:2},3:{place_number:3}}};
+        const data={programs:{stadiums:{2:{races:{1:race(1,settled),2:race(2,{...settled,refunds:[4]}),3:race(3,{remarks:'中止'}),4:race(4,{}),5:race(5,{...settled,remarks:'同着'})}}}}};
+        return v50inspect(data,day);
+      });
+      assert.equal(diagnostic.total,5);
+      assert.equal(diagnostic.ordinary,1);
+      assert.equal(diagnostic.cancelled,1);
+      assert.deepEqual(diagnostic.blocked.map(r=>r.race),[2,4,5]);
+      assert.ok(diagnostic.blocked[0].reasons.includes('返還情報あり'));
+      assert.ok(diagnostic.blocked[1].reasons.includes('1〜3着情報が不足または不整合'));
+      assert.ok(diagnostic.blocked[2].reasons.includes('同着情報あり'));
       await login.click();
       assert.match(await page.locator('#v29status').textContent(),/メールアドレスとパスワード/);
       const graph=page.locator('#v49refresh');
