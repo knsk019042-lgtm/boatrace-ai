@@ -2175,7 +2175,7 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
  const root=document.getElementById('fullHistReport');
  if(!root)return;
  const panel=document.createElement('div');
- panel.innerHTML='<h3>スタート・スリット推定の時系列検証（研究用）</h3><p class="muted">保存済みレースを使用。各対象日の前7日・30日だけから推定し、当日の実STと比較。現行予測には反映しません。</p><div class="flex"><label>検証期間<select id="slitResearchDays"><option value="30">30日</option><option value="90" selected>90日</option><option value="365">365日</option></select></label><label>対象期間<select id="slitResearchOffset"><option value="0">直近の選択期間</option><option value="1">その前の同じ長さ（重複なし）</option></select></label><button id="slitResearchRun">ST・スリット検証開始</button><button id="slitResearchStop" disabled>停止</button></div><p id="slitResearchStatus" role="status">未実行</p><pre id="slitResearchReport" style="white-space:pre-wrap"></pre><details id="slitBreakdown" hidden><summary>条件別・選手別のST誤差（研究用）</summary><p class="muted">公表平均と30日推定の両方が存在する同じ艇で比較。最速・艇間先後は6艇全て比較可能なレースのみ。風・波・コースは展示情報、開催日は日番号（最終日の識別なし）。</p><div class="flex"><label>集計区分<select id="slitGroup"><option value="venue">会場（24場）</option><option value="wind">風向</option><option value="speed">風速</option><option value="wave">波高</option><option value="day">開催日番号</option><option value="course">展示コース</option><option value="player">選手</option><option value="playerCourse">選手 × 展示コース</option><option value="playerWind">選手 × 風向</option><option value="playerDay">選手 × 開催日番号</option><option value="windSpeed">風向 × 風速</option><option value="speedWave">風速 × 波高</option><option value="venueWindCourse">会場 × 風向 × 展示コース</option></select></label><label id="slitPlayerLabel" hidden>登録番号・氏名・条件<input id="slitPlayerFilter" type="search" placeholder="例：桐生、向かい風、3612"></label><label>最低比較艇数<select id="slitGroupMin"><option value="30">30艇</option><option value="100" selected>100艇</option><option value="300">300艇</option><option value="1">全件（少数含む）</option></select></label></div><p class="muted" id="slitGroupNote"></p><pre id="slitGroupReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>';
+ panel.innerHTML='<h3>スタート・スリット推定の時系列検証（研究用）</h3><p class="muted">保存済みレースを使用。各対象日の前7日・30日だけから推定し、当日の実STと比較。現行予測には反映しません。</p><div class="flex"><label>検証期間<select id="slitResearchDays"><option value="30">30日</option><option value="90" selected>90日</option><option value="365">365日</option></select></label><label>対象期間<select id="slitResearchOffset"><option value="0">直近の選択期間</option><option value="1">その前の同じ長さ（重複なし）</option></select></label><button id="slitResearchRun">ST・スリット検証開始</button><button id="slitResearchStop" disabled>停止</button></div><p id="slitResearchStatus" role="status">未実行</p><pre id="slitResearchReport" style="white-space:pre-wrap"></pre><details id="slitBreakdown" hidden><summary>条件別・選手別のST誤差（研究用）</summary><p class="muted">公表平均と30日推定の両方が存在する同じ艇で比較。最速・艇間先後は6艇全て比較可能なレースのみ。風・波・コースは展示情報、開催日は日番号（最終日の識別なし）。</p><div class="flex"><label>集計区分<select id="slitGroup"><option value="venue">会場（24場）</option><option value="wind">風向</option><option value="speed">風速</option><option value="wave">波高</option><option value="day">開催日番号</option><option value="course">展示コース</option><option value="player">選手</option><option value="playerCourse">選手 × 展示コース</option><option value="playerWind">選手 × 風向</option><option value="playerDay">選手 × 開催日番号</option><option value="windSpeed">風向 × 風速</option><option value="speedWave">風速 × 波高</option><option value="venueWindCourse">会場 × 風向 × 展示コース</option></select></label><label id="slitPlayerLabel" hidden>登録番号・氏名・条件<input id="slitPlayerFilter" type="search" placeholder="例：桐生、向かい風、3612"></label><label>最低比較艇数<select id="slitGroupMin"><option value="30">30艇</option><option value="100" selected>100艇</option><option value="300">300艇</option><option value="1">全件（少数含む）</option></select></label></div><p class="muted" id="slitGroupNote"></p><pre id="slitGroupReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><details id="slitSavedPanel"><summary>ST検証結果の自動保存・比較（端末内）</summary><p class="muted">正常終了した検証の集計結果を端末に別保存します。元レース・現行予測は変更しません。</p><div class="flex"><button id="slitSavedRefresh" type="button">保存結果を更新</button><label>結果A<select id="slitSavedA"></select></label><label>結果B<select id="slitSavedB"></select></label><button id="slitSavedCompare" type="button">2期間を比較</button><button id="slitSavedLoad" type="button">結果Aの条件別集計を表示</button></div><p id="slitSavedStatus" role="status"></p><pre id="slitSavedReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><details id="slitHoldoutPanel"><summary>将来30日間の固定検証（研究用）</summary><p class="muted">登録翌日から30日間を固定し、現行のST集計方式のコード照合値を保存。期間終了後に過去日データで評価します。レース前予測の記録ではありません。コード変更時は評価を拒否します。端末内の記録のみで第三者による時刻証明はありません。</p><div class="flex"><button type="button" id="slitHoldoutFreeze">将来30日間を固定</button><button type="button" id="slitHoldoutCheck">固定条件を確認</button><button type="button" id="slitHoldoutRun">固定期間を検証</button></div><p id="slitHoldoutStatus" role="status"></p><pre id="slitHoldoutReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>';
  root.insertAdjacentElement('afterend',panel);
  const el=id=>document.getElementById(id),valid=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1;
  // Keep this validator local: auditRowKey is scoped to the separate player-card research closure.
@@ -2247,13 +2247,67 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
   el('slitGroupReport').textContent=lines.join('\n\n')||'比較可能なデータがありません。';
  }
  el('slitGroup').onchange=groupRender;el('slitPlayerFilter').oninput=groupRender;el('slitGroupMin').onchange=groupRender;
+ // Dedicated local archive; no writes to historical race/model stores.
+ const slitArchiveName='sol-boat-st-research-results-v1';
+ let slitArchiveBusy=false,slitArchivePromise=null,slitSavedMeta=[];
+ function slitArchive(){if(!slitArchivePromise)slitArchivePromise=new Promise((resolve,reject)=>{const q=indexedDB.open(slitArchiveName,1);q.onupgradeneeded=()=>{const db=q.result;db.createObjectStore('summaries',{keyPath:'id'});db.createObjectStore('details',{keyPath:'id'});db.createObjectStore('protocol',{keyPath:'id'})};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)}).catch(e=>{slitArchivePromise=null;throw e});return slitArchivePromise}
+ async function slitGet(store,id){const db=await slitArchive();return new Promise((resolve,reject)=>{const q=db.transaction(store).objectStore(store).get(id);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
+ async function slitList(){const db=await slitArchive();return new Promise((resolve,reject)=>{const q=db.transaction('summaries').objectStore('summaries').getAll();q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
+ async function slitFingerprint(){return v30hash(new TextEncoder().encode(JSON.stringify(Array.from(document.scripts,x=>[x.getAttribute('src')||'',x.textContent]))))}
+ async function slitSave(meta,groups){
+  const db=await slitArchive(),hash=await v30hash(new TextEncoder().encode(JSON.stringify([meta.mode,meta.start,meta.end,meta.code,meta.days,meta.races,meta.all,meta.paired,meta.report,groupKinds.map(k=>Array.from(groups[k].entries()))]))),id='st-'+hash;
+  return new Promise((resolve,reject)=>{const tx=db.transaction(['summaries','details'],'readwrite'),a=tx.objectStore('summaries'),q=a.get(id);let added=false;
+   q.onsuccess=()=>{if(q.result)return;a.add({...meta,id,savedAt:new Date().toISOString()});tx.objectStore('details').add({id,groups});added=true};
+   tx.oncomplete=()=>resolve({id,added});tx.onabort=()=>reject(tx.error||Error('保存中断'));tx.onerror=()=>reject(tx.error||Error('保存失敗'));
+  });
+ }
+ async function slitRefresh(){
+  slitSavedMeta=(await slitList()).sort((a,b)=>b.savedAt.localeCompare(a.savedAt));
+  for(const id of ['slitSavedA','slitSavedB']){const select=el(id),old=select.value;select.replaceChildren();for(const m of slitSavedMeta){const o=document.createElement('option');o.value=m.id;o.textContent=m.start+'〜'+v7date(m.end,-1)+'／'+m.races+'R'+(m.mode==='fixed'?'／固定':'');select.append(o)}if(slitSavedMeta.some(x=>x.id===old))select.value=old;else if(id==='slitSavedB'&&slitSavedMeta.length>1)select.selectedIndex=1;}
+  el('slitSavedCompare').disabled=slitSavedMeta.length<2;el('slitSavedLoad').disabled=!slitSavedMeta.length;el('slitSavedStatus').textContent='端末内保存 '+slitSavedMeta.length+'件（同一内容は重複保存しません）';
+ }
+ async function slitGuard(status,fn){if(v21busy||v27busy||slitArchiveBusy){el(status).textContent='別の処理中です';return}slitArchiveBusy=true;try{await fn()}catch(e){el(status).textContent='処理未完了：'+e.message}finally{slitArchiveBusy=false}}
+ function slitCompare(){
+  const a=slitSavedMeta.find(x=>x.id===el('slitSavedA').value),b=slitSavedMeta.find(x=>x.id===el('slitSavedB').value);if(!a||!b||a.id===b.id)throw Error('異なる2件を選択してください');
+  const summary=m=>[m.start+'〜'+v7date(m.end,-1)+'／保存 '+m.days+'/'+m.span+'日／'+m.races+'R','【3方式共通】',...m.paired.map((x,i)=>line(['公表平均ST','7日履歴','30日条件別'][i],x))].join('\n');
+  const overlap=a.start<b.end&&b.start<a.end,mae=m=>m.paired[0].n&&m.paired[2].n?(m.paired[2].abs/m.paired[2].n-m.paired[0].abs/m.paired[0].n).toFixed(4):'—';
+  el('slitSavedReport').textContent=['結果A',summary(a),'結果B',summary(b),'30日−公表のMAE差 A '+mae(a)+'／B '+mae(b),'期間 '+(overlap?'重複あり':'重複なし')+'／コード '+(a.code===b.code?'同一':'異なるため単純比較注意'),'別期間の記述比較。統計的有意差や着順改善は判定しません。'].join('\n');
+ }
+ async function slitLoad(){
+  const m=slitSavedMeta.find(x=>x.id===el('slitSavedA').value);if(!m)throw Error('保存結果を選択してください');const detail=await slitGet('details',m.id);
+  if(!detail?.groups||!groupKinds.every(k=>detail.groups[k] instanceof Map))throw Error('条件別集計が見つかりません');
+  groupResult=detail.groups;groupPeriods=m.periods;el('slitResearchReport').textContent=m.report;el('slitBreakdown').hidden=false;groupRender();el('slitResearchStatus').textContent='保存結果の再表示（再計算なし）';el('slitSavedStatus').textContent='結果Aを再表示しました';
+ }
+ async function slitProtocolCheck(){
+  const p=await slitGet('protocol','fixed-v1'),now=jst();el('slitHoldoutFreeze').disabled=!!p;
+  el('slitHoldoutRun').disabled=!p||now<p.end;
+  if(!p){el('slitHoldoutStatus').textContent='未登録';el('slitHoldoutReport').textContent='';return null}
+  const same=p.code===await slitFingerprint();el('slitHoldoutRun').disabled=!same||now<p.end;
+  el('slitHoldoutReport').textContent=['登録日 '+p.frozen,'固定対象 '+p.start+'〜'+v7date(p.end,-1)+'（30日）','照合コード '+p.code,'コード照合 '+(same?'一致':'不一致：評価不可'),'端末内登録・最終展示を使う事後評価。前日までの履歴で日別推定。'].join('\n');
+  el('slitHoldoutStatus').textContent=!same?'コード変更のため固定検証不可':now<p.end?'固定済み・対象期間終了待ち':'固定期間終了・検証可能';return p;
+ }
+ async function slitFreeze(){
+  const frozen=jst(),start=v7date(frozen,1),end=v7date(start,30),code=await slitFingerprint(),db=await slitArchive();
+  if(await slitGet('protocol','fixed-v1')){await slitProtocolCheck();return}
+  await new Promise((resolve,reject)=>{const tx=db.transaction('protocol','readwrite');tx.objectStore('protocol').add({id:'fixed-v1',frozen,start,end,code,created:new Date().toISOString()});tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error||Error('固定失敗'));tx.onerror=()=>reject(tx.error||Error('固定失敗'))});await slitProtocolCheck();
+ }
+ el('slitSavedRefresh').onclick=()=>slitGuard('slitSavedStatus',slitRefresh);
+ el('slitSavedCompare').onclick=()=>slitGuard('slitSavedStatus',slitCompare);
+ el('slitSavedLoad').onclick=()=>slitGuard('slitSavedStatus',slitLoad);
+ el('slitHoldoutFreeze').onclick=()=>slitGuard('slitHoldoutStatus',slitFreeze);
+ el('slitHoldoutCheck').onclick=()=>slitGuard('slitHoldoutStatus',slitProtocolCheck);
+ el('slitHoldoutRun').onclick=()=>run(true);
+ slitRefresh().catch(e=>{el('slitSavedStatus').textContent='保存一覧未取得：'+e.message});
+ slitProtocolCheck().catch(e=>{el('slitHoldoutStatus').textContent='固定条件未取得：'+e.message;el('slitHoldoutRun').disabled=true});
  const line=(label,m)=>label+'：ST '+m.n+'艇／MAE '+(m.n?(m.abs/m.n).toFixed(4)+'秒':'—')+'／6艇 '+m.races+'R／最速一致 '+pct(m.fast,m.races)+'／艇間先後一致 '+pct(m.agree,m.pairs)+'（実ST同着 '+m.ties+'組除外）';
- async function run(){
-  if(v21busy||v27busy){el('slitResearchStatus').textContent='別の研究処理中です。';return;}
+ async function run(fixed=false){
+  if(v21busy||v27busy||slitArchiveBusy){el('slitResearchStatus').textContent='別の研究処理中です。';return;}
   v21busy=true;v21stop=false;v23lock(true);el('slitResearchRun').disabled=true;el('slitResearchDays').disabled=true;el('slitResearchOffset').disabled=true;el('slitResearchStop').disabled=false;
   const status=el('slitResearchStatus'),out=el('slitResearchReport');out.textContent='';groupResult=null;el('slitBreakdown').hidden=true;el('slitGroupReport').textContent='';
   try{
-   const asof=el('date').value||jst(),span=Number(el('slitResearchDays').value),offset=Number(el('slitResearchOffset').value);
+   const protocol=fixed?await slitGet('protocol','fixed-v1'):null,code=await slitFingerprint();
+   if(fixed&&(!protocol||protocol.code!==code||protocol.end>jst()||protocol.start!==v7date(protocol.frozen,1)||protocol.end!==v7date(protocol.start,30)))throw Error('固定条件・コード照合・終了日を確認してください');
+   const asof=fixed?protocol.end:el('date').value||jst(),span=fixed?30:Number(el('slitResearchDays').value),offset=fixed?0:Number(el('slitResearchOffset').value);
    if(![30,90,365].includes(span)||![0,1].includes(offset)||!/^\d{4}-\d{2}-\d{2}$/.test(asof)||asof>jst())throw Error('開催日・期間を確認してください');
    const end=v7date(asof,-offset*span),start=v7date(end,-span),mid=v7date(start,Math.floor(span/2)),warm=v7date(start,-30),db=await v21db(),keys=(await v23keys(end,warm)).sort();
    const all=[make(),make(),make()],paired=[make(),make(),make()],queue=[],groups=groupMaps();
@@ -2290,10 +2344,11 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
    if(!races)throw Error('対象期間に保存済み有効レースがありません');
    out.textContent=['対象期間 '+start+'〜'+v7date(end,-1),'保存日 '+days+'/'+span+'日／'+races+'重複除外レース／無効・重複 '+excluded+'件','正常実ST '+normal+'/'+(races*6)+'艇／履歴推定 '+hist+'艇／条件別参考 '+context+'艇','展示進入6艇確認 '+courseKnown+'R','【各方式の利用可能範囲】',line('公表平均ST',all[0]),line('7日履歴推定',all[1]),line('30日条件別参考',all[2]),'【3方式共通サンプル】',line('公表平均ST',paired[0]),line('7日履歴推定',paired[1]),line('30日条件別参考',paired[2]),'対象日以前の保存データのみ使用。展示進入と艇位置は別の概念。これはSTの検証であり、着順予測や決まり手の改善を保証しません。現行モデル・保存データは変更していません。'].join('\n');
    groupResult=groups;groupPeriods=[start+'〜'+v7date(mid,-1),mid+'〜'+v7date(end,-1)];el('slitBreakdown').hidden=false;groupRender();
-   status.textContent='検証完了（現行予測未変更）';
+   status.textContent='検証完了（現行予測未変更）・結果を保存中';
+   try{const saved=await slitSave({mode:fixed?'fixed':'retrospective',start,end,span,days,races,all,paired,code,periods:groupPeriods,report:out.textContent},groups);await slitRefresh();status.textContent='検証完了・'+(saved.added?'端末へ自動保存':'同一結果保存済み')+'（現行予測未変更）';if(fixed)el('slitHoldoutStatus').textContent='固定期間の検証完了・保存日 '+days+'/30日。網羅性・有意差は未確認';}catch(e){status.textContent='検証完了・保存未完了：'+e.message;}
   }catch(e){status.textContent='検証未完了：'+e.message;}
   finally{v21busy=false;v23lock(false);el('slitResearchRun').disabled=false;el('slitResearchDays').disabled=false;el('slitResearchOffset').disabled=false;el('slitResearchStop').disabled=true;}
  }
- el('slitResearchRun').onclick=run;el('slitResearchStop').onclick=()=>{v21stop=true;};
+ el('slitResearchRun').onclick=()=>run(false);el('slitResearchStop').onclick=()=>{v21stop=true;};
 })();
 </script></body></html>
