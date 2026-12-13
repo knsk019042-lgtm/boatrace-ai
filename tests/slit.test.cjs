@@ -97,3 +97,67 @@ test('changed holdout labels cannot change scenario predictions',async()=>{
   assert.equal(sample.tech[2],expected.tech)
   assert.throws(()=>m.snapshot())
 })
+
+test('120 unique ordered triples sum to one and agree with first place marginals',()=>{
+  const m=slitModel()
+  m.day(train,[row(train)],false)
+  const b=row(testDay)
+  b.raw.preview.racers[1].course_number=2
+  b.raw.preview.racers[2].course_number=1
+  const p=m.forecast(b.raw)
+  assert.equal(p.tickets.length,120)
+  assert.equal(new Set(p.tickets.map(t=>t.key)).size,120)
+  assert.equal(p.top.join('-'),p.tickets[0].key)
+  for(const [i,t] of p.tickets.entries()){
+    assert.equal(new Set(t.key.split('-')).size,3)
+    assert.ok(t.p>0&&t.p<1)
+    if(i)assert.ok(t.p<=p.tickets[i-1].p)
+  }
+  p.win.forEach((v,i)=>{
+    const total=p.tickets.filter(t=>t.key.startsWith((i+1)+'-')).reduce((s,t)=>s+t.p,0)
+    assert.ok(Math.abs(total-v)<1e-10)
+  })
+})
+
+test('payouts affect settlement only, missing and mismatched records never count as stakes',()=>{
+  const m=slitModel()
+  m.day(train,[row(train)],false)
+  const b=row(testDay)
+  const p=m.forecast(b.raw)
+  const races=[0,2,4,9,10,119,0,0].map((rank,n)=>{
+    const a=row(testDay,n+1)
+    const {key}=p.tickets[rank]
+    const ids=key.split('-').map(Number)
+    ids.concat([1,2,3,4,5,6].filter(i=>!ids.includes(i))).forEach((i,j)=>{
+      a.raw.result.racers[i].place_number=j+1
+    })
+    if(n!==6)a.raw.result.payouts={trifecta:[{combination:n===7?'wrong':key,amount:500}]}
+    assert.deepEqual(m.forecast(a.raw),p)
+    return a
+  })
+  m.day(testDay,races,true,v18profiles([]))
+  const g=m.report().groups['全国']
+  assert.equal(g.n,8)
+  assert.equal(g.paid,6)
+  assert.deepEqual(g.hit,{1:3,3:4,5:5,10:6})
+  assert.deepEqual(g.yen,{1:500,3:1000,5:1500,10:2000})
+  assert.deepEqual(g,m.report().groups['場20'])
+  assert.ok(g.loss>0)
+})
+
+test('motor rolling window is venue-specific and pair history survives refitting',()=>{
+  const m=slitModel()
+  const rows=Array.from({length:17},(_,n)=>{
+    const b=row(train,n%12+1)
+    b.raw.stadium_number=n>=16?3:n>=12?2:1
+    b.raw.racers[1].motor_number=42
+    return b
+  })
+  m.day(train,rows,false)
+  const next=rows.slice(0,8).map(b=>({raw:{...b.raw,date:testDay}}))
+  m.day(testDay,next,false)
+  const {motors,pairs}=m.snapshot().scenario.turn
+  assert.equal(motors.get('1/42').length,15)
+  assert.equal(motors.get('2/42').length,4)
+  assert.equal(pairs.get('4501/4502').n,25)
+})

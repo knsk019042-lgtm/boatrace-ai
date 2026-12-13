@@ -52,11 +52,13 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
               current=make('2024-01-03')
               demo=false
               $('slitForecast').click()
-              return [$('slitOutput').textContent,$('slitPrediction').textContent]
+              return [$('slitOutput').textContent,$('slitPrediction').textContent,$('slitOdds').textContent.split('\n').length]
             }finally{v23keys=keys;v24day=read;current=original;demo=wasDemo}
           })
           assert.match(result[0],/全期間再学習 2R/)
           assert.match(result[1],/枠順1着率/)
+          assert.match(result[1],/上位10点/)
+          assert.equal(result[2],120)
         }
         assert.equal(await page.locator('#solNav [aria-pressed="true"]').count(),1);
         const sections=await page.locator('main > section[data-sol-tab]').evaluateAll(nodes=>nodes.map(n=>({tab:n.dataset.solTab,hidden:n.hidden,visible:n.getClientRects().length>0})));

@@ -16,7 +16,10 @@
 <button id="slitTrain">全国24場を一括検証・再学習</button>
 <button id="slitCancel" disabled>停止</button>
 <button id="slitForecast" disabled>選択レースの展開を試算</button>
-<p id="slitPrediction" aria-live="polite"></p><pre id="slitOutput" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite">若松 2026-12-13 12R は未保存日なら公開APIから一時取得します。</pre></section>
+<p class="muted">1マークの攻防は推定ST差から推測します。モーターは場・番号別の直近成績と展示差を使用。旧保存分で払戻がない場合は回収率の対象外です。</p>
+<p id="slitPrediction" aria-live="polite"></p>
+<details id="slitDetails" hidden><summary>3連単120通りの予測確率</summary><pre id="slitOdds" style="max-height:24rem;overflow:auto"></pre></details>
+<pre id="slitOutput" style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite">若松 2026-12-13 12R は未保存日なら公開APIから一時取得します。</pre></section>
 <section data-sol-tab="research"><h2>05　過去データで学習・検証</h2><p>日別の統合API JSONを複数選択して読み込み、時系列で訓練80%・検証20%（日付単位）に分けます。少なくとも異なる2日・有効50レースが必要です。</p><div class="flex"><button id="recent7">直近7日を取得（選択日の前日から）</button><button id="history">選択日のJSONを取得・学習用に追加</button><label>保存済みJSON（複数可）<input type="file" id="files" accept=".json,application/json" multiple></label></div><p id="trainstatus" class="status">学習データ 0レース</p><div class="flex"><button class="primary" id="train">モデルを学習・検証</button><button id="reset">学習済みモデルを解除</button></div><div id="metrics"></div><details style="margin-top:12px"><summary>モデルの説明・制約</summary><p>艇ごとの特徴量を用いる条件付きロジット（Plackett–Luce型）。1〜3着の尤度を最大化し、全120通りの着順確率を算出します。未学習時は手設定の重みです。欠損は中立値で補完し、展示有無は別に扱います。中止・返還・同着などは学習対象外です。</p><p>検証指標は1着の最大確率一致率、3連単上位1件一致率、1着の対数損失。過去の展示情報は最終確定値であり、締切7分前時点の検証とは異なります。F回数・チルト・風速/風向・波高とコースの交互作用を学習特徴量に追加。直近成績（前7日間・最大20走、5走以上）による固定補正は、対象日前の最終日を方式選択用に分離し、1着対数損失の改善が認められた場合だけ自動採用。手入力の足評価は別の固定補正で、学習画面の検証指標には含まない。オッズは確率計算に混ぜず比較に使います。データ・学習状態はページを閉じると消えます。</p></details></section>
 <section id="v5analysis" data-sol-tab="analysis"><h2>06　波乱確率・3賭式比較</h2><div class="rowmetric"><div><small>イン以外が1着（推定）</small><div id="v5upset" class="big">—</div></div><div><small>100倍以上（推定）</small><div id="v5high" class="big">—</div></div></div><p id="v5upnote" class="muted">未学習の参考値です。</p><div class="flex"><label class="hide">旧設定<select id="v5n"><option selected>5</option></select></label><button id="v5save" class="primary">締切前の予想を記録</button></div><div id="v31confidence" class="note" style="white-space:pre-wrap" role="status">自信度：分析待ち</div><details class="sol-fold" open><summary>注目選手・展開の特徴（研究用）</summary><p class="muted">各艇をタップして詳細表示。</p><p id="v57status" class="note" style="white-space:pre-line" role="status">分析待ち</p><div id="v57boats" style="display:grid;gap:4px"></div><details><summary>評価方法・注意点</summary><p class="muted">全6艇に値があるコース・艇番以外の項目の相対加点合計を比較し、正の最大値を注目と表示。未取得項目は注目判定に使いません。相対加点は対数スコアで確率差ではありません。欠損は計算上の中立値等を含みます。購入推奨ではありません。</p></details><details><summary>予測の集中傾向・高配当帯の研究</summary><p id="v57bias" class="note">分析待ち</p><p id="v57market" class="note">オッズ確認待ち</p><p class="muted">100倍以上の区分は観測オッズに基づく参考集計で、確定払戻や収益の保証ではありません。オッズ不足時は全体の推定確率を判定しません。展開別の決まり手確率は未検証です。</p></details></details><div id="v8summary" class="note">比較データ待ち</div><div id="v8metrics" class="rowmetric"></div><div class="tablewrap"><table><thead><tr><th>賭式</th><th>点数</th><th>推定的中自信度</th><th>参考回収率</th></tr></thead><tbody id="v8compare"></tbody></table></div><h3>仮想検証の候補</h3><div class="tablewrap"><table><thead><tr><th>賭式</th><th>組み合わせ</th><th>推定的中自信度</th><th>オッズ</th><th>参考回収率</th></tr></thead><tbody id="v5picks"></tbody></table></div><details><summary>各賭式の確率上位（オッズなしでも表示）</summary><div class="tablewrap"><table><thead><tr><th>賭式</th><th>組み合わせ</th><th>推定確率</th><th>オッズ</th></tr></thead><tbody id="v8probrows"></tbody></table></div></details><p id="v5prednote" class="muted"></p><h3>データ品質・予測の注意点</h3><div id="v10quality" class="rowmetric"></div><p id="v10warning" class="note">分析待ち</p><h3>なぜこの予想になったか</h3><div id="v9reason" class="note" style="white-space:pre-wrap">分析待ち</div><p class="muted">実際の計算に使った特徴量と補正を説明します。コメント原文は自動解釈せず、手動評価のみ補正。補正の係数は仮設定で、効果は未検証です。</p><p class="muted">各賭式の推定確率上位5件を表示します。記録は比較条件を統一するため3連単の確率上位5件に固定します。オッズ・期待値は予測の選択に使いません。各点100円の仮想検証で、実際の購入推奨ではありません。確率は未校正で利益の保証はありません。初回保存後は変更不可。</p></section>
 <section data-sol-tab="review"><h2>購入済みの記録</h2><p id="v5selected" class="muted">実レースを選択してください。</p><p class="muted">現在の「仮想検証の候補」を記録用の下書きに表示します。編集済みの下書きは自動上書きせず、「SOL予測を再表示」で更新できます。保存済みの過去予測は別記録です。実際に購入した組み合わせの金額だけ入力してください。金額が空欄または0円の行は保存されません。</p><div id="v6draft" class="muted"></div><div id="v6rows"></div><div class="flex" style="margin-top:8px"><button id="v20fill">SOL予測を再表示</button><button id="v6add">＋ 行を追加</button><button id="v6clear">下書きを全消去</button><button id="v5purchase" class="primary">購入済みを一括記録</button></div><p id="v6total" class="muted" role="status">入力合計：0円</p><p id="v6purchaseMsg" class="status" role="status"></p><p class="muted">実際に購入したものだけ記録してください。金額の初期値は空欄です。下書きの削除は保存済み履歴に影響しません。締切後も現在の下書きは記録できますが、締切済みレースの新規選択はできません。投票機能はありません。</p><button id="v58history" type="button">過去の成績を確認</button></section><section data-sol-tab="history"><h2>07　購入履歴（自分の成績）</h2><p class="muted">購入済みの内容は「レース確認・記録」から入力できます。</p><button id="v58record" type="button">購入済みの記録を開く</button><div class="flex"><button id="v12settle" class="primary">未精算の結果を今すぐ更新</button></div><p id="v12settleStatus" class="status" role="status">未精算の購入履歴・保存予想を自動確認します。</p><div id="v13settleDetails" class="muted" style="white-space:pre-wrap"></div><p class="muted">アプリ表示中は60秒ごとに確認します。配信元の確定払戻が未取得の場合は保留し、返還・同着・中止等は手動確認してください。手動入力済みの金額は上書きしません。</p><div id="v5ownmetrics" class="rowmetric"></div><div class="tablewrap"><table><thead><tr><th>日付・会場・R</th><th>購入</th><th>金額</th><th>払戻</th><th>収支</th><th>操作</th></tr></thead><tbody id="v5ownrows"></tbody></table></div></section>
@@ -533,9 +536,113 @@ $('v19collect').onclick=v19collect;$('v19stop').onclick=()=>{v19stop=true};
 // v2.1: historical research archive, intentionally separate from saved live forecasts.
 let v21dbPromise=null,v21busy=false,v21stop=false;
 // Slit research: use only program and preview at prediction time.
+// Historical indicators are frozen with the model at the validation boundary.
+function slitTurn(state={}){
+  const {motors=new Map(),players=new Map(),pairs=new Map()}=state
+  const rate=(h,k,prior)=>h?((h[k]||0)-prior*h.n)/(h.n+12):0
+  function describe(r,p){
+    const order=p.byCourse.map(i=>i-1)
+    const ids=order.map(j=>p.boats[j].id)
+    const times=order.map(j=>p.boats[j].estimate)
+    const ex=order.map(j=>r.preview?.racers?.[j+1]?.exhibition_time)
+    const valid=x=>Number.isFinite(x)&&x>=1&&x<=20
+    const known=ex.filter(valid)
+    const mean=known.reduce((s,x)=>s+x,0)/(known.length||1)
+    const rows=order.map((j,c)=>{
+      const a=r.racers[j+1]
+      const motor=Number.isInteger(a.motor_number)&&a.motor_number>0&&r.stadium_number?
+        r.stadium_number+'/'+a.motor_number:null
+      const exhibition=valid(ex[c])?clamp((mean-ex[c])*10,-2,2):null
+      const history=motors.get(motor)||[]
+      const recent=history.slice(-5), earlier=history.slice(0,-5)
+      const strength=h=>h.reduce((s,v)=>s+v.finish,0)/(h.length+4)
+      const speed=recent.reduce((s,v)=>s+(v.exhibition??0),0)/(4+recent.filter(v=>v.exhibition!==null).length)
+      const id=ids[c], pair=c?ids[c-1]+'/'+id:null
+      const wall=c>0?clamp((times[c-1]-times[c])*20,-1,1):0
+      const dip=c>0&&c<5?clamp((times[c]-Math.max(times[c-1],times[c+1]))*20,0,1):0
+      const h=players.get(id+'/'+c)
+      const attack=rate(h,'attack',.07)
+      return {j,id,c,motor,pair,exhibition,wall,dip,attack,features:[
+        wall,dip,attack,rate(h,'follow',.12),rate(pairs.get(pair),'pass',.18),
+        strength(recent),earlier.length?strength(recent)-strength(earlier):0,speed,
+        exhibition===null?0:exhibition*speed,+!!history.length]}
+    })
+    const escape=rate(players.get(ids[0]+'/0'),'escape',.5)
+    const allow=rate(players.get(ids[1]+'/1'),'escape',.5)
+    for(const b of rows){
+      const inner=rows[b.c-1]
+      b.features.push(b.c===0?escape:0,b.c===0?allow:0,b.c===0?rows[1].wall:0,
+        inner?.dip||0,inner?inner.wall*(inner.attack+.1):0)
+    }
+    return rows
+  }
+  function learn(rows,o,t){
+    const winner=rows.find(b=>b.j===o[0])
+    for(const b of rows){
+      const pos=o.indexOf(b.j)
+      if(b.motor){
+        const h=motors.get(b.motor)||[]
+        h.push({finish:pos===0?1:pos===1?.5:pos===2?0:-.5,exhibition:b.exhibition})
+        if(h.length>15)h.shift()
+        motors.set(b.motor,h)
+      }
+      if(!t)continue
+      const key=b.id+'/'+b.c
+      const h=players.get(key)||{n:0,escape:0,attack:0,follow:0}
+      h.n++
+      h.escape+=+(t===1&&winner.c===0)
+      h.attack+=+(pos===0&&(t===3||t===4))
+      h.follow+=+(pos>0&&winner.c===b.c-1&&(t===3||t===4))
+      players.set(key,h)
+      if(b.pair){
+        const a=pairs.get(b.pair)||{n:0,pass:0}
+        a.n++;a.pass+=+(pos===0)
+        pairs.set(b.pair,a)
+      }
+    }
+  }
+  return {describe,learn,state:()=>({motors,players,pairs})}
+}
+
+function slitTickets(a,distribution){
+  const tickets=[]
+  for(let i=0;i<6;i++){
+    const second=distribution(a,[i]).prob
+    for(let j=0;j<6;j++)if(j!==i){
+      const third=distribution(a,[i,j]).prob
+      for(let k=0;k<6;k++)if(k!==i&&k!==j){
+        tickets.push({key:(i+1)+'-'+(j+1)+'-'+(k+1),p:a.win[i]*second[j]*third[k]})
+      }
+    }
+  }
+  return tickets.sort((x,y)=>y.p-x.p)
+}
+
+function slitSettle(groups,r,p,o){
+  const key=o.map(j=>j+1).join('-'), payouts=r.result?.payouts?.trifecta
+  const paid=payouts?.length===1&&payouts[0]?.combination===key&&
+    Number.isSafeInteger(payouts[0].amount)&&payouts[0].amount>=100?payouts[0].amount:null
+  const rank=p.tickets.findIndex(x=>x.key===key)+1
+  if(!rank)throw Error('3連単候補が不足しています')
+  const wind=r.preview?.wind_speed
+  const conditions=['全国','場'+Number(r.stadium_number),
+    !Number.isFinite(wind)||wind<0?'風速不明':wind<3?'風速3m未満':wind<6?'風速3〜5m':'風速6m以上',
+    p.turn.some(b=>b.dip>=.4)?'推定中凹みあり':'推定中凹みなし']
+  for(const label of conditions){
+    const g=groups[label]??={n:0,paid:0,loss:0,hit:{},yen:{}}
+    g.n++;g.paid+=+(paid!==null)
+    g.loss-=Math.log(Math.max(p.tickets[rank-1].p,1e-15))
+    for(const k of [1,3,5,10]){
+      g.hit[k]=(g.hit[k]||0)+(rank<=k?1:0)
+      g.yen[k]=(g.yen[k]||0)+(rank<=k&&paid!==null?paid:0)
+    }
+  }
+}
+
 // Fit separate conditional distributions for first, second and third place.
 // For each possible winner, learn how often each technique follows that start.
 function slitScenario(state={}){
+  const turn=slitTurn(state.turn)
   const {stages=[[],[],[]],methods=Array.from({length:6},()=>[]),results=new Map()}=state
   let updates=state.updates??0
   const zeros=n=>Array(n).fill(0)
@@ -562,7 +669,12 @@ function slitScenario(state={}){
   function rankFeatures(a,j,prefix){
     const c=a.byCourse.indexOf(j+1)
     const w=a.byCourse.indexOf(prefix[0]+1)
-    return [...a.features[j],+(c<w),+(c===w+1),+(c===w-1),+(w>0&&c===0)]
+    const second=a.byCourse.indexOf(prefix[1]+1)
+    const lead=a.turn[w]
+    const outside=+(c===w+1&&w>=0)
+    return [...a.features[j],+(c<w),+(c===w+1),+(c===w-1),+(w>0&&c===0),
+      outside*(lead?.wall||0),outside*(lead?.attack||0),
+      +(second>=0&&c===second+1),+(second>=0&&c===second-1)]
   }
   function distribution(a,prefix){
     const w=stages[prefix.length]
@@ -570,20 +682,19 @@ function slitScenario(state={}){
     const prob=normalize(x.map((v,j)=>prefix.includes(j)?-Infinity:dot(W0,v)+dot(w,v)))
     return {x,prob}
   }
-  function infer(pre,p){
-    const a={features:describe(pre,p),byCourse:p.byCourse}
+  function infer(pre,p,evaluate=true){
+    const a={features:describe(pre,p),byCourse:p.byCourse,turn:turn.describe(pre,p)}
+    for(const b of a.turn)a.features[b.j].push(...b.features)
+    if(!evaluate)return a
     const win=distribution(a,[]).prob
     const technique=zeros(6)
     a.features.forEach((x,j)=>{
       const probs=normalize(methods.map(w=>dot(w,x)))
       probs.forEach((v,k)=>technique[k]+=win[j]*v)
     })
-    const top=[]
-    for(let i=0;i<3;i++){
-      const probs=i?distribution(a,top).prob:win
-      top.push(probs.indexOf(Math.max(...probs)))
-    }
-    return {...a,times:p.boats.map(b=>b.estimate),win,technique,top:top.map(j=>j+1),tech:technique.indexOf(Math.max(...technique))+1}
+    const tickets=slitTickets({...a,win},distribution)
+    const top=tickets[0].key.split('-').map(Number)
+    return {...a,times:p.boats.map(b=>b.estimate),win,technique,top,tickets,tech:technique.indexOf(Math.max(...technique))+1}
   }
   function update(w,x,err,rate){
     for(let i=0;i<x.length;i++){
@@ -592,6 +703,7 @@ function slitScenario(state={}){
     }
   }
   function fit(p,o,t){
+    turn.learn(p.scenario.turn,o,t)
     const a=p.scenario, rate=.024/Math.sqrt(1+updates++/3000)
     for(let k=0;k<3;k++){
       const {x,prob}=distribution(a,o.slice(0,k))
@@ -609,7 +721,7 @@ function slitScenario(state={}){
       h.n++;h.wins+=+(o[0]===j);results.set(key,h)
     })
   }
-  return {infer,fit,state:()=>({stages,methods,results,updates})}
+  return {infer,fit,state:()=>({stages,methods,results,updates,turn:turn.state()})}
 }
 function slitModel(state={}){
   const scenario=slitScenario(state.scenario)
@@ -618,7 +730,7 @@ function slitModel(state={}){
     rank=Array(10).fill(0),stWeights=Array(8).fill(0),robust=Array(11).fill(0)}=state
   const sum=a=>a.reduce((x,y)=>x+y,0)
   const valid=(x,min=0,max=1)=>Number.isFinite(x)&&x>=min&&x<=max
-  const coverage={}, scores=Array.from({length:25},()=>[{},{},{}])
+  const groups={}, coverage={}, scores=Array.from({length:25},()=>[{},{},{}])
   let trained=state.trained??0, skipped=0, sample, previous=state.previous??'', frozen=false
   function audit(label,ok){
     const a=coverage[label]??={n:0,got:0}
@@ -702,12 +814,12 @@ function slitModel(state={}){
     return {boats,pattern,key,f,base,byCourse,times,top:top(base.map((v,j)=>v*Math.exp(adj[j]))),
       oldTop:top(base),tech:sum(prior)?pick(prob):null,mode:sum(prior)?pick(prior):null}
   }
-  function score(s,times,top,tech,y,o,t){
+  function score(s,times,top,tech,y,o,t,first=top[0]){
     function add(k,v){const a=s[k]??={n:0,total:0};a.total+=v;a.n++}
     y.forEach((v,j)=>{if(v!==null)add('MAE',Math.abs(v-times[j]))})
     if(!y.includes(null))add('最速',+(y[times.indexOf(Math.min(...times))]===Math.min(...y)))
     if(t&&tech)add('決まり手',+(t===tech))
-    add('1着',+(top[0]===o[0]+1))
+    add('1着',+(first===o[0]+1))
     add('3連単',+top.every((v,j)=>v===o[j]+1))
   }
   function day(date,rows,test,profile){
@@ -737,16 +849,18 @@ function slitModel(state={}){
       audit('節日/R',valid(r.day_number,1,31));audit('進入深度/R',false)
       if(!o||v15refundNotice(r)||lanes.some(i=>!r.racers?.[i]?.number||
         (r.result.racers[i]?.number!=null&&r.result.racers[i].number!==r.racers[i].number))){skipped++;continue}
-      const pre={racers:r.racers,preview:r.preview,day_number:r.day_number}
+      const pre={racers:r.racers,preview:r.preview,day_number:r.day_number,stadium_number:venue}
       const pred=predict(pre)
-      if(pred.times)pred.scenario=scenario.infer(pre,pred)
+      if(pred.times)pred.scenario=scenario.infer(pre,pred,test)
       if(!test){pending.push({pred,y,o,t});continue}
       const old=v18adjust(pre,null,profile).map((b,j)=>b.expected??pred.boats[j].ref)
       if(!pred.times||old.includes(null)||!trained){skipped++;continue}
+      slitSettle(groups,r,pred.scenario,o)
       for(const k of [0,venue]){
         score(scores[k][0],old,pred.oldTop,pred.mode,y,o,t)
         score(scores[k][1],pred.times,pred.top,pred.tech,y,o,t)
-        score(scores[k][2],pred.scenario.times,pred.scenario.top,pred.scenario.tech,y,o,t)
+        score(scores[k][2],pred.scenario.times,pred.scenario.top,pred.scenario.tech,y,o,t,
+          pred.scenario.win.indexOf(Math.max(...pred.scenario.win))+1)
       }
       if(date==='2026-12-13'&&key==='20/12')sample={old,now:pred.times,scenario:pred.scenario.times,y,
         orders:[pred.oldTop,pred.top,pred.scenario.top,o.map(j=>j+1)],tech:[pred.mode,pred.tech,pred.scenario.tech,t]}
@@ -777,7 +891,7 @@ function slitModel(state={}){
     if(frozen)throw Error('検証用モデルは再学習できません')
     return structuredClone({scenario:scenario.state(),previous,trained,players,conditions,prior,patterns,rank,stWeights,robust})
   }
-  return {day,snapshot,report:()=>({trained,skipped,scores,coverage,sample}),predict,forecast}
+  return {day,snapshot,report:()=>({trained,skipped,scores,coverage,sample,groups}),predict,forecast}
 }
 
 function slitReport(m){
@@ -789,6 +903,12 @@ function slitReport(m){
       const a=pair.map(s=>s[k])
       return k+' '+(!a[0]?'—':a.map(v=>k==='MAE'?(v.total/v.n).toFixed(4)+'秒':pct(v.total/v.n)).join('→')+'('+a[0].n+')')
     }).join('  '))
+  }
+  lines.push('3連単120通り　上位点数別の的中率 / 回収率（各100円、払戻不明は回収率のみ除外）')
+  for(const [key,g] of Object.entries(m.groups)){
+    const label=key.startsWith('場')?names[+key.slice(1)]:key
+    lines.push(label+' '+g.n+'R 払戻 '+g.paid+'R 欠損 '+pct(1-g.paid/g.n)+' 対数損失 '+(g.loss/g.n).toFixed(4)+'  '+
+      [1,3,5,10].map(k=>k+'点 '+pct(g.hit[k]/g.n)+' / '+(g.paid?pct(g.yen[k]/(100*k*g.paid)):'—')).join('  '))
   }
   lines.push('若松 2026-12-13 12R　現行基準 / 前回ST / 展開モデル / 実績')
   const s=m.sample
@@ -829,12 +949,24 @@ let slitFull=null, slitCancelled=false
 $('slitCancel').onclick=()=>{slitCancelled=true}
 $('slitForecast').onclick=()=>{
   const out=$('slitPrediction')
+  $('slitDetails').hidden=true
   try{
     if(!current||demo||v15refundNotice(current)||!v7eligible(current))throw Error('実レースの6艇を選択してください')
     const p=slitFull.forecast(current)
     const methods=['逃げ','差し','捲り','捲り差し','抜き','恵まれ']
     const pct=x=>(100*x).toFixed(1)+'%'
+    const flags=p.turn.flatMap(b=>{
+      const parts=[]
+      if(b.dip>=.4)parts.push((b.c+1)+'コース中凹み')
+      if(b.wall>=.4)parts.push((b.c+1)+'コースが内隣より先行')
+      if(b.c===1&&b.wall<=-.4)parts.push('2コースが1コースより後手')
+      return parts
+    })
+    $('slitOdds').textContent=p.tickets.map((v,i)=>(i+1)+'位  '+v.key+'  '+(v.p*100).toFixed(3)+'%').join('\n')
+    $('slitDetails').hidden=false
     out.textContent=[v5key(current),'研究用 '+p.top.join('-'),
+      '上位10点 '+p.tickets.slice(0,10).map(v=>v.key+' ('+pct(v.p)+')').join('、'),
+      '推定隊形 '+(flags.join('、')||'顕著な差なし'),
       '枠順ST '+p.times.map(t=>t.toFixed(3)).join(' / '),
       '枠順1着率 '+p.win.map(pct).join(' / '),
       methods.map((name,i)=>name+' '+pct(p.technique[i])).join(' / ')].join(' ｜ ')
@@ -846,6 +978,7 @@ async function slitResearch(){
   slitCancelled=false
   slitFull=null
   $('slitPrediction').textContent=''
+  $('slitDetails').hidden=true
   $('slitForecast').disabled=true
   $('slitCancel').disabled=false
   try{
@@ -877,7 +1010,7 @@ function v21db(){if(!v21dbPromise)v21dbPromise=new Promise((resolve,reject)=>{le
 async function v21read(day){let db=await v21db();return await new Promise((resolve,reject)=>{let q=db.transaction('days').objectStore('days').getAll(IDBKeyRange.bound(v7date(day,-365),v7date(day,-1)));q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
 async function v21dates(day){let db=await v21db();return await new Promise((resolve,reject)=>{let q=db.transaction('days').objectStore('days').getAllKeys(IDBKeyRange.bound(v7date(day,-365),v7date(day,-1)));q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
 async function v21save(day,rows){let db=await v21db();await new Promise((resolve,reject)=>{let tx=db.transaction('days','readwrite');tx.objectStore('days').put({date:day,rows});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
-function v21compact(rs,day){let rows=[],seen=new Set();for(let r of rs){if(r.date!==day||!v7eligible(r))continue;let o=order(r),k=v5key(r);if(!o||seen.has(k))continue;seen.add(k);let racers={},pr={},rr={};for(let i=1;i<=6;i++){let a=r.racers?.[i]||{},p=r.preview?.racers?.[i]||{},b=r.result?.racers?.[i]||{};racers[i]={number:a.number,name:a.name,national_win_rate:a.national_win_rate,local_win_rate:a.local_win_rate,motor_top_2_percent:a.motor_top_2_percent,average_start_timing:a.average_start_timing,flying_count:a.flying_count,weight:a.weight,rank_number:a.rank_number,branch_number:a.branch_number,motor_number:a.motor_number};pr[i]={course_number:p.course_number,exhibition_time:p.exhibition_time,start_timing:p.start_timing,tilt_adjustment:p.tilt_adjustment,weight:p.weight,weight_adjustment:p.weight_adjustment};rr[i]={number:b.number,place_number:b.place_number,course_number:b.course_number,start_timing:b.start_timing}}let wx=x=>({wind_speed:x?.wind_speed,wind_direction_number:x?.wind_direction_number,wave_height:x?.wave_height});rows.push({date:day,x:feature(r),o,raw:{date:day,stadium_number:r.stadium_number,race_number:r.race_number,day_number:r.day_number,title:r.title,racers,preview:{...wx(r.preview),racers:pr},result:{...wx(r.result),technique_number:r.result?.technique_number,racers:rr}}})}return rows}
+function v21compact(rs,day){let rows=[],seen=new Set();for(let r of rs){if(r.date!==day||!v7eligible(r))continue;let o=order(r),k=v5key(r);if(!o||seen.has(k))continue;seen.add(k);let racers={},pr={},rr={};for(let i=1;i<=6;i++){let a=r.racers?.[i]||{},p=r.preview?.racers?.[i]||{},b=r.result?.racers?.[i]||{};racers[i]={number:a.number,name:a.name,national_win_rate:a.national_win_rate,local_win_rate:a.local_win_rate,motor_top_2_percent:a.motor_top_2_percent,average_start_timing:a.average_start_timing,flying_count:a.flying_count,weight:a.weight,rank_number:a.rank_number,branch_number:a.branch_number,motor_number:a.motor_number};pr[i]={course_number:p.course_number,exhibition_time:p.exhibition_time,start_timing:p.start_timing,tilt_adjustment:p.tilt_adjustment,weight:p.weight,weight_adjustment:p.weight_adjustment};rr[i]={number:b.number,place_number:b.place_number,course_number:b.course_number,start_timing:b.start_timing}}let wx=x=>({wind_speed:x?.wind_speed,wind_direction_number:x?.wind_direction_number,wave_height:x?.wave_height});rows.push({date:day,x:feature(r),o,raw:{date:day,stadium_number:r.stadium_number,race_number:r.race_number,day_number:r.day_number,title:r.title,racers,preview:{...wx(r.preview),racers:pr},result:{...wx(r.result),payouts:{trifecta:r.result?.payouts?.trifecta},technique_number:r.result?.technique_number,racers:rr}}})}return rows}
 function v21split(rows,day){let val=v7date(day,-65),test=v7date(day,-25),start=v7date(day,-365),recent=v7date(val,-90);return {train:rows.filter(x=>x.date>=start&&x.date<val),long:rows.filter(x=>x.date>=recent&&x.date<val),short:rows.filter(x=>x.date>=v7date(val,-7)&&x.date<val),val:rows.filter(x=>x.date>=val&&x.date<test),test:rows.filter(x=>x.date>=test&&x.date<day)}}
 async function v21train(rows,label,epochs=60){let w=Array(W0.length).fill(0);for(let ep=0;ep<epochs;ep++){if(v21stop)throw Error('停止しました');let g=w.map(v=>-.015*v);for(let j=0;j<rows.length;j++){let r=rows[j],e=expWeights(r.x,w),rem=[0,1,2,3,4,5];for(let target of r.o){let sum=rem.reduce((a,i)=>a+e[i],0);for(let f=0;f<w.length;f++){let ex=0;for(let i of rem)ex+=e[i]*r.x[i][f];g[f]+=(r.x[target][f]-ex/sum)/(rows.length*3)}rem=rem.filter(i=>i!==target)}if(j%800===799)await new Promise(r=>setTimeout(r,0))}w=w.map((v,i)=>clamp(v+.6*g[i],-4,4));$('v21status').textContent=label+' '+(ep+1)+'/'+epochs+'回';await new Promise(r=>setTimeout(r,0))}return w}
 async function v21score(rows,w,label){let loss=0,hit=0;for(let i=0;i<rows.length;i++){if(v21stop)throw Error('停止しました');let x=rows[i],q=probabilities(x.x,w),key=x.o.map(j=>j+1).join('-');loss-=Math.log(Math.max(q.comb.find(t=>t.key===key)?.p||0,1e-12));if(q.comb[0]?.key===key)hit++;if(i%300===299){$('v21status').textContent=label+' '+(i+1)+'/'+rows.length;await new Promise(r=>setTimeout(r,0))}}return {n:rows.length,loss:loss/rows.length,hit:hit/rows.length}}
