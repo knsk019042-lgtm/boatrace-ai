@@ -178,6 +178,19 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return {focus:a.focus,rows:a.rows.length,common:a.common,missingFocus:b.focus,missingCommon:b.common,unchanged:before===JSON.stringify(q),noOdds,partial,fullCoverage:full.coverage,fullMass:Math.abs(full.mass-1)<1e-8,history:h};
       });
       assert.deepEqual(explanation,{focus:4,rows:6,common:9,missingFocus:null,missingCommon:8,unchanged:true,noOdds:{coverage:0,high:0,mass:null},partial:{coverage:1,high:1,mass:null},fullCoverage:120,fullMass:true,history:{n:2,inner:2,top:['1-2-3',1]}});
+      const compact=await page.evaluate(()=>{
+        const racers=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{name:'架空'+(i+1),national_win_rate:i===3?7:5,local_win_rate:5,motor_top_2_percent:33,average_start_timing:.17}]));
+        const e=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{course_number:i+1,exhibition_time:null,start_timing:null,flying_count:0,tilt_adjustment:0}]));
+        const r={date:jst(),racers,preview:{racers:e}},w=Array(18).fill(0);w[1]=1;
+        const adj=Array(6).fill(0),q=probabilities(feature(r,e),w,adj),before=JSON.stringify(q);
+        v57draw(r,e,w,adj,q,{});
+        const rows=[...document.querySelectorAll('#v57boats > details')];
+        const result={n:rows.length,first:rows[0]?.dataset.lane,closed:rows.every(x=>!x.open),focus:rows[0]?.querySelector('summary')?.textContent.includes('注目'),missing:rows[0]?.textContent.includes('展示 未取得／'),status:document.getElementById('v57status').textContent.includes('情報不足・暫定'),unchanged:before===JSON.stringify(q)};
+        rows[0]?.querySelector('summary')?.click();result.opens=rows[0]?.open;
+        v57clear();result.cleared=document.getElementById('v57boats').children.length===0;
+        return result;
+      });
+      assert.deepEqual(compact,{n:6,first:'4',closed:true,focus:true,missing:true,status:true,unchanged:true,opens:true,cleared:true});
       const graph=page.locator('#v49refresh');
       const graphParents=graph.locator('xpath=ancestor::details');
       for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
