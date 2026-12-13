@@ -145,6 +145,22 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return {empty:states(empty,[],true),today:states(empty,[],false),good:states(good,diagnostics,true),bad:rows.map(r=>r.state),pending:states(pending,diagnostics,true),rendered:rendered.includes('要確認｜収集診断')&&rendered.includes('取得不能 1回')};
       });
       assert.deepEqual(health,{empty:['未確認','未確認','未確認','未確認','未確認','未確認','未確認'],today:['未確認','未確認','未確認','未確認','対象外','対象外','対象外'],good:['確認済','確認済','未確認','確認済','確認済','確認済','確認済'],bad:['確認済','要確認','未確認','要確認','確認済','要確認','要確認'],pending:['確認済','確認済','未確認','確認済','確認済','確認済','要確認'],rendered:true});
+      const missing=await page.evaluate(()=>{
+        const day=v7date(jst(),-1),racers=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{number:9001+i,name:'架空'}]));
+        const settled={racers:{1:{place_number:1},2:{place_number:2},3:{place_number:3}}};
+        const race=(n,result)=>({date:day,stadium_number:2,race_number:n,racers,result});
+        const archive=rs=>({programs:{stadiums:{2:{races:Object.fromEntries(rs.map(r=>[r.race_number,r]))}}}});
+        const ref=archive([race(1,settled),race(2,settled),race(3,{remarks:'中止'}),race(4,{})]);
+        const obs={kind:'research-observation-v1',day,observedAt:day+'T03:00:00Z',rows:[{stadium:2,race:1,scheduledClose:day+'T03:10:00Z',boats:Array.from({length:6},(_,i)=>({lane:i+1,number:9001+i}))}]};
+        const d=(reason,ids)=>({kind:'research-selection-diagnostic-v1',day,observedAt:day+'T03:00:00Z',attempts:[],archive:{status:reason==='eligible'?'verified':'no_eligible',races:reason==='eligible'?ids.length:0},selection:{total:ids.length,counts:{[reason]:ids.length},byVenue:{2:{[reason]:ids}}}});
+        const out=v56missing(day,[obs,obs],[ref],[d('missing_preview',[2]),d('eligible',[2])],true);
+        v56draw(out);
+        const rendered=document.getElementById('v56rows').children.length;
+        v56clear('確認前');
+        const conflict=archive([race(1,settled)]);
+        return {listed:out.listed,unknown:out.unknown,eligible:out.eligible,normal:out.normal,rows:out.rows.map(r=>[r.race,r.n,r.result]),rendered,cleared:document.getElementById('v56rows').children.length,conflict:v56missing(day,[],[ref,conflict],[],true).reason,none:v56missing(day,[],[],[],true).reason,today:v56missing(day,[],[],[],false).reason};
+      });
+      assert.deepEqual(missing,{listed:4,unknown:2,eligible:1,normal:1,rows:[[2,2,'通常着順記録あり'],[3,0,'除外記録あり'],[4,0,'結果未確認']],rendered:3,cleared:0,conflict:'日次原本間で掲載レース不一致',none:'比較用の日次原本なし',today:'当日分は翌日以降に確認'});
       const graph=page.locator('#v49refresh');
       const graphParents=graph.locator('xpath=ancestor::details');
       for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
