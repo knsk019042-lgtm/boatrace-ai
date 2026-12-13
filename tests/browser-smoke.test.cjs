@@ -161,6 +161,23 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return {listed:out.listed,unknown:out.unknown,eligible:out.eligible,normal:out.normal,rows:out.rows.map(r=>[r.race,r.n,r.result]),rendered,cleared:document.getElementById('v56rows').children.length,conflict:v56missing(day,[],[ref,conflict],[],true).reason,none:v56missing(day,[],[],[],true).reason,today:v56missing(day,[],[],[],false).reason};
       });
       assert.deepEqual(missing,{listed:4,unknown:2,eligible:1,normal:1,rows:[[2,2,'通常着順記録あり'],[3,0,'除外記録あり'],[4,0,'結果未確認']],rendered:3,cleared:0,conflict:'日次原本間で掲載レース不一致',none:'比較用の日次原本なし',today:'当日分は翌日以降に確認'});
+      const explanation=await page.evaluate(()=>{
+        const racers=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{name:'架空'+(i+1),national_win_rate:i===3?7:5,local_win_rate:5,motor_top_2_percent:33,average_start_timing:.17}]));
+        const e=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{course_number:i+1,exhibition_time:6.8,start_timing:.15,flying_count:0,tilt_adjustment:0}]));
+        const r={date:jst(),racers,preview:{racers:e}},w=Array(18).fill(0);w[1]=1;
+        const adj=Array(6).fill(0),q=probabilities(feature(r,e),w,adj),before=JSON.stringify(q);
+        const a=v57explain(r,e,w,adj,q.p);
+        const incomplete={...racers,6:{...racers[6],national_win_rate:null}};
+        const b=v57explain({...r,racers:incomplete},e,w,adj,q.p);
+        const noOdds=v57market(q.comb,{}),partial=v57market(q.comb,{[q.comb[0].key]:100});
+        const all=Object.fromEntries(q.comb.map(c=>[c.key,100]));
+        const full=v57market(q.comb,all);
+        const record=k=>({revision:19,diagnostic:{topPicks:{trifecta:k}}});
+        const day=v7date(jst(),-1);
+        const h=v57history({[day+'/2/1']:record('1-2-3'),[day+'/2/2']:record('1-3-2'),[jst()+'/2/3']:record('1-2-3')},jst());
+        return {focus:a.focus,rows:a.rows.length,common:a.common,missingFocus:b.focus,missingCommon:b.common,unchanged:before===JSON.stringify(q),noOdds,partial,fullCoverage:full.coverage,fullMass:Math.abs(full.mass-1)<1e-8,history:h};
+      });
+      assert.deepEqual(explanation,{focus:4,rows:6,common:9,missingFocus:null,missingCommon:8,unchanged:true,noOdds:{coverage:0,high:0,mass:null},partial:{coverage:1,high:1,mass:null},fullCoverage:120,fullMass:true,history:{n:2,inner:2,top:['1-2-3',1]}});
       const graph=page.locator('#v49refresh');
       const graphParents=graph.locator('xpath=ancestor::details');
       for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
