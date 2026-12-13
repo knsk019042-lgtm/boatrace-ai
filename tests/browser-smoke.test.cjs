@@ -88,6 +88,29 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return {means:data.map(r=>r.mean),counts:data.map(r=>[r.n,r.pending,r.excluded]),rows,points};
       });
       assert.deepEqual(daily,{means:[[3,4,5],null,null],counts:[[2,0,0],[0,0,0],[0,1,1]],rows:3,points:3});
+      assert.equal(await page.locator('#v53auto').isDisabled(),true);
+      assert.equal(await page.locator('#v53auto').isChecked(),false);
+      const autoConditions=await page.evaluate(()=>{
+        const base={enabled:true,visible:true,session:true,busy:false,now:3600000,last:0};
+        return [v53due(base),v53due({...base,enabled:false}),v53due({...base,visible:false}),v53due({...base,session:false}),v53due({...base,busy:true}),v53due({...base,now:3599999}),v53due({...base,last:1})];
+      });
+      assert.deepEqual(autoConditions,[true,false,false,false,false,false,false]);
+      const autoRuns=await page.evaluate(async()=>{
+        const original=v40import,oldSession=v29session,oldLast=v53last,oldRunning=v53running,oldBusy=v21busy,oldCloudBusy=v29busy;
+        const control=document.getElementById('v53auto'),calls=[];
+        try{
+          v40import=async auto=>{calls.push(auto);};
+          v29session={expires:Date.now()+60000};v53last=0;v53running=false;v21busy=false;v29busy=false;
+          control.checked=true;
+          await v53tick();await v53tick();
+          control.checked=false;v53last=0;await v53tick();
+          control.checked=true;v29session.expires=0;await v53tick();
+          return calls;
+        }finally{
+          control.checked=false;v40import=original;v29session=oldSession;v53last=oldLast;v53running=oldRunning;v21busy=oldBusy;v29busy=oldCloudBusy;v29buttons();
+        }
+      });
+      assert.deepEqual(autoRuns,[true]);
       await login.click();
       assert.match(await page.locator('#v29status').textContent(),/メールアドレスとパスワード/);
       const graph=page.locator('#v49refresh');
