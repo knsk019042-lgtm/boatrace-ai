@@ -58,3 +58,32 @@ test('ordinary open race remains available',()=>{
 });
 test('cancellation is distinct from a refund notice',()=>assert.equal(ui.v5result({result:{remarks:'中止'}}).resultKind,'cancelled'));
 test('closed refund-noted race is still hidden from open-race list',()=>assert.equal(ui.v15raceState({...futureRace(),close:Date.now()-1000}),'締切済み'));
+
+test('timing audit deduplicates observations and includes seven-minute boundary',()=>{
+  const near={...obs,observedAt:day+'T03:03:00Z'};
+  assert.deepEqual(audit(day,[obs,near,near],[ref(race)]).timing,{version:1,within7:1,matchedWithin7:1});
+});
+test('timing audit excludes observations beyond seven minutes',()=>{
+  assert.deepEqual(audit(day,[{...obs,observedAt:day+'T03:02:59Z'}],[ref(race)]).timing,{version:1,within7:0,matchedWithin7:0});
+});
+test('timing audit does not count pending or excluded as matched',()=>{
+  const near={...obs,observedAt:day+'T03:09:00Z'};
+  for(const refs of [[],[ref({...race,result:{remarks:'中止'}})]]){
+    assert.deepEqual(audit(day,[near],refs).timing,{version:1,within7:1,matchedWithin7:0});
+  }
+});
+const validatorStart=browserSource.indexOf('function v43validate(record,day){');
+const validatorEnd=browserSource.indexOf('async function v43read(){',validatorStart);
+assert.ok(validatorStart>=0&&validatorEnd>validatorStart);
+const validateAudit=new Function(browserSource.slice(validatorStart,validatorEnd)+';return v43validate;')();
+const validRecord={kind:'research-result-audit-v1',day,observationFiles:['research-observation-v1-'+day+'-'+'a'.repeat(64)+'.json.gz'],resultFiles:['daily-source-'+day+'-'+'b'.repeat(64)+'.json.gz'],...audit(day,[{...obs,observedAt:day+'T03:03:00Z'}],[ref(race)])};
+test('UI accepts legacy and new timing audit records',()=>{
+  const {timing,...legacy}=validRecord;
+  assert.equal(validateAudit(legacy,day).timing,null);
+  assert.deepEqual(validateAudit(validRecord,day).timing,{within7:1,matchedWithin7:1});
+});
+test('UI rejects inconsistent timing summaries',()=>{
+  for(const timing of [null,{version:1,within7:2,matchedWithin7:1},{version:1,within7:0,matchedWithin7:1},{version:1,within7:1,matchedWithin7:0}]){
+    assert.throws(()=>validateAudit({...validRecord,timing},day),/予定締切前観測件数/);
+  }
+});
