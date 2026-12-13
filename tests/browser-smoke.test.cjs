@@ -229,6 +229,14 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return {n:out.n,hit:out.hit,missing:out.missing,invalid:out.invalid,favoriteWon:out.favoriteWon,days:out.days.length,venues:out.venues.length,sum:Math.abs(out.sum-a.items.reduce((s,c)=>s+c.conditional,0))<1e-9};
       });
       assert.deepEqual(distributionAudit,{n:1,hit:1,missing:1,invalid:1,favoriteWon:1,days:1,venues:1,sum:true});
+      const storageAudit=await page.evaluate(()=>{
+        const q=probabilities(Array.from({length:6},()=>Array(W0.length).fill(0)),W0);
+        const p={revision:19,time:'2026-12-13T02:50:00Z',close:'2026-12-13 12:00:00',diagnostic:{top:1,p:q.p},conditionalAudit:v63snapshot(q)};
+        const {conditionalAudit,...old}=p;
+        const keys=Array.from({length:7},(_,i)=>'2026-12-13/1/'+(i+1)),[a,b,c,d,e,f,g]=keys;
+        return v64storage([...keys,a],{[a]:p,[b]:old,[c]:{...p,conditionalAudit:null},[d]:{...p,conditionalAudit:{...conditionalAudit,mass:0}},[e]:p,[g]:{revision:18}},{[a]:{status:'settled'},[f]:{status:'settled',resultKind:'ordinary'}});
+      });
+      assert.deepEqual(storageAudit,{saved:5,legacy:1,unavailable:1,invalid:1,valid:2,pending:1,without:1,other:1});
       const graph=page.locator('#v49refresh');
       const graphParents=graph.locator('xpath=ancestor::details');
       for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
