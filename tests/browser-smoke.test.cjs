@@ -237,6 +237,14 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return v64storage([...keys,a],{[a]:p,[b]:old,[c]:{...p,conditionalAudit:null},[d]:{...p,conditionalAudit:{...conditionalAudit,mass:0}},[e]:p,[g]:{revision:18}},{[a]:{status:'settled'},[f]:{status:'settled',resultKind:'ordinary'}});
       });
       assert.deepEqual(storageAudit,{saved:5,legacy:1,unavailable:1,invalid:1,valid:2,pending:1,without:1,other:1});
+      const venueCoverage=await page.evaluate(()=>{
+        const day='2026-12-13',race=(v,n)=>({date:day,stadium_number:v,race_number:n});
+        const data={programs:{stadiums:{1:{races:{1:race(1,1),2:race(1,2)}},24:{races:{1:race(24,1)}}}}};
+        const p={revision:19},out=v65coverage(data,day,{[day+'/1/1']:p,[day+'/24/1']:p,[day+'/2/1']:p},{[day+'/1/2']:{status:'settled',resultKind:'ordinary'}});
+        let rejected=false;try{v65coverage({},day,{},{});}catch(e){rejected=true;}
+        return {count:out.rows.length,total:out.total,rejected};
+      });
+      assert.deepEqual(venueCoverage,{count:24,total:{listed:3,saved:2,missing:1,settled:1,outside:1},rejected:true});
       const graph=page.locator('#v49refresh');
       const graphParents=graph.locator('xpath=ancestor::details');
       for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
