@@ -27,8 +27,12 @@ function checkDocument(source){
   }
   const nav=markup.match(/<nav id="solNav"[\s\S]*?<\/nav>/);
   assert.ok(nav,'navigation missing');
-  for(const target of ['race','analysis','comments','history','research','storage','players']){
+  for(const target of ['race','analysis','review','history','research','storage','players']){
     assert.equal([...nav[0].matchAll(new RegExp('data-sol-target="'+target+'"','g'))].length,1,'navigation target '+target);
+  }
+  assert.doesNotMatch(nav[0],/data-sol-target="comments"/,'comments must be secondary navigation');
+  for(const id of ['solPredictionOverview','v58comments','solCommentsBack','v58slit','v5purchase','solJumpST','solJumpArchive','solJumpFull','solJumpStorage']){
+    assert.ok(ids.includes(id),'missing navigation control: '+id);
   }
 }
 test('application HTML structure and inline JavaScript syntax',()=>checkDocument(html));
