@@ -8,7 +8,7 @@ const origin='http://localhost:41823';
 const tabs=['review','race','analysis','comments','history','research','storage','players'];
 for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
   test('isolated browser smoke '+viewport.width+'px', {timeout:60000},async()=>{
-    const browser=await chromium.launch({headless:true});
+    const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
     try{
       const context=await browser.newContext({viewport,locale:'ja-JP',timezoneId:'Asia/Tokyo',serviceWorkers:'block'});
       const errors=[];
@@ -30,6 +30,11 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         const button=page.locator('#solNav [data-sol-target="'+tab+'"]');
         await button.click();
         assert.equal(await button.getAttribute('aria-pressed'),'true');
+        if(tab==="research"){
+          await page.locator("#slitTrain").click();
+          await page.locator("#slitOutput").filter({hasText:"保存日なし"}).waitFor();
+          assert.match(await page.locator("#slitOutput").innerText(),/大村 MAE —/);
+        }
         assert.equal(await page.locator('#solNav [aria-pressed="true"]').count(),1);
         const sections=await page.locator('main > section[data-sol-tab]').evaluateAll(nodes=>nodes.map(n=>({tab:n.dataset.solTab,hidden:n.hidden,visible:n.getClientRects().length>0})));
         assert.ok(sections.some(s=>s.tab===tab&&s.visible),'selected section visible: '+tab);
