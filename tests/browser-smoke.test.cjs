@@ -260,6 +260,8 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return {length:next.length,first:next[0].detail,last:next.at(-1).detail,summary:v67summarize([...next,{stage:'saveFail'},{stage:'learnOk'},{stage:'unknown'}])};
       });
       assert.deepEqual(collectionLog,{length:400,first:'1',last:'last',summary:{apiOk:1,apiFail:0,learnOk:1,learnFail:0,saveOk:0,saveFail:1,skip:399}});
+      const skipSummary=await page.evaluate(()=>v68skipSummary([{stage:'skip',detail:'処理中'},{stage:'skip',detail:'処理中'},{stage:'skip',detail:'画面非表示'},{stage:'skip',detail:'取得中'},{stage:'skip',detail:'unknown'},{stage:'apiOk',detail:'処理中'}]));
+      assert.deepEqual(skipSummary,{'処理中':2,'画面非表示':1,'取得中':1,'手動取得中':0,'当日以外':0,'取得中に日付変更':0,'その他・不明':1});
       const graph=page.locator('#v49refresh');
       const graphParents=graph.locator('xpath=ancestor::details');
       for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
