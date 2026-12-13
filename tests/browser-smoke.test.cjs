@@ -212,6 +212,15 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return {favorite:a.favorite,tied:a.tied,count:a.items.length,mass:Math.abs(a.mass-5/6)<1e-8,excluded:a.items.every(c=>!c.key.startsWith('1-')),condition:a.items.every(c=>Math.abs(c.conditional*a.mass-c.p)<1e-10),bad:bad===null,duplicate:v61conditional({...q,comb:[q.comb[1],...q.comb.slice(1)]})===null};
       });
       assert.deepEqual(conditionalRanks,{favorite:1,tied:true,count:3,mass:true,excluded:true,condition:true,bad:true,duplicate:true});
+      const favoriteAudit=await page.evaluate(()=>{
+        const close='2026-12-13 12:00:00',time='2026-12-13T02:50:00Z',recorded='2026-12-13T03:15:00Z';
+        const p={revision:19,time,close,diagnostic:{top:1,p:[.6,.1,.1,.1,.05,.05]}};
+        const r={status:'settled',resultKind:'ordinary',close,recorded,win:'2-1-3'};
+        const keys=Array.from({length:7},(_,i)=>'2026-12-13/1/'+(i+1)),[a,b,c,d,e,f,g]=keys;
+        const out=v62audit([...keys,a],{[a]:p,[b]:p,[c]:{...p,time:'2026-12-13T03:00:00Z'},[d]:p,[e]:p,[f]:{...p,diagnostic:{...p.diagnostic,top:2}},[g]:p},{[a]:r,[b]:{...r,win:'1-2-3'},[c]:r,[d]:{...r,refundNotice:true},[f]:r,[g]:{...r,recorded:time}});
+        return {n:out.n,excluded:out.excluded,pending:out.pending,actual:out.actual,mean:Math.abs(out.sum/out.n-.4)<1e-9,brier:Math.abs(out.brier/out.n-.26)<1e-9,bin:out.bins[2].n};
+      });
+      assert.deepEqual(favoriteAudit,{n:2,excluded:4,pending:1,actual:1,mean:true,brier:true,bin:2});
       const graph=page.locator('#v49refresh');
       const graphParents=graph.locator('xpath=ancestor::details');
       for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
