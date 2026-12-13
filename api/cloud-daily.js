@@ -84,3 +84,5 @@ module.exports=async function handler(req,res){
 };
 module.exports.chooseDailySource=chooseDailySource;
 module.exports.readDailySource=readDailySource;
+
+module.exports.inspect=inspect;

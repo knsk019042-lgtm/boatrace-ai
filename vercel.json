@@ -18,6 +18,14 @@
           "type": "schedule/v1beta"
         }
       ]
+    },
+    "api/cloud-daily-retry.ts": {
+      "maxDuration": 60,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
     }
   },
   "crons": [
@@ -40,6 +48,11 @@
       "schedule": "0 14 * * *",
       "timezone": "Asia/Tokyo",
       "function": "api/cloud-result-audit"
+    },
+    "research-daily-retry-pilot": {
+      "schedule": "0 16 * * *",
+      "timezone": "Asia/Tokyo",
+      "function": "api/cloud-daily-retry"
     }
   }
 }
