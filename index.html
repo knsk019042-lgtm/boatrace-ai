@@ -2175,7 +2175,7 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
  const root=document.getElementById('fullHistReport');
  if(!root)return;
  const panel=document.createElement('div');
- panel.innerHTML='<h3>スタート・スリット推定の時系列検証（研究用）</h3><p class="muted">保存済みレースを使用。各対象日の前7日・30日だけから推定し、当日の実STと比較。現行予測には反映しません。</p><div class="flex"><label>検証期間<select id="slitResearchDays"><option value="30">30日</option><option value="90" selected>90日</option><option value="365">365日</option></select></label><label>対象期間<select id="slitResearchOffset"><option value="0">直近の選択期間</option><option value="1">その前の同じ長さ（重複なし）</option></select></label><button id="slitResearchRun">ST・スリット検証開始</button><button id="slitResearchStop" disabled>停止</button></div><p id="slitResearchStatus" role="status">未実行</p><pre id="slitResearchReport" style="white-space:pre-wrap"></pre><details id="slitBreakdown" hidden><summary>条件別・選手別のST誤差（研究用）</summary><p class="muted">公表平均と30日推定の両方が存在する同じ艇で比較。最速・艇間先後は6艇全て比較可能なレースのみ。風・波・コースは展示情報、開催日は日番号（最終日の識別なし）。</p><div class="flex"><label>集計区分<select id="slitGroup"><option value="venue">会場（24場）</option><option value="wind">風向</option><option value="speed">風速</option><option value="wave">波高</option><option value="day">開催日番号</option><option value="course">展示コース</option><option value="player">選手</option><option value="playerCourse">選手 × 展示コース</option><option value="playerWind">選手 × 風向</option><option value="playerDay">選手 × 開催日番号</option><option value="windSpeed">風向 × 風速</option><option value="speedWave">風速 × 波高</option><option value="venueWindCourse">会場 × 風向 × 展示コース</option></select></label><label id="slitPlayerLabel" hidden>登録番号・氏名・条件<input id="slitPlayerFilter" type="search" placeholder="例：桐生、向かい風、3612"></label><label>最低比較艇数<select id="slitGroupMin"><option value="30">30艇</option><option value="100" selected>100艇</option><option value="300">300艇</option><option value="1">全件（少数含む）</option></select></label></div><p class="muted" id="slitGroupNote"></p><pre id="slitGroupReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><details id="slitSavedPanel"><summary>ST検証結果の自動保存・比較（端末内）</summary><p class="muted">正常終了した検証の集計結果を端末に別保存します。元レース・現行予測は変更しません。</p><div class="flex"><button id="slitSavedRefresh" type="button">保存結果を更新</button><label>結果A<select id="slitSavedA"></select></label><label>結果B<select id="slitSavedB"></select></label><button id="slitSavedCompare" type="button">2期間を比較</button><button id="slitSavedLoad" type="button">結果Aの条件別集計を表示</button></div><p id="slitSavedStatus" role="status"></p><pre id="slitSavedReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><details id="slitHoldoutPanel"><summary>将来30日間の固定検証（研究用）</summary><p class="muted"><a href="/st-fixed-20261214.html#slitHoldoutPanel">2026年12月14日登録の固定検証専用ページを開く</a>。同じ端末・ブラウザで使用してください。通常版更新後も固定版のコードを保持します。</p><p class="muted">登録翌日から30日間を固定し、現行のST集計方式のコード照合値を保存。期間終了後に過去日データで評価します。レース前予測の記録ではありません。コード変更時は評価を拒否します。端末内の記録のみで第三者による時刻証明はありません。</p><div class="flex"><button type="button" id="slitHoldoutFreeze">将来30日間を固定</button><button type="button" id="slitHoldoutCheck">固定条件を確認</button><button type="button" id="slitHoldoutRun">固定期間を検証</button></div><p id="slitHoldoutStatus" role="status"></p><pre id="slitHoldoutReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>';
+ panel.innerHTML='<h3>スタート・スリット推定の時系列検証（研究用）</h3><p class="muted">保存済みレースを使用。各対象日の前7日・30日だけから推定し、当日の実STと比較。現行予測には反映しません。</p><div class="flex"><label>検証期間<select id="slitResearchDays"><option value="30">30日</option><option value="90" selected>90日</option><option value="365">365日</option></select></label><label>対象期間<select id="slitResearchOffset"><option value="0">直近の選択期間</option><option value="1">その前の同じ長さ（重複なし）</option></select></label><button id="slitResearchRun">ST・スリット検証開始</button><button id="slitResearchStop" disabled>停止</button></div><p id="slitResearchStatus" role="status">未実行</p><pre id="slitResearchReport" style="white-space:pre-wrap"></pre><details id="slitBreakdown" hidden><summary>条件別・選手別のST誤差（研究用）</summary><p class="muted">公表平均と30日推定の両方が存在する同じ艇で比較。最速・艇間先後は6艇全て比較可能なレースのみ。風・波・コースは展示情報、開催日は日番号（最終日の識別なし）。</p><div class="flex"><label>集計区分<select id="slitGroup"><option value="venue">会場（24場）</option><option value="wind">風向</option><option value="speed">風速</option><option value="wave">波高</option><option value="day">開催日番号</option><option value="course">展示コース</option><option value="player">選手</option><option value="playerCourse">選手 × 展示コース</option><option value="playerWind">選手 × 風向</option><option value="playerDay">選手 × 開催日番号</option><option value="windSpeed">風向 × 風速</option><option value="speedWave">風速 × 波高</option><option value="venueWindCourse">会場 × 風向 × 展示コース</option></select></label><label id="slitPlayerLabel" hidden>登録番号・氏名・条件<input id="slitPlayerFilter" type="search" placeholder="例：桐生、向かい風、3612"></label><label>最低比較艇数<select id="slitGroupMin"><option value="30">30艇</option><option value="100" selected>100艇</option><option value="300">300艇</option><option value="1">全件（少数含む）</option></select></label></div><p class="muted" id="slitGroupNote"></p><pre id="slitGroupReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><details id="slitSavedPanel"><summary>ST検証結果の自動保存・比較（端末内）</summary><p class="muted">正常終了した検証の集計結果を端末に別保存します。元レース・現行予測は変更しません。</p><div class="flex"><button id="slitSavedRefresh" type="button">保存結果を更新</button><label>結果A<select id="slitSavedA"></select></label><label>結果B<select id="slitSavedB"></select></label><button id="slitSavedCompare" type="button">2期間を比較</button><button id="slitSavedLoad" type="button">結果Aの条件別集計を表示</button></div><p id="slitSavedStatus" role="status"></p><pre id="slitSavedReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><details id="slitCloudPanel"><summary>ST研究結果のクラウド保存・復元</summary><p class="muted">保存・設定でSupabaseへログインしてから使用。集計と固定登録情報を別ファイルとして保存し、既存データを上書きしません。自動保存はログイン中かつページ表示中のみです。</p><div class="flex"><button type="button" id="slitCloudSave">ST研究結果をクラウド保存</button><label><input type="checkbox" id="slitCloudAuto"> 自動保存（5分間隔）</label><button type="button" id="slitCloudList">復元候補を取得</button><label>復元候補<select id="slitCloudFile"></select></label><button type="button" id="slitCloudCheck">内容照合</button><button type="button" id="slitCloudRestore">選択結果を追加復元</button></div><p id="slitCloudStatus" role="status">未接続・未実行</p></details><details id="slitHoldoutPanel"><summary>将来30日間の固定検証（研究用）</summary><p class="muted"><a href="/st-fixed-20261214.html#slitHoldoutPanel">2026年12月14日登録の固定検証専用ページを開く</a>。同じ端末・ブラウザで使用してください。通常版更新後も固定版のコードを保持します。</p><p class="muted">登録翌日から30日間を固定し、現行のST集計方式のコード照合値を保存。期間終了後に過去日データで評価します。レース前予測の記録ではありません。コード変更時は評価を拒否します。端末内の記録のみで第三者による時刻証明はありません。</p><div class="flex"><button type="button" id="slitHoldoutFreeze">将来30日間を固定</button><button type="button" id="slitHoldoutCheck">固定条件を確認</button><button type="button" id="slitHoldoutRun">固定期間を検証</button></div><p id="slitHoldoutStatus" role="status"></p><pre id="slitHoldoutReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>';
  root.insertAdjacentElement('afterend',panel);
  const el=id=>document.getElementById(id),valid=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1;
  // Keep this validator local: auditRowKey is scoped to the separate player-card research closure.
@@ -2299,6 +2299,100 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
  el('slitHoldoutRun').onclick=()=>run(true);
  slitRefresh().catch(e=>{el('slitSavedStatus').textContent='保存一覧未取得：'+e.message});
  slitProtocolCheck().catch(e=>{el('slitHoldoutStatus').textContent='固定条件未取得：'+e.message;el('slitHoldoutRun').disabled=true});
+ // Cloud copies of the separate ST research archive. Never write historical race/model data.
+ const slitCloudPattern=/^research-v30-(st-report-v1|st-protocol-v1)-([a-f0-9]{64})\.json\.gz$/;
+ const slitHex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+ const slitCount=(x,max)=>Number.isSafeInteger(x)&&x>=0&&x<=max;
+ const slitNumber=(x,min,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
+ function slitCloudProtocol(p){
+  if(!p||p.id!=='fixed-v1'||!v28validDate(p.frozen)||p.frozen>jst()||p.start!==v7date(p.frozen,1)||p.end!==v7date(p.start,30)||!slitHex(p.code)||typeof p.created!=='string'||!Number.isFinite(Date.parse(p.created)))throw Error('固定登録情報が不正です');
+  return {id:p.id,frozen:p.frozen,start:p.start,end:p.end,code:p.code,created:p.created};
+ }
+ function slitCloudMetric(m,max){
+  if(!m||!slitCount(m.n,max)||!slitNumber(m.abs,0,m.n+1e-7)||!slitCount(m.races,Math.floor(max/6))||!slitCount(m.fast,m.races)||!slitCount(m.pairs,15*m.races)||!slitCount(m.agree,m.pairs)||!slitCount(m.ties,15*m.races)||m.pairs+m.ties!==15*m.races||m.races*6>m.n)throw Error('集計指標が不正です');
+ }
+ async function slitCloudReport(m,entries){
+  if(!m||!['fixed','retrospective'].includes(m.mode)||!v28validDate(m.start)||!v28validDate(m.end)||m.end>jst()||![30,90,365].includes(m.span)||m.end!==v7date(m.start,m.span)||!slitCount(m.days,m.span)||!slitCount(m.races,m.days*288)||!m.races||!slitHex(m.code)||!/^st-[a-f0-9]{64}$/.test(m.id||'')||typeof m.savedAt!=='string'||!Number.isFinite(Date.parse(m.savedAt))||typeof m.report!=='string'||m.report.length>100000||!Array.isArray(m.periods)||!Array.isArray(m.all)||m.all.length!==3||!Array.isArray(m.paired)||m.paired.length!==3||!Array.isArray(entries)||entries.length!==groupKinds.length)throw Error('ST検証結果の形式が不正です');
+  const mid=v7date(m.start,Math.floor(m.span/2)),periods=[m.start+'〜'+v7date(mid,-1),mid+'〜'+v7date(m.end,-1)];
+  if(JSON.stringify(m.periods)!==JSON.stringify(periods)||m.mode==='fixed'&&m.span!==30)throw Error('検証期間が不正です');
+  const max=m.races*6;
+  for(const z of [...m.all,...m.paired])slitCloudMetric(z,max);
+  const groups=groupMaps();
+  for(let i=0;i<groupKinds.length;i++){const kind=groupKinds[i],rows=entries[i];if(!Array.isArray(rows)||rows.length>30000)throw Error('条件別集計が不正です');
+   for(const pair of rows){if(!Array.isArray(pair)||pair.length!==2)throw Error('条件別データが不正です');const [k,g]=pair;
+    if(typeof k!=='string'||k.length>150||groups[kind].has(k)||!g||g.key!==k||typeof g.label!=='string'||g.label.length>300||!slitCount(g.n,max)||!slitNumber(g.sum,-g.n,g.n)||!slitNumber(g.sq,0,g.n+1e-7)||!Array.isArray(g.phases)||g.phases.length!==2)throw Error('条件別集計の数値が不正です');
+    slitCloudMetric(g.base,max);slitCloudMetric(g.ctx,max);
+    if(g.base.n!==g.n||g.ctx.n!==g.n||g.phases.some(p=>!p||!slitCount(p.n,g.n)||!slitNumber(p.b,0,p.n+1e-7)||!slitNumber(p.c,0,p.n+1e-7))||g.phases[0].n+g.phases[1].n!==g.n)throw Error('条件別集計の件数不一致');
+    groups[kind].set(k,g);
+   }
+  }
+  const hash=await v30hash(new TextEncoder().encode(JSON.stringify([m.mode,m.start,m.end,m.code,m.days,m.races,m.all,m.paired,m.report,entries])));
+  if(m.id!=='st-'+hash)throw Error('ST集計内容のSHA-256不一致');
+  return groups;
+ }
+ async function slitCloudTask(fn,auto=false){
+  const out=el('slitCloudStatus');
+  if(!v29session){el('slitCloudAuto').checked=false;if(!auto)out.textContent='保存・設定でSupabaseへログインしてください。';return}
+  if(v29busy||v30running||v21busy||v27busy||slitArchiveBusy){if(!auto)out.textContent='別の処理中です。終了後に実行してください。';return}
+  slitArchiveBusy=true;
+  try{await v29action(async()=>{try{await fn(out)}catch(e){out.textContent='クラウド処理未完了：'+e.message}})}finally{slitArchiveBusy=false}
+ }
+ async function slitCloudSave(auto=false){
+  if(auto&&(!el('slitCloudAuto').checked||document.hidden))return;
+  return slitCloudTask(async out=>{
+   const rows=await slitList(),protocol=await slitGet('protocol','fixed-v1');let done=0,added=0,skipped=0;
+   if(!rows.length&&!protocol){out.textContent='保存対象がありません。';return}
+   const allowed=()=>!auto||el('slitCloudAuto').checked&&!document.hidden&&!!v29session;
+   const save=async(kind,data)=>{if(!allowed())return false;const z=await v30put(kind,{format:'sol-boat-st-cloud-v1',kind,data});done++;if(z.skipped)skipped++;else added++;return true};
+   if(protocol){out.textContent='固定登録情報を保存・照合中';if(!await save('st-protocol-v1',slitCloudProtocol(protocol)))return}
+   for(let i=0;i<rows.length;i++){if(!allowed()){out.textContent='自動保存停止・照合済み '+done+'件';return}out.textContent='ST研究結果の保存・照合 '+(i+1)+'/'+rows.length;
+    const m=rows[i],d=await slitGet('details',m.id);if(!d?.groups||!groupKinds.every(k=>d.groups[k] instanceof Map))throw Error('端末の条件別集計がありません');
+    const entries=groupKinds.map(k=>Array.from(d.groups[k].entries()));await slitCloudReport(m,entries);
+    if(!await save('st-report-v1',{meta:m,entries}))return;
+   }
+   out.textContent='クラウド保存・照合完了 '+done+'件（研究結果 '+rows.length+'件／固定登録 '+(protocol?1:0)+'件）／新規 '+added+'件・同一内容 '+skipped+'件。最終確認 '+new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});
+  },auto);
+ }
+ async function slitCloudList(){return slitCloudTask(async out=>{
+  const sel=el('slitCloudFile');sel.replaceChildren();let found=0,scanned=0;
+  for(let offset=0;offset<10000;offset+=100){
+   const r=await v29request('/storage/v1/object/list/'+v29bucket,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:'',limit:100,offset,sortBy:{column:'name',order:'asc'}})}),rows=await r.json();
+   if(!Array.isArray(rows))throw Error('一覧形式が不正です');scanned+=rows.length;
+   for(const row of rows){const m=slitCloudPattern.exec(String(row.name));if(!m)continue;const o=document.createElement('option');o.value=row.name;o.textContent=(m[1]==='st-protocol-v1'?'固定登録':'ST集計')+' ／ '+String(row.updated_at||row.created_at||'日時不明').slice(0,19)+' ／ '+m[2].slice(0,12);sel.append(o);found++}
+   if(rows.length<100)break;
+  }
+  out.textContent='復元候補 '+found+'件／一覧 '+scanned+'件確認'+(scanned>=10000?'（一覧上限）':'')+'。対象を選択してください。';
+ })}
+ async function slitCloudRead(name){
+  const match=slitCloudPattern.exec(name);if(!match)throw Error('復元候補を選択してください');
+  const r=await v29request('/storage/v1/object/authenticated/'+v29bucket+'/'+encodeURIComponent(name));if(!r.body)throw Error('ファイル内容がありません');
+  const reader=r.body.pipeThrough(new DecompressionStream('gzip')).getReader(),parts=[];let size=0;
+  try{for(;;){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>128*1048576)throw Error('展開上限128MBを超えました');parts.push(value)}}finally{await reader.cancel().catch(()=>{})}
+  const bytes=new Uint8Array(size);let offset=0;for(const p of parts){bytes.set(p,offset);offset+=p.byteLength}
+  if(await v30hash(bytes)!==match[2])throw Error('ファイルSHA-256不一致');
+  const x=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));if(x?.format!=='sol-boat-st-cloud-v1'||x.kind!==match[1]||!x.data)throw Error('STクラウド形式が不正です');return x;
+ }
+ async function slitCloudInsert(stores,record,detail){
+  const db=await slitArchive();return new Promise((resolve,reject)=>{
+   const tx=db.transaction(stores,'readwrite'),st=tx.objectStore(stores[0]),q=st.get(record.id);let added=false,conflict=false;
+   q.onsuccess=()=>{if(q.result){if(stores[0]==='protocol'){if(JSON.stringify(slitCloudProtocol(q.result))!==JSON.stringify(record))conflict=true;return}if(q.result.id!==record.id){conflict=true;return}return}
+    st.add(record);if(detail)tx.objectStore('details').add(detail);added=true};
+   tx.oncomplete=()=>conflict?reject(Error('異なる固定登録が存在します。上書きしません。')):resolve(added);
+   tx.onabort=()=>reject(tx.error||Error('復元中断'));tx.onerror=()=>reject(tx.error||Error('復元失敗'));
+  })
+ }
+ async function slitCloudRestore(apply=false){return slitCloudTask(async out=>{
+  const x=await slitCloudRead(el('slitCloudFile').value);
+  if(x.kind==='st-protocol-v1'){const p=slitCloudProtocol(x.data);const added=apply?await slitCloudInsert(['protocol'],p):false;out.textContent=(apply?(added?'固定登録の追加復元完了':'同一固定登録あり・上書きなし'):'固定登録の内容照合成功')+'／'+p.start+'〜'+v7date(p.end,-1)+'／コード '+p.code;if(apply)await slitProtocolCheck();return}
+  const m=x.data.meta,groups=await slitCloudReport(m,x.data.entries);
+  if(m.mode==='fixed'){const p=await slitGet('protocol','fixed-v1');if(!p||p.code!==m.code||p.start!==m.start||p.end!==m.end)throw Error('先に対応する固定登録情報を復元してください')}
+  const added=apply?await slitCloudInsert(['summaries','details'],m,{id:m.id,groups}):false;
+  if(apply)await slitRefresh();out.textContent=(apply?(added?'ST集計の追加復元完了':'同一IDの結果あり・上書きなし'):'ST集計の内容照合成功')+'／'+m.start+'〜'+v7date(m.end,-1)+'／'+m.races+'レース';
+ })}
+ el('slitCloudSave').onclick=()=>slitCloudSave();
+ el('slitCloudAuto').onchange=()=>{if(el('slitCloudAuto').checked){if(!v29session){el('slitCloudAuto').checked=false;el('slitCloudStatus').textContent='先にクラウドへログインしてください';return}el('slitCloudStatus').textContent='自動保存を有効化（ページ表示中・5分間隔）';slitCloudSave(true)}else el('slitCloudStatus').textContent='自動保存停止'};
+ el('slitCloudList').onclick=slitCloudList;el('slitCloudCheck').onclick=()=>slitCloudRestore(false);el('slitCloudRestore').onclick=()=>slitCloudRestore(true);
+ setInterval(()=>{if(!v29session&&el('slitCloudAuto').checked){el('slitCloudAuto').checked=false;el('slitCloudStatus').textContent='自動保存停止（再ログインが必要）';return}slitCloudSave(true)},300000);
  const line=(label,m)=>label+'：ST '+m.n+'艇／MAE '+(m.n?(m.abs/m.n).toFixed(4)+'秒':'—')+'／6艇 '+m.races+'R／最速一致 '+pct(m.fast,m.races)+'／艇間先後一致 '+pct(m.agree,m.pairs)+'（実ST同着 '+m.ties+'組除外）';
  async function run(fixed=false){
   if(v21busy||v27busy||slitArchiveBusy){el('slitResearchStatus').textContent='別の研究処理中です。';return;}
