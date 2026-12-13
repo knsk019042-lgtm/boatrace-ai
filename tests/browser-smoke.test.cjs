@@ -201,6 +201,11 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return {lanes:rows.map(x=>x.lane),missing:rows.find(x=>x.lane===6).st,method:rows[0].method,unknown:unknown.every(x=>x.course===null),recordTab:record.closest('section').dataset.solTab,unique:document.querySelectorAll('#v5purchase').length};
       });
       assert.deepEqual(reviewST,{lanes:[2,1,3,4,5,6],missing:null,method:'公表平均',unknown:true,recordTab:'review',unique:1});
+      const slitMarkers=await page.evaluate(()=>{
+        const fast=v59slitMarker(1,0,.3),slow=v59slitMarker(6,.3,.3),mid=v59slitMarker(4,.15,.3);
+        return {fast:fast.style.left,slow:slow.style.left,mid:mid.style.left,transform:mid.style.transform,missing:v59slitMarker(2,null,.3)===null,bow:fast.querySelector('path').getAttribute('d').startsWith('M32 9'),color:slow.querySelector('path').getAttribute('fill')};
+      });
+      assert.deepEqual(slitMarkers,{fast:'100%',slow:'0%',mid:'50%',transform:'translateX(-100%)',missing:true,bow:true,color:'#16a34a'});
       const graph=page.locator('#v49refresh');
       const graphParents=graph.locator('xpath=ancestor::details');
       for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
