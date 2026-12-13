@@ -2169,4 +2169,77 @@ el('fullHistTrain').onclick=fullHistTrain;el('fullHistStop').onclick=()=>{v21sto
 el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};el('pdbModelCheck').onclick=async()=>{try{const m=await getModel('pdb-v1');el('pdbModelStatus').textContent=m?'統合研究モデル保存済み（現行予測未適用）':'統合研究モデルは未保存';if(m)el('pdbModelReport').textContent=report(m)}catch(e){el('pdbModelStatus').textContent='確認エラー：'+e.message}};
 })();
 
-</script></body></html>
+</script>
+<script>
+/* Retrospective, read-only start timing research. No changes to live predictions. */
+(()=>{
+ const root=document.getElementById('fullHistReport');
+ if(!root)return;
+ const panel=document.createElement('div');
+ panel.innerHTML='<h3>スタート・スリット推定の時系列検証（研究用）</h3><p class="muted">保存済みレースを使用。各対象日の前7日・30日だけから推定し、当日の実STと比較。現行予測には反映しません。</p><div class="flex"><label>検証期間<select id="slitResearchDays"><option value="30">30日</option><option value="90" selected>90日</option><option value="365">365日</option></select></label><button id="slitResearchRun">ST・スリット検証開始</button><button id="slitResearchStop" disabled>停止</button></div><p id="slitResearchStatus" role="status">未実行</p><pre id="slitResearchReport" style="white-space:pre-wrap"></pre>';
+ root.insertAdjacentElement('afterend',panel);
+ const el=id=>document.getElementById(id),valid=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1;
+ const make=()=>({n:0,abs:0,races:0,fast:0,pairs:0,agree:0,ties:0});
+ function add(m,p,a){
+  for(let i=0;i<6;i++)if(valid(p[i])&&valid(a[i])){m.n++;m.abs+=Math.abs(p[i]-a[i]);}
+  if(!p.every(valid)||!a.every(valid))return;
+  m.races++;
+  const minP=Math.min(...p),minA=Math.min(...a);
+  // Credit only a unique predicted fastest boat, allowing actual ties.
+  const winners=p.map((x,i)=>Math.abs(x-minP)<1e-9?i:-1).filter(i=>i>=0);
+  if(winners.length===1&&Math.abs(a[winners[0]]-minA)<1e-9)m.fast++;
+  for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){
+   const d=a[i]-a[j],q=p[i]-p[j];if(Math.abs(d)<1e-9){m.ties++;continue;}
+   m.pairs++;if(Math.abs(q)>=1e-9&&Math.sign(d)===Math.sign(q))m.agree++;
+  }
+ }
+ const pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—';
+ const line=(label,m)=>label+'：ST '+m.n+'艇／MAE '+(m.n?(m.abs/m.n).toFixed(4)+'秒':'—')+'／6艇 '+m.races+'R／最速一致 '+pct(m.fast,m.races)+'／艇間先後一致 '+pct(m.agree,m.pairs)+'（実ST同着 '+m.ties+'組除外）';
+ async function run(){
+  if(v21busy||v27busy){el('slitResearchStatus').textContent='別の研究処理中です。';return;}
+  v21busy=true;v21stop=false;v23lock(true);el('slitResearchRun').disabled=true;el('slitResearchDays').disabled=true;el('slitResearchStop').disabled=false;
+  const status=el('slitResearchStatus'),out=el('slitResearchReport');out.textContent='';
+  try{
+   const end=el('date').value||jst(),span=Number(el('slitResearchDays').value);
+   if(![30,90,365].includes(span)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||end>jst())throw Error('開催日・期間を確認してください');
+   const start=v7date(end,-span),warm=v7date(start,-30),db=await v21db(),keys=(await v23keys(end,warm)).sort();
+   const all=[make(),make(),make()],paired=[make(),make(),make()],queue=[];
+   let races=0,days=0,normal=0,hist=0,context=0,excluded=0,courseKnown=0;
+   for(let k=0;k<keys.length;k++){
+    if(v21stop)throw Error('停止しました。途中結果は採用しません');
+    const d=keys[k],seen=new Set(),rows=[];
+    for(const row of await v24day(db,d)){
+     const key=auditRowKey(row,d);if(!key||seen.has(key)){if(d>=start)excluded++;continue;}seen.add(key);rows.push(row.raw);
+    }
+    while(queue.length&&queue[0].date<v7date(d,-30))queue.shift();
+    if(d>=start){
+     days++;const prior7=queue.filter(x=>x.date>=v7date(d,-7)).flatMap(x=>x.rows);
+     const prof=v18profiles(prior7),ctx=v19profile(queue.flatMap(x=>x.ctx),d);
+     for(const r of rows){
+      races++;
+      const a=Array.from({length:6},(_,i)=>{const b=r.result?.racers?.[i+1],id=r.racers?.[i+1]?.number;return b?.number!=null&&String(b.number)!==String(id)?null:num(b?.start_timing)});
+      const base=Array.from({length:6},(_,i)=>num(r.racers?.[i+1]?.average_start_timing));
+      const h=Array(6).fill(null),c=Array(6).fill(null);
+      const display=v58rows(r,r.preview?.racers||{},prof,ctx);
+      for(const x of display){if(x.method==='履歴推定')h[x.lane-1]=x.st;c[x.lane-1]=x.context;}
+      if(display.every(x=>x.course!==null))courseKnown++;
+      normal+=a.filter(valid).length;hist+=h.filter(valid).length;context+=c.filter(valid).length;
+      [base,h,c].forEach((p,i)=>add(all[i],p,a));
+      const common=a.map((v,i)=>valid(v)&&valid(base[i])&&valid(h[i])&&valid(c[i])?v:null);
+      [base,h,c].forEach((p,i)=>add(paired[i],p,common));
+     }
+    }
+    queue.push({date:d,rows,ctx:v19records(rows,d)});
+    status.textContent='検証 '+(k+1)+' / '+keys.length+'保存日 ／ '+races+'レース';
+    await new Promise(resolve=>setTimeout(resolve,0));
+   }
+   if(!races)throw Error('対象期間に保存済み有効レースがありません');
+   out.textContent=['対象期間 '+start+'〜'+v7date(end,-1),'保存日 '+days+'/'+span+'日／'+races+'重複除外レース／無効・重複 '+excluded+'件','正常実ST '+normal+'/'+(races*6)+'艇／履歴推定 '+hist+'艇／条件別参考 '+context+'艇','展示進入6艇確認 '+courseKnown+'R','【各方式の利用可能範囲】',line('公表平均ST',all[0]),line('7日履歴推定',all[1]),line('30日条件別参考',all[2]),'【3方式共通サンプル】',line('公表平均ST',paired[0]),line('7日履歴推定',paired[1]),line('30日条件別参考',paired[2]),'対象日以前の保存データのみ使用。展示進入と艇位置は別の概念。これはSTの検証であり、着順予測や決まり手の改善を保証しません。現行モデル・保存データは変更していません。'].join('\n');
+   status.textContent='検証完了（現行予測未変更）';
+  }catch(e){status.textContent='検証未完了：'+e.message;}
+  finally{v21busy=false;v23lock(false);el('slitResearchRun').disabled=false;el('slitResearchDays').disabled=false;el('slitResearchStop').disabled=true;}
+ }
+ el('slitResearchRun').onclick=run;el('slitResearchStop').onclick=()=>{v21stop=true;};
+})();
+</script>
+</body></html>
