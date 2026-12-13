@@ -57,6 +57,24 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
       assert.ok(diagnostic.blocked[0].reasons.includes('返還情報あり'));
       assert.ok(diagnostic.blocked[1].reasons.includes('1〜3着情報が不足または不整合'));
       assert.ok(diagnostic.blocked[2].reasons.includes('同着情報あり'));
+      const partial=await page.evaluate(async()=>{
+        const day=v7date(jst(),-1);
+        const racers=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{name:'架空'+(i+1),number:9001+i}]));
+        const settled={racers:{1:{place_number:1},2:{place_number:2},3:{place_number:3}}};
+        const race=(n,result)=>({date:day,stadium_number:2,race_number:n,racers,preview:{},result});
+        const archive=(races)=>({programs:{stadiums:{2:{races:Object.fromEntries(races.map(r=>[r.race_number,r]))}}}});
+        const first=v51prepare(archive([race(1,settled),race(2,{...settled,refunds:[4]}),race(3,{remarks:'中止'}),race(4,{})]),day,'a'.repeat(64));
+        const next=v51prepare(archive([race(1,settled),race(2,{...settled,refunds:[4]}),race(3,{remarks:'中止'}),race(4,settled)]),day,'b'.repeat(64));
+        const db=await v21db();
+        const a=await v51saveDay(db,first),b=await v51saveDay(db,next),c=await v51saveDay(db,next);
+        const saved=await v51readDay(db,day);
+        let conflict=false;
+        try{await v51saveDay(db,v51prepare(archive([race(1,{racers:{1:{place_number:2},2:{place_number:1},3:{place_number:3}}}),race(4,settled)]),day,'c'.repeat(64)));}catch(e){conflict=true;}
+        const after=await v51readDay(db,day);
+        const legacy=v51merge({date:day,rows:first.rows},next);
+        return {firstRows:first.rows.length,firstExcluded:first.excluded.map(x=>x.race),adds:[a.added,b.added,c.added],repeatSkipped:c.skipped,rows:saved.rows.map(x=>x.raw.race_number),excluded:saved.dailyImportV1.excluded.map(x=>x.race),partial:saved.dailyImportV1.partial,conflict,unchanged:JSON.stringify(saved)===JSON.stringify(after),legacySkipped:legacy.skipped};
+      });
+      assert.deepEqual(partial,{firstRows:1,firstExcluded:[2,3,4],adds:[1,1,0],repeatSkipped:true,rows:[1,4],excluded:[2,3],partial:true,conflict:true,unchanged:true,legacySkipped:true});
       await login.click();
       assert.match(await page.locator('#v29status').textContent(),/メールアドレスとパスワード/);
       const graph=page.locator('#v49refresh');
