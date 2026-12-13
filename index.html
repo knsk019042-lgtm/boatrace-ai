@@ -969,8 +969,7 @@ async function v53tick(){
 }
 $('v53auto').onchange=()=>{
   let kept=false;try{kept=v54prefWrite(localStorage,$('v53auto').checked)}catch(e){}
-  if(!kept){$('v53status').textContent='端末への設定保存に失敗。現在のページのみ有効です。';}
-  if($('v53auto').checked){v53last=0;$('v53status').textContent='自動取り込み有効。処理可能時に確認します。';v53tick();}
+  if($('v53auto').checked){v53last=0;$('v53status').textContent='自動取り込み有効。処理可能時に確認します。'+(kept?'':' 設定保存失敗：現在のページのみ有効です。');v53tick();if(!kept)$('v53status').textContent+=' 設定保存失敗：更新後は再確認してください。';}
   else $('v53status').textContent='自動取り込み停止中（実行中の処理は完了まで継続）。'+(kept?'':' 設定保存失敗：更新後はチェックを再確認してください。');
 };
 setInterval(v53tick,60000);
