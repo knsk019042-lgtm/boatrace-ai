@@ -5,7 +5,7 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const origin='http://localhost:41823';
-const tabs=['race','analysis','comments','history','research','storage','players'];
+const tabs=['review','race','analysis','comments','history','research','storage','players'];
 for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
   test('isolated browser smoke '+viewport.width+'px', {timeout:60000},async()=>{
     const browser=await chromium.launch({headless:true});
@@ -191,6 +191,16 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return result;
       });
       assert.deepEqual(compact,{n:6,first:'4',closed:true,focus:true,missing:true,status:true,unchanged:true,opens:true,cleared:true});
+      const reviewST=await page.evaluate(()=>{
+        const racers=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{number:9001+i,name:'架空'+(i+1),average_start_timing:i===5?null:.12+i*.01}]));
+        const e=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{course_number:i===0?2:i===1?1:i+1}]));
+        const r={date:jst(),racers,preview:{racers:e}};
+        const rows=v58rows(r,e,null,null);
+        const unknown=v58rows(r,{},null,null);
+        const record=document.getElementById('v5purchase');
+        return {lanes:rows.map(x=>x.lane),missing:rows.find(x=>x.lane===6).st,method:rows[0].method,unknown:unknown.every(x=>x.course===null),recordTab:record.closest('section').dataset.solTab,unique:document.querySelectorAll('#v5purchase').length};
+      });
+      assert.deepEqual(reviewST,{lanes:[2,1,3,4,5,6],missing:null,method:'公表平均',unknown:true,recordTab:'review',unique:1});
       const graph=page.locator('#v49refresh');
       const graphParents=graph.locator('xpath=ancestor::details');
       for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
