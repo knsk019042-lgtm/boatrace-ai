@@ -1,0 +1,67 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require('playwright');
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const origin='http://localhost:41823';
+const tabs=['race','analysis','comments','history','research','storage','players'];
+for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
+  test('isolated browser smoke '+viewport.width+'px', {timeout:60000},async()=>{
+    const browser=await chromium.launch({headless:true});
+    try{
+      const context=await browser.newContext({viewport,locale:'ja-JP',timezoneId:'Asia/Tokyo',serviceWorkers:'block'});
+      const errors=[];
+      await context.route('**/*',async route=>{
+        const req=route.request(),url=new URL(req.url());
+        if(url.origin===origin&&url.pathname==='/'&&req.isNavigationRequest()){
+          return route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html});
+        }
+        // No actual APIs, credentials, production storage or external requests.
+        return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'isolated browser test'}),headers:{'access-control-allow-origin':'*'}});
+      });
+      const page=await context.newPage();
+      page.on('pageerror',e=>errors.push(e.message));
+      await page.goto(origin+'/',{waitUntil:'load'});
+      await page.locator('#solNav').waitFor({state:'visible'});
+      assert.match(await page.title(),/SOL BOAT AI/);
+      assert.equal(await page.locator('main > section[data-sol-tab="race"]').first().isVisible(),true);
+      for(const tab of tabs){
+        const button=page.locator('#solNav [data-sol-target="'+tab+'"]');
+        await button.click();
+        assert.equal(await button.getAttribute('aria-pressed'),'true');
+        assert.equal(await page.locator('#solNav [aria-pressed="true"]').count(),1);
+        const sections=await page.locator('main > section[data-sol-tab]').evaluateAll(nodes=>nodes.map(n=>({tab:n.dataset.solTab,hidden:n.hidden,visible:n.getClientRects().length>0})));
+        assert.ok(sections.some(s=>s.tab===tab&&s.visible),'selected section visible: '+tab);
+        for(const s of sections){assert.equal(s.hidden,s.tab!==tab,'hidden state: '+s.tab);assert.equal(s.visible,s.tab===tab,'visibility: '+s.tab);}
+      }
+      await page.locator('#solNav [data-sol-target="storage"]').click();
+      const login=page.locator('#v29login');
+      const parents=login.locator('xpath=ancestor::details');
+      for(let i=0;i<await parents.count();i++)await parents.nth(i).evaluate(el=>{el.open=true});
+      await login.waitFor({state:'visible'});
+      assert.equal(await login.isEnabled(),true);
+      assert.equal(await page.locator('#v49refresh').isDisabled(),true);
+      assert.equal(await page.locator('#v48read').isDisabled(),true);
+      await login.click();
+      assert.match(await page.locator('#v29status').textContent(),/メールアドレスとパスワード/);
+      const graph=page.locator('#v49refresh');
+      const graphParents=graph.locator('xpath=ancestor::details');
+      for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
+      const graphFold=graph.locator('xpath=ancestor::details[1]');
+      const summary=graphFold.locator(':scope > summary');
+      await summary.click();
+      assert.equal(await graph.isVisible(),false);
+      await summary.click();
+      assert.equal(await graph.isVisible(),true);
+      await page.locator('#solNav [data-sol-target="race"]').click();
+      await page.locator('#demo').click();
+      await page.waitForFunction(()=>document.getElementById('status').textContent.includes('架空データ'));
+      assert.equal(await page.locator('#venue').inputValue(),'3');
+      assert.equal(await page.locator('#race').inputValue(),'12');
+      assert.match(await page.locator('#solSelection').textContent(),/江戸川/);
+      assert.deepEqual(errors,[],'uncaught browser errors');
+      await context.close();
+    }finally{await browser.close();}
+  });
+}
