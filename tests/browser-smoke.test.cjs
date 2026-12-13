@@ -254,6 +254,12 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return {counts:a.counts,rows:a.rows.length};
       });
       assert.deepEqual(gapDiagnostics,{counts:{excluded:1,closed:2,unknown:1,future:1,info:1},rows:6});
+      const collectionLog=await page.evaluate(()=>{
+        const rows=Array.from({length:400},(_,i)=>({stage:'skip',detail:String(i)}));
+        const next=v67append(rows,{stage:'apiOk',detail:'last'});
+        return {length:next.length,first:next[0].detail,last:next.at(-1).detail,summary:v67summarize([...next,{stage:'saveFail'},{stage:'learnOk'},{stage:'unknown'}])};
+      });
+      assert.deepEqual(collectionLog,{length:400,first:'1',last:'last',summary:{apiOk:1,apiFail:0,learnOk:1,learnFail:0,saveOk:0,saveFail:1,skip:399}});
       const graph=page.locator('#v49refresh');
       const graphParents=graph.locator('xpath=ancestor::details');
       for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
