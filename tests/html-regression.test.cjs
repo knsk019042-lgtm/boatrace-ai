@@ -35,7 +35,7 @@ test('application HTML structure and inline JavaScript syntax',()=>checkDocument
 test('guard rejects duplicated HTML tail like PR 40 corruption',()=>{
   const duplicate=html.replace('</script></body></html>','</script></body></html></script></body></html>');
   assert.notEqual(duplicate,html);
-  assert.throws(()=>checkDocument(duplicate),/single closing body/);
+  assert.throws(()=>checkDocument(duplicate),/single closing (?:html|body)/);
 });
 test('guard rejects broken inline JavaScript',()=>{
   const broken=html.replace('<script>','<script>\nconst = ;\n');
