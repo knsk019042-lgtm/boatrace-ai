@@ -48,9 +48,13 @@ function extract(html,venue,ids,names){
  if(row.length!==4||row[0]!==ids[i]||compact(row[1])!==name||!/^[AB][12]$/.test(row[2]))continue;
  comment=row[3];
  }else if(venue===23){
- const first=compact(row[0]);
- if(!first.startsWith(ids[i]+'/')||first.replace(/^\d{4}\/[AB][12]/,'')!==name||row.length!==4)continue;
- comment=row[2];
+ // The identity can be one cell or multiple adjacent cells. Keep exact ID and name.
+ // The final three columns are motor assessment, comment and history.
+ if(row.length<4||row.length>6)continue;
+ const identity=compact(row.slice(0,-3).join(' '));
+ const match=identity.match(/^(\d{4})[\/／]?(?:[AB][12])[\/／]?(.*)$/);
+ if(!match||match[1]!==ids[i]||match[2]!==name)continue;
+ comment=row[row.length-2];
  }else if(venue===10){
  if(row.length<10||row[1]!==String(i+1)||!compact(row[2]).includes(name)||row[7]!==ids[i])continue;
  comment=row[row.length-1];
@@ -92,7 +96,7 @@ module.exports=async(req,res)=>{
  }
  if(!(source.kind==='list'?verifyListDay(data.html,date,+venue):verifyDay(data.html,date)))return res.status(422).json({error:'公式ページの開催日を確認できません',source:url});
  const comments=extract(data.html,+venue,ids.split(','),names.split(','));
- if(!comments.length)return res.status(404).json({error:'選手コメントを照合できません（未掲載・形式変更等）',source:url});
+ if(!comments.length)return res.status(404).json({error:+venue===23?'唐津：開催日確認済み・登録番号と氏名に一致するコメントなし（未掲載／表形式／氏名表記を確認）':'選手コメントを照合できません（未掲載・形式変更等）',source:url});
  return res.status(200).json({source:url,dateVerified:true,type:+venue===21?'前日':+venue===23?'前日／直前（公式欄）':'掲載区分は公式欄で確認',observed:new Date(data.at).toISOString(),comments});
  }catch(e){return res.status(502).json({error:'公式コメント取得不可：'+e.message,source:url})}
 };
