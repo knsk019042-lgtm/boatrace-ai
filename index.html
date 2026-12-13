@@ -2441,6 +2441,34 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
   lines.push('探索的な全体比較のみ。長期の相関・欠測・多重比較は未調整。条件別の有意差、着順・収益の改善は判断できません。');
   return lines;
  }
+ // Historical paired absolute-error distribution, not prospective coverage.
+ const slitDistLabels=['公表平均ST','7日履歴','30日条件別'];
+ const slitDistMake=()=>({n:0,signed:0,sq:0,bins:new Uint32Array(1001)});
+ function slitDistAdd(d,p,a){
+  if(!valid(p)||!valid(a))return;
+  const e=p-a,abs=Math.abs(e),bin=Math.min(1000,Math.max(0,Math.ceil(abs*1000-1e-9)));
+  d.n++;d.signed+=e;d.sq+=e*e;d.bins[bin]++;
+ }
+ function slitDistWithin(d,ms){let n=0;for(let i=0;i<=ms;i++)n+=d.bins[i];return n}
+ function slitDistQuantile(d,q){
+  if(!d.n)return null;
+  const target=Math.ceil(d.n*q);let sum=0;
+  for(let i=0;i<d.bins.length;i++){sum+=d.bins[i];if(sum>=target)return i/1000}
+  return null;
+ }
+ function slitDistReport(ds,courseDs){
+  const lines=['【ST推定誤差の分布・ばらつき（研究用）】','3方式共通の艇のみ比較。誤差＝推定ST−実ST、絶対誤差の分位点は0.001秒単位の上側丸め。過去の実測分布であり、次のレースの予測区間・的中確率ではありません。'];
+  const f=x=>x===null?'—':x.toFixed(3),bar=(n,d)=>d?'■'.repeat(Math.round(10*n/d))+'□'.repeat(10-Math.round(10*n/d)):'—';
+  for(let i=0;i<ds.length;i++){
+   const d=ds[i];if(!d.n){lines.push(slitDistLabels[i]+'：比較対象なし');continue}
+   const counts=[30,50,100].map(ms=>slitDistWithin(d,ms));
+   lines.push(slitDistLabels[i]+'／'+d.n+'艇','0.03秒以内 '+bar(counts[0],d.n)+' '+pct(counts[0],d.n),'0.05秒以内 '+bar(counts[1],d.n)+' '+pct(counts[1],d.n),'0.10秒以内 '+bar(counts[2],d.n)+' '+pct(counts[2],d.n),'0.10秒超 '+pct(d.n-counts[2],d.n)+'／平均偏り '+(d.signed/d.n).toFixed(4)+'秒','絶対誤差中央値 '+f(slitDistQuantile(d,.5))+'秒／80%点 '+f(slitDistQuantile(d,.8))+'秒／90%点 '+f(slitDistQuantile(d,.9))+'秒');
+  }
+  lines.push('【展示コース別：0.05秒以内の割合（公表→30日）】');
+  for(let co=1;co<=6;co++){const [b,c]=courseDs[co-1];lines.push(co+'コース／'+b.n+'艇：'+(b.n<100?'100艇未満のため表示なし':pct(slitDistWithin(b,50),b.n)+' → '+pct(slitDistWithin(c,50),c.n)+'／30日90%点 '+f(slitDistQuantile(c,.9))+'秒'))}
+  lines.push('展示コース不明はコース別のみ除外。条件別の有意差・未来の誤差幅・着順予測の改善は判定しません。');
+  return lines;
+ }
  const line=(label,m)=>label+'：ST '+m.n+'艇／MAE '+(m.n?(m.abs/m.n).toFixed(4)+'秒':'—')+'／6艇 '+m.races+'R／最速一致 '+pct(m.fast,m.races)+'／艇間先後一致 '+pct(m.agree,m.pairs)+'（実ST同着 '+m.ties+'組除外）';
  async function run(fixed=false){
   if(v21busy||v27busy||slitArchiveBusy){el('slitResearchStatus').textContent='別の研究処理中です。';return;}
@@ -2452,6 +2480,7 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
    const asof=fixed?protocol.end:el('date').value||jst(),span=fixed?30:Number(el('slitResearchDays').value),offset=fixed?0:Number(el('slitResearchOffset').value);
    if(![30,90,365].includes(span)||![0,1].includes(offset)||!/^\d{4}-\d{2}-\d{2}$/.test(asof)||asof>jst())throw Error('開催日・期間を確認してください');
    const end=v7date(asof,-offset*span),start=v7date(end,-span),mid=v7date(start,Math.floor(span/2)),warm=v7date(start,-30),db=await v21db(),keys=(await v23keys(end,warm)).sort();
+   const dist=slitDistLabels.map(slitDistMake),courseDist=Array.from({length:6},()=>[slitDistMake(),slitDistMake()]);
    const all=[make(),make(),make()],paired=[make(),make(),make()],queue=[],groups=groupMaps(),blocks=Array.from({length:Math.ceil(span/7)},()=>({n:0,err:0,races:0,fast:0,pairs:0,agree:0}));
    let races=0,days=0,normal=0,hist=0,context=0,excluded=0,courseKnown=0;
    for(let k=0;k<keys.length;k++){
@@ -2476,6 +2505,8 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
       [base,h,c].forEach((p,i)=>add(all[i],p,a));
       const common=a.map((v,i)=>valid(v)&&valid(base[i])&&valid(h[i])&&valid(c[i])?v:null);
       [base,h,c].forEach((p,i)=>add(paired[i],p,common));
+      for(let i=0;i<6;i++)if(valid(common[i])){[base,h,c].forEach((p,j)=>slitDistAdd(dist[j],p[i],common[i]));}
+      for(const x of display){const i=x.lane-1,co=x.course;if(Number.isInteger(co)&&co>=1&&co<=6&&valid(common[i])){slitDistAdd(courseDist[co-1][0],base[i],common[i]);slitDistAdd(courseDist[co-1][1],c[i],common[i]);}}
       groupCollect(groups,r,display,base,c,a,d<mid?0:1);
      }
      const block=blocks[Math.floor((Date.parse(d)-Date.parse(start))/86400000/7)],b=paired[0],c=paired[2],b0=before[0],c0=before[2];
@@ -2489,7 +2520,7 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
     await new Promise(resolve=>setTimeout(resolve,0));
    }
    if(!races)throw Error('対象期間に保存済み有効レースがありません');
-   out.textContent=['対象期間 '+start+'〜'+v7date(end,-1),'保存日 '+days+'/'+span+'日／'+races+'重複除外レース／無効・重複 '+excluded+'件','正常実ST '+normal+'/'+(races*6)+'艇／履歴推定 '+hist+'艇／条件別参考 '+context+'艇','展示進入6艇確認 '+courseKnown+'R','【各方式の利用可能範囲】',line('公表平均ST',all[0]),line('7日履歴推定',all[1]),line('30日条件別参考',all[2]),'【3方式共通サンプル】',line('公表平均ST',paired[0]),line('7日履歴推定',paired[1]),line('30日条件別参考',paired[2]),...slitCIReport(blocks,days,span),'対象日以前の保存データのみ使用。展示進入と艇位置は別の概念。これはSTの検証であり、着順予測や決まり手の改善を保証しません。現行モデル・保存データは変更していません。'].join('\n');
+   out.textContent=['対象期間 '+start+'〜'+v7date(end,-1),'保存日 '+days+'/'+span+'日／'+races+'重複除外レース／無効・重複 '+excluded+'件','正常実ST '+normal+'/'+(races*6)+'艇／履歴推定 '+hist+'艇／条件別参考 '+context+'艇','展示進入6艇確認 '+courseKnown+'R','【各方式の利用可能範囲】',line('公表平均ST',all[0]),line('7日履歴推定',all[1]),line('30日条件別参考',all[2]),'【3方式共通サンプル】',line('公表平均ST',paired[0]),line('7日履歴推定',paired[1]),line('30日条件別参考',paired[2]),...slitCIReport(blocks,days,span),...slitDistReport(dist,courseDist),'対象日以前の保存データのみ使用。展示進入と艇位置は別の概念。これはSTの検証であり、着順予測や決まり手の改善を保証しません。現行モデル・保存データは変更していません。'].join('\n');
    groupResult=groups;groupPeriods=[start+'〜'+v7date(mid,-1),mid+'〜'+v7date(end,-1)];el('slitBreakdown').hidden=false;groupRender();
    status.textContent='検証完了（現行予測未変更）・結果を保存中';
    try{const saved=await slitSave({mode:fixed?'fixed':'retrospective',start,end,span,days,races,all,paired,code,periods:groupPeriods,report:out.textContent},groups);await slitRefresh();status.textContent='検証完了・'+(saved.added?'端末へ自動保存':'同一結果保存済み')+'（現行予測未変更）';if(fixed)el('slitHoldoutStatus').textContent='固定期間の検証完了・保存日 '+days+'/30日。網羅性・有意差は未確認';}catch(e){status.textContent='検証完了・保存未完了：'+e.message;}
