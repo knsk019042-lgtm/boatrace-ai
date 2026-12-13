@@ -206,6 +206,12 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return {fast:fast.style.left,slow:slow.style.left,mid:mid.style.left,transform:mid.style.transform,missing:v59slitMarker(2,null,.3)===null,bow:fast.querySelector('path').getAttribute('d').startsWith('M32 9'),color:slow.querySelector('path').getAttribute('fill')};
       });
       assert.deepEqual(slitMarkers,{fast:'100%',slow:'0%',mid:'50%',transform:'translateX(-100%)',missing:true,bow:true,color:'#16a34a'});
+      const conditionalRanks=await page.evaluate(()=>{
+        const q=probabilities(Array.from({length:6},()=>Array(W0.length).fill(0)),W0);
+        const a=v61conditional(q),bad=v61conditional({...q,comb:q.comb.slice(1)});
+        return {favorite:a.favorite,tied:a.tied,count:a.items.length,mass:Math.abs(a.mass-5/6)<1e-8,excluded:a.items.every(c=>!c.key.startsWith('1-')),condition:a.items.every(c=>Math.abs(c.conditional*a.mass-c.p)<1e-10),bad:bad===null,duplicate:v61conditional({...q,comb:[q.comb[1],...q.comb.slice(1)]})===null};
+      });
+      assert.deepEqual(conditionalRanks,{favorite:1,tied:true,count:3,mass:true,excluded:true,condition:true,bad:true,duplicate:true});
       const graph=page.locator('#v49refresh');
       const graphParents=graph.locator('xpath=ancestor::details');
       for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
