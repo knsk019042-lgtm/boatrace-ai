@@ -132,6 +132,19 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
       for(let i=0;i<await parents.count();i++)await parents.nth(i).evaluate(el=>{el.open=true});
       await login.click();
       assert.match(await page.locator('#v29status').textContent(),/メールアドレスとパスワード/);
+      const health=await page.evaluate(()=>{
+        const empty={files:0,quality:[],lanes:0,courses:0,referenceFiles:0,coverage:{reason:'原本なし'},versions:[]};
+        const good={files:1,quality:[{name:'配信元更新時刻',missing:1,invalid:0},{name:'風速',missing:0,invalid:0}],lanes:0,courses:0,referenceFiles:1,coverage:{totals:{missing:0,outside:0}},versions:[{current:true,counts:{pending:0,unverified:0}}]};
+        const bad={...good,quality:[{name:'風速',missing:1,invalid:0}],coverage:{totals:{missing:2,outside:1}},versions:[{current:false,counts:{pending:0,unverified:0}}]};
+        const diagnostics=[{archive:{status:'verified'}}],states=(x,d,c)=>v55health(x,d,c).map(r=>r.state);
+        const pending={...good,versions:[{current:true,counts:{pending:1,unverified:0}}]};
+        const rows=v55health(bad,[{archive:{status:'source_unavailable'}}],true);
+        v55draw(rows);
+        const rendered=document.getElementById('v55health').textContent;
+        document.getElementById('v55health').replaceChildren();
+        return {empty:states(empty,[],true),today:states(empty,[],false),good:states(good,diagnostics,true),bad:rows.map(r=>r.state),pending:states(pending,diagnostics,true),rendered:rendered.includes('要確認｜収集診断')&&rendered.includes('取得不能 1回')};
+      });
+      assert.deepEqual(health,{empty:['未確認','未確認','未確認','未確認','未確認','未確認','未確認'],today:['未確認','未確認','未確認','未確認','対象外','対象外','対象外'],good:['確認済','確認済','未確認','確認済','確認済','確認済','確認済'],bad:['確認済','要確認','未確認','要確認','確認済','要確認','要確認'],pending:['確認済','確認済','未確認','確認済','確認済','確認済','要確認'],rendered:true});
       const graph=page.locator('#v49refresh');
       const graphParents=graph.locator('xpath=ancestor::details');
       for(let i=0;i<await graphParents.count();i++)await graphParents.nth(i).evaluate(el=>{el.open=true});
