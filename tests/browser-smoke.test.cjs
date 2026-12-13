@@ -36,19 +36,20 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         for(const s of sections){assert.equal(s.hidden,s.tab!==tab,'hidden state: '+s.tab);assert.equal(s.visible,s.tab===tab,'visibility: '+s.tab);}
       }
       await page.locator('#solNav [data-sol-target="analysis"]').click();
-      assert.equal(await page.locator('#v58slit').isVisible(),true);
+      assert.equal(await page.locator('#v58slitNote').isVisible(),true);
       assert.equal(await page.locator('#v58slit').evaluate(el=>el.closest('section').dataset.solTab),'analysis');
+      assert.equal(await page.locator('#solPredictionOverview').isVisible(),true);
       assert.equal(await page.locator('#solNav [data-sol-target="comments"]').count(),0);
       await page.locator('#v58comments').locator('xpath=ancestor::details[1]').evaluate(el=>{el.open=true});
       await page.locator('#v58comments').click();
-      assert.equal(await page.locator('#v9rows').isVisible(),true);
+      assert.equal(await page.locator('#solCommentsBack').isVisible(),true);
       assert.equal(await page.locator('#solNav [data-sol-target="analysis"]').getAttribute('aria-pressed'),'true');
-      assert.equal(await page.locator('#v58slit').isVisible(),false);
+      assert.equal(await page.locator('#v58slitNote').isVisible(),false);
       await page.locator('#solCommentsBack').click();
-      assert.equal(await page.locator('#v58slit').isVisible(),true);
+      assert.equal(await page.locator('#v58slitNote').isVisible(),true);
       await page.locator('#solNav [data-sol-target="review"]').click();
       assert.equal(await page.locator('#v5purchase').isVisible(),true);
-      assert.equal(await page.locator('#v58slit').isVisible(),false);
+      assert.equal(await page.locator('#v58slitNote').isVisible(),false);
       await page.locator('#solNav [data-sol-target="research"]').click();
       for(const [button,target] of [['solJumpST','slitResearchRun'],['solJumpArchive','v23collect'],['solJumpFull','fullHistTrain']]){
         await page.locator('#'+button).click();
