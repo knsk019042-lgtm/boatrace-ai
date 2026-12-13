@@ -75,6 +75,19 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return {firstRows:first.rows.length,firstExcluded:first.excluded.map(x=>x.race),adds:[a.added,b.added,c.added],repeatSkipped:c.skipped,rows:saved.rows.map(x=>x.raw.race_number),excluded:saved.dailyImportV1.excluded.map(x=>x.race),partial:saved.dailyImportV1.partial,conflict,unchanged:JSON.stringify(saved)===JSON.stringify(after),legacySkipped:legacy.skipped};
       });
       assert.deepEqual(partial,{firstRows:1,firstExcluded:[2,3,4],adds:[1,1,0],repeatSkipped:true,rows:[1,4],excluded:[2,3],partial:true,conflict:true,unchanged:true,legacySkipped:true});
+      const daily=await page.evaluate(()=>{
+        const map=new Map(),today=jst(),start=v7date(today,-2),metrics=[{loss:3},{loss:4},{loss:5}];
+        v52record(map,{date:start,status:'settled'},metrics);
+        v52record(map,{date:start,status:'settled'},metrics);
+        v52record(map,{date:today,status:'pending'});
+        v52record(map,{date:today,status:'excluded'});
+        v52draw(map,start,today);
+        const data=v52series(map,start,today);
+        const rows=document.querySelectorAll('#v52rows tr').length;
+        const points=document.querySelectorAll('#v52chart circle').length;
+        return {means:data.map(r=>r.mean),counts:data.map(r=>[r.n,r.pending,r.excluded]),rows,points};
+      });
+      assert.deepEqual(daily,{means:[[3,4,5],null,null],counts:[[2,0,0],[0,0,0],[0,1,1]],rows:3,points:3});
       await login.click();
       assert.match(await page.locator('#v29status').textContent(),/メールアドレスとパスワード/);
       const graph=page.locator('#v49refresh');
