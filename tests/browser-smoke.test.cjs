@@ -111,6 +111,25 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         }
       });
       assert.deepEqual(autoRuns,[true]);
+      const preferenceAudit=await page.evaluate(()=>{
+        const map=new Map(),store={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+        const initial=v54prefRead(store),saved=v54prefWrite(store,true),enabled=v54prefRead(store);
+        v54prefWrite(store,false);
+        const disabled=v54prefRead(store);
+        const blocked={getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}};
+        const day=v7date(jst(),-1),entry={date:day,sourceHash:'a'.repeat(64),rows:[{}],excluded:[{venue:2,race:3,reasons:['返還情報あり']}],total:2};
+        const audit=v54audit(entry);
+        let rejected=false;try{v54audit({...entry,total:4})}catch(e){rejected=true}
+        return {initial,saved,enabled,disabled,blockedRead:v54prefRead(blocked),blockedWrite:v54prefWrite(blocked,true),kind:audit.kind,included:audit.included,excluded:audit.excluded,hash:audit.sourceHash,rejected};
+      });
+      assert.deepEqual(preferenceAudit,{initial:false,saved:true,enabled:true,disabled:false,blockedRead:false,blockedWrite:false,kind:'daily-import-exclusions-v1',included:1,excluded:[{venue:2,race:3,reasons:['返還情報あり']}],hash:'a'.repeat(64),rejected:true});
+      await page.evaluate(()=>{v54prefWrite(localStorage,true);});
+      await page.reload({waitUntil:'load'});
+      assert.equal(await page.locator('#v53auto').isChecked(),true);
+      assert.equal(await page.locator('#v53auto').isDisabled(),true);
+      await page.evaluate(()=>{v54prefWrite(localStorage,false);document.getElementById('v53auto').checked=false;});
+      await page.locator('#solNav [data-sol-target="storage"]').click();
+      for(let i=0;i<await parents.count();i++)await parents.nth(i).evaluate(el=>{el.open=true});
       await login.click();
       assert.match(await page.locator('#v29status').textContent(),/メールアドレスとパスワード/);
       const graph=page.locator('#v49refresh');
