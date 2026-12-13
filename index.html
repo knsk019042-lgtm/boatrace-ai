@@ -165,17 +165,33 @@ function v58rows(r,e,prof,context){
   return {lane:i+1,course:entry.known===6?entry.out[i+1]:null,st:valid(v)?v:valid(avg)?avg:null,method:valid(v)?'履歴推定':valid(avg)?'公表平均':'未取得',n:stats.ns,sd:stats.sd,context:valid(ctx[i]?.expected)?ctx[i].expected:null};
  }).sort((a,b)=>(a.course??a.lane)-(b.course??b.lane));
 }
+function v59slitMarker(lane,st,max){
+ if(!Number.isFinite(st)||st<0||st>max||!Number.isFinite(max)||max<=0)return null;
+ const colors=['#ffffff','#202020','#dc2626','#2563eb','#facc15','#16a34a'];
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 32 18');svg.setAttribute('aria-hidden','true');
+ svg.dataset.lane=String(lane);
+ svg.style.cssText='position:absolute;top:2px;left:'+(100*st/max)+'%;width:32px;height:18px;overflow:visible;pointer-events:none';
+ const hull=document.createElementNS(svg.namespaceURI,'path');hull.setAttribute('d','M0 9 L10 1 H29 L31 5 V13 L29 17 H10 Z');hull.setAttribute('fill',colors[lane-1]);hull.setAttribute('stroke','#243746');hull.setAttribute('stroke-width','1');
+ const label=document.createElementNS(svg.namespaceURI,'text');label.setAttribute('x','19');label.setAttribute('y','12.5');label.setAttribute('text-anchor','middle');label.setAttribute('font-size','10');label.setAttribute('font-weight','bold');label.setAttribute('fill',lane===1||lane===5?'#111111':'#ffffff');label.textContent=String(lane);svg.append(hull,label);return svg;
+}
 function v58draw(r,e,w,adj,q,m){
  v58clear();
  try{
   const model=demo?null:v7models.get(r.date),rows=v58rows(r,e,model?.habit?.prof,model?.context?.players);
   const fmt=v=>v===null?'—':v.toFixed(3),max=Math.max(.30,...rows.map(a=>a.st??0));
   $('v58status').textContent=(demo?'架空データ／':'')+'締切 '+(r.closed_at?.slice(11,16)||'未取得')+'／'+(last?.model==='trained'?'学習済み':'仮ルール');
-  $('v58slitNote').textContent=(rows.every(a=>a.course!==null)?'展示進入順':'枠番順（進入未確認）')+'｜時間軸：0〜'+max.toFixed(2)+'秒（左が早い）。履歴推定は未検証。';
+  $('v58slitNote').textContent=(rows.every(a=>a.course!==null)?'展示進入順':'枠番順（進入未確認）')+'｜時間軸：0〜'+max.toFixed(2)+'秒（左が早い）。艇の先端が参考STを示します。実際の艇位置ではありません。履歴推定は未検証。';
+  const scale=document.createElement('div');scale.style.cssText='display:grid;grid-template-columns:30px minmax(0,1fr) 65px;gap:6px;margin:4px 0';
+  const ticks=document.createElement('div');ticks.style.cssText='position:relative;height:30px;margin-right:34px;font-size:10px;color:var(--muted)';
+  for(const f of [0,.5,1]){const tick=document.createElement('span');tick.style.cssText='position:absolute;left:'+(f*100)+'%;white-space:nowrap;transform:translateX('+(f===0?0:-50)+'%)';tick.textContent=f===0?'0.00':(max*f).toFixed(2);ticks.append(tick);}
+  const base=document.createElement('span');base.textContent='基準線';base.style.cssText='position:absolute;left:0;top:14px;font-size:10px';ticks.append(base);scale.append(document.createElement('span'),ticks,document.createElement('span'));$('v58slit').append(scale);
   for(const a of rows){
    const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:30px minmax(0,1fr) 65px;align-items:center;gap:6px;margin:5px 0';
-   const track=document.createElement('div');track.style.cssText='position:relative;height:18px;border:1px solid var(--line);border-radius:4px;background:var(--bg)';
-   if(a.st!==null){const marker=document.createElement('span');marker.style.cssText='position:absolute;top:2px;height:12px;width:12px;border-radius:50%;background:var(--blue);left:calc('+Math.min(100,100*a.st/max)+'% - '+Math.min(12,12*a.st/max)+'px)';track.append(marker);}
+   const track=document.createElement('div');track.style.cssText='position:relative;height:24px;border:1px solid var(--line);border-radius:4px;background:var(--bg);padding-right:34px';
+   const axis=document.createElement('div');axis.style.cssText='position:relative;height:22px;border-left:2px solid #758391;border-right:1px dashed #9ba8b4;box-sizing:border-box';axis.dataset.slitAxis='true';
+   const mid=document.createElement('span');mid.style.cssText='position:absolute;left:50%;height:100%;border-left:1px dashed #9ba8b4';axis.append(mid);
+   const marker=v59slitMarker(a.lane,a.st,max);if(marker)axis.append(marker);track.append(axis);
    const value=document.createElement('span');value.textContent=fmt(a.st)+'秒';row.append(boat(a.lane),track,value);$('v58slit').append(row);
    const info=document.createElement('p');info.className='muted';info.style.cssText='font-size:11px;margin:0 0 5px 36px';info.textContent=a.method+(a.method==='履歴推定'?' '+a.n+'走・SD '+fmt(a.sd):'')+(a.context!==null?'／条件別参考 '+fmt(a.context)+'秒':'');$('v58slit').append(info);
   }
