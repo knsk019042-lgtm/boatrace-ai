@@ -5,7 +5,7 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const origin='http://localhost:41823';
-const tabs=['review','race','analysis','comments','history','research','storage','players'];
+const tabs=['review','race','analysis','history','research','storage','players'];
 for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
   test('isolated browser smoke '+viewport.width+'px', {timeout:60000},async()=>{
     const browser=await chromium.launch({headless:true});
@@ -35,6 +35,28 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         assert.ok(sections.some(s=>s.tab===tab&&s.visible),'selected section visible: '+tab);
         for(const s of sections){assert.equal(s.hidden,s.tab!==tab,'hidden state: '+s.tab);assert.equal(s.visible,s.tab===tab,'visibility: '+s.tab);}
       }
+      await page.locator('#solNav [data-sol-target="analysis"]').click();
+      assert.equal(await page.locator('#v58slitNote').isVisible(),true);
+      assert.equal(await page.locator('#v58slit').evaluate(el=>el.closest('section').dataset.solTab),'analysis');
+      assert.equal(await page.locator('#solPredictionOverview').isVisible(),true);
+      assert.equal(await page.locator('#solNav [data-sol-target="comments"]').count(),0);
+      await page.locator('#v58comments').locator('xpath=ancestor::details[1]').evaluate(el=>{el.open=true});
+      await page.locator('#v58comments').click();
+      assert.equal(await page.locator('#solCommentsBack').isVisible(),true);
+      assert.equal(await page.locator('#solNav [data-sol-target="analysis"]').getAttribute('aria-pressed'),'true');
+      assert.equal(await page.locator('#v58slitNote').isVisible(),false);
+      await page.locator('#solCommentsBack').click();
+      assert.equal(await page.locator('#v58slitNote').isVisible(),true);
+      await page.locator('#solNav [data-sol-target="review"]').click();
+      assert.equal(await page.locator('#v5purchase').isVisible(),true);
+      assert.equal(await page.locator('#v58slitNote').isVisible(),false);
+      await page.locator('#solNav [data-sol-target="research"]').click();
+      for(const [button,target] of [['solJumpST','slitResearchRun'],['solJumpArchive','v23collect'],['solJumpFull','fullHistTrain']]){
+        await page.locator('#'+button).click();
+        assert.equal(await page.locator('#'+target).isVisible(),true,'research shortcut '+button);
+      }
+      await page.locator('#solJumpStorage').click();
+      assert.equal(await page.locator('#solNav [data-sol-target="storage"]').getAttribute('aria-pressed'),'true');
       await page.locator('#solNav [data-sol-target="storage"]').click();
       const login=page.locator('#v29login');
       const parents=login.locator('xpath=ancestor::details');
