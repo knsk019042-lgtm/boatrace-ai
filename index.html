@@ -2178,6 +2178,8 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
  panel.innerHTML='<h3>スタート・スリット推定の時系列検証（研究用）</h3><p class="muted">保存済みレースを使用。各対象日の前7日・30日だけから推定し、当日の実STと比較。現行予測には反映しません。</p><div class="flex"><label>検証期間<select id="slitResearchDays"><option value="30">30日</option><option value="90" selected>90日</option><option value="365">365日</option></select></label><button id="slitResearchRun">ST・スリット検証開始</button><button id="slitResearchStop" disabled>停止</button></div><p id="slitResearchStatus" role="status">未実行</p><pre id="slitResearchReport" style="white-space:pre-wrap"></pre>';
  root.insertAdjacentElement('afterend',panel);
  const el=id=>document.getElementById(id),valid=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1;
+ // Keep this validator local: auditRowKey is scoped to the separate player-card research closure.
+ function slitResearchRowKey(row,d){const r=row?.raw;if(!v24valid(row,d)||r?.date!==d)return null;const v=num(r.stadium_number),n=num(r.race_number);if(!Number.isInteger(v)||v<1||v>24||!Number.isInteger(n)||n<1||n>12)return null;const ids=Array.from({length:6},(_,i)=>String(r.racers?.[i+1]?.number??''));if(!ids.every(x=>/^\d+$/.test(x)&&Number(x)>0)||new Set(ids).size!==6)return null;return d+'/'+v+'/'+n}
  const make=()=>({n:0,abs:0,races:0,fast:0,pairs:0,agree:0,ties:0});
  function add(m,p,a){
   for(let i=0;i<6;i++)if(valid(p[i])&&valid(a[i])){m.n++;m.abs+=Math.abs(p[i]-a[i]);}
@@ -2208,7 +2210,7 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
     if(v21stop)throw Error('停止しました。途中結果は採用しません');
     const d=keys[k],seen=new Set(),rows=[];
     for(const row of await v24day(db,d)){
-     const key=auditRowKey(row,d);if(!key||seen.has(key)){if(d>=start)excluded++;continue;}seen.add(key);rows.push(row.raw);
+     const key=slitResearchRowKey(row,d);if(!key||seen.has(key)){if(d>=start)excluded++;continue;}seen.add(key);rows.push(row.raw);
     }
     while(queue.length&&queue[0].date<v7date(d,-30))queue.shift();
     if(d>=start){
