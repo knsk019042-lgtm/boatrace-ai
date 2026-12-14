@@ -1,0 +1,7 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const {extract}=require('../api/omura-comment-history.js');
+const row=(id='3224',date='20261214',score='5',motor='57',comment='出足は普通')=>'<tr><td><a href="https://www.boatrace.jp/owpc/pc/data/racersearch/profile?toban='+id+'">架空 選手</a></td><td>'+comment+'</td><td>'+score+'点 <a href="motor.php">'+motor+'号機</a></td><td><a href="comment_past.php?day='+date+'&amp;num='+id+'">過去のコメント</a></td></tr>';
+test('extracts verified date, racer, motor and score',()=>{assert.deepEqual(extract(row(),'2026-12-14'),[{date:'2026-12-14',venue:24,player:'3224',name:'架空 選手',motor:57,score:5,comment:'出足は普通'}])});
+test('rejects wrong date, out of range score, missing motor and mismatched identity',()=>{for(const html of [row('3224','20261213'),row('3224','20261214','8'),row('3224','20261214','5','0'),row().replace('num=3224','num=9999')])assert.deepEqual(extract(html,'2026-12-14'),[])});
+test('duplicate entries do not duplicate archive rows',()=>{assert.equal(extract(row()+row(),'2026-12-14').length,1)});
+test('browser script parses and is connected to player database',()=>{const script=fs.readFileSync('omura-comment-history.js','utf8'),html=fs.readFileSync('index.html','utf8');new vm.Script(script);assert.ok(html.includes('src="/omura-comment-history.js"'));assert.ok(html.includes('id="playerDB"'));assert.ok(script.includes("v30put('omura-comments-v1'"));});

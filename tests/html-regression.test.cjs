@@ -16,6 +16,12 @@ function checkDocument(source){
   assert.equal(scripts.length,(source.match(/<script\b/gi)||[]).length,'script opening count');
   assert.equal(scripts.length,(source.match(/<\/script\s*>/gi)||[]).length,'script closing count');
   for(const [i,s] of scripts.entries()){
+    if(s[1].trim()==='src="/omura-comment-history.js"'){
+      assert.equal(s[2].trim(),'','external script must not contain inline code');
+      assert.equal(i,scripts.length-1,'archive script must load after application scripts');
+      new vm.Script(fs.readFileSync(path.join(__dirname,'..','omura-comment-history.js'),'utf8'),{filename:'omura-comment-history.js'});
+      continue;
+    }
     assert.equal(s[1].trim(),'','unexpected script attributes: update validator deliberately for external or module scripts');
     new vm.Script(s[2],{filename:'index.html:inline-script-'+(i+1)});
   }
@@ -49,4 +55,8 @@ test('guard rejects broken inline JavaScript',()=>{
 test('guard rejects duplicate control ids',()=>{
   const duplicate=html.replace('</body>','<div id="solNav"></div></body>');
   assert.throws(()=>checkDocument(duplicate),/duplicate element id/);
+});
+
+test('guard rejects unexpected external script',()=>{
+  assert.throws(()=>checkDocument(html.replace('src="/omura-comment-history.js"','src="/unknown.js"')),/unexpected script attributes/);
 });
