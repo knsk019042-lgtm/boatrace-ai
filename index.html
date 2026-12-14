@@ -2816,6 +2816,15 @@ const rate=(n,d)=>d?(100*n/d).toFixed(1)+'% ('+n+'/'+d+')':'—';
 const add=(g,p,fast)=>{g.n++;g.places[p-1]++;if(fast!==null){g.actualN++;if(fast){g.actualFast++;if(p===1)g.actualFastWin++}}};
 const describe=g=>'対象 '+g.n+'R／1着 '+rate(g.places[0],g.n)+'／2連対 '+rate(g.places[0]+g.places[1],g.n)+'／3連対 '+rate(g.places.slice(0,3).reduce((a,b)=>a+b,0),g.n);
 const uniqueMin=a=>{if(a.length!==6||!a.every(ok))return -2;const m=Math.min(...a),ids=a.map((v,i)=>Math.abs(v-m)<1e-9?i:-1).filter(i=>i>=0);return ids.length===1?ids[0]:-1};
+// Compare displayed ST in integer hundredths, not floating-point gaps.
+const gapNames=['0.01秒','0.02秒','0.03秒','0.04秒','0.05秒以上'];
+const adjacentNames=['内側が0.05秒以上早い','内側が0.02〜0.04秒早い','内側が0.01秒早い','同タイム','外側が0.01秒早い','外側が0.02〜0.04秒早い','外側が0.05秒以上早い'];
+const techniques=['逃げ','差し','まくり','まくり差し','抜き','恵まれ'];
+const gapBand=n=>Math.min(5,n)-1;
+const adjacentBand=n=>n<=-5?0:n<=-2?1:n===-1?2:n===0?3:n===1?4:n<=4?5:6;
+const detailStat=()=>({ ...stat(), tech:Array(6).fill(0), techKnown:0, winUnknown:0, baseN:0,baseWin:0 });
+const detailAdd=(g,p,fast,t,baseWin)=>{add(g,p,fast);if(baseWin!==null){g.baseN++;g.baseWin+=Number(baseWin)}if(p===1){if(t===null)g.winUnknown++;else{g.techKnown++;g.tech[t-1]++}}};
+const detailDescribe=g=>describe(g)+'／決まり手判明 '+g.techKnown+'勝・不明 '+g.winUnknown+'勝'+(g.techKnown?'／'+techniques.map((x,i)=>x+' '+rate(g.tech[i],g.techKnown)).join('・'):'');
 let stop=false,running=false;
 e('Stop').onclick=()=>{stop=true};
 e('Run').onclick=async()=>{
@@ -2825,6 +2834,8 @@ e('Run').onclick=async()=>{
  const end=jst(),span=Number(e('Days').value);if(![30,90,365].includes(span))throw Error('対象期間不正');
  const start=v7date(end,-span),warm=v7date(start,-7),db=await v21db(),keys=(await v23keys(end,warm)).sort(),queue=[];
  const main=stat(),raw=stat(),actual=stat(),history=stat(),fallback=stat(),byLane=Array.from({length:6},stat),byCourse=Array.from({length:6},stat),courseBase=Array.from({length:6},stat),venue=Array.from({length:24},stat),baseline=stat();
+ const gaps=Array.from({length:5},detailStat),gapCourse=Array.from({length:6},()=>Array.from({length:5},detailStat)),adjacent=Array.from({length:5},()=>Array.from({length:7},detailStat)),fastAdjacent=Array.from({length:5},()=>Array.from({length:5},detailStat)),ranks=Array.from({length:6},detailStat),rankTies=Array(6).fill(0);
+ let gapN=0,adjRaceN=0,rankRaceN=0;
  let days=0,scanned=0,invalid=0,missing=0,tied=0,rawTied=0,noCourse=0,actualTie=0,actualMissing=0,modelFallbackDays=0;
  for(const d of keys){
   if(stop)throw Error('停止しました。途中結果は表示しません');
@@ -2851,6 +2862,32 @@ e('Run').onclick=async()=>{
     const st=display.map(x=>x.st),rounded=st.map(x=>ok(x)?Number(fmt(x)):null);
     const a=results.map(x=>num(x.start_timing)),ai=uniqueMin(a);
     const ri=uniqueMin(st),pi=uniqueMin(rounded);
+    // Finish and technique are evaluation labels only, never inputs to ST.
+    const winner=places.indexOf(1),tc=num(r.result?.technique_number),actualWinnerCourse=num(results[winner]?.course_number);
+    const tech=Number.isInteger(tc)&&tc>=1&&tc<=6&&(tc!==1||actualWinnerCourse===1)?tc:null;
+    const cents=rounded.map(x=>ok(x)?Math.round(x*100):null);
+    if(cents.every(Number.isInteger)){
+     rankRaceN++;
+     const sorted=cents.slice().sort((a,b)=>a-b);
+     for(let j=0;j<6;j++){
+      const value=sorted[j],same=cents.map((x,i)=>x===value?i:-1).filter(i=>i>=0);
+      if(same.length!==1){rankTies[j]++;continue}
+      const i=same[0];detailAdd(ranks[j],places[i],ai>=0?ai===i:null,tech,null);
+     }
+     const cs=display.map(x=>x.course);
+     if(cs.every(x=>Number.isInteger(x)&&x>=1&&x<=6)&&new Set(cs).size===6){
+      adjRaceN++;
+      for(let c=2;c<=6;c++){
+       const outer=display.findIndex(x=>x.course===c),inner=display.findIndex(x=>x.course===c-1);
+       const diff=cents[inner]-cents[outer];
+       detailAdd(adjacent[c-2][adjacentBand(diff)],places[outer],ai>=0?ai===outer:null,tech,places[inner]===1);
+       if(pi===outer&&diff>0)detailAdd(fastAdjacent[c-2][gapBand(diff)],places[outer],ai>=0?ai===outer:null,tech,places[inner]===1);
+      }
+     }
+     if(pi>=0){const diff=sorted[1]-sorted[0],b=gapBand(diff);if(b<0||b>=5)throw Error('ST差不正');gapN++;detailAdd(gaps[b],places[pi],ai>=0?ai===pi:null,tech,null);
+      const course=display[pi].course;if(Number.isInteger(course)&&course>=1&&course<=6)detailAdd(gapCourse[course-1][b],places[pi],ai>=0?ai===pi:null,tech,null);
+     }
+    }
     if(ri===-1)rawTied++;
     if(ri>=0)add(raw,places[ri],ai>=0?ai===ri:null);
     if(pi===-2){missing++;continue}if(pi===-1){tied++;continue}
@@ -2871,6 +2908,18 @@ e('Run').onclick=async()=>{
  lines.push('【展示コース別】（主集計中の6艇展示進入が確認できるレース。通常率は同じ対象レースの当該展示コース全体）');
  byCourse.forEach((g,i)=>lines.push((i+1)+'コース：'+describe(g)+'／通常1着 '+rate(courseBase[i].places[0],courseBase[i].n)));
  lines.push('展示コース不明 '+noCourse+'R','【会場別】');venue.forEach((g,i)=>{if(g.n)lines.push(venues[i+1]+'：'+describe(g))});
+ if(gapN!==main.n||gaps.reduce((n,g)=>n+g.n,0)!==main.n||adjacent.some(a=>a.reduce((n,g)=>n+g.n,0)!==adjRaceN))throw Error('追加集計の件数が不一致');
+ lines.push('【追加検証：ST1位と2位の表示タイム差】（区分は重複なし、単独1位のみ）');
+ gaps.forEach((g,i)=>lines.push(gapNames[i]+'：'+detailDescribe(g)));
+ lines.push('【ST1位と2位の差：展示コース別】');
+ gapCourse.forEach((a,c)=>{lines.push((c+1)+'コース');a.forEach((g,i)=>lines.push(gapNames[i]+'：'+describe(g)))});
+ lines.push('【予想ST順位別の実着順】（全6艇のSTが有効な '+rankRaceN+'R、同率で占めた順位は除外）');
+ ranks.forEach((g,i)=>lines.push('ST予想'+(i+1)+'位：'+detailDescribe(g)+'／同率除外 '+rankTies[i]+'R'));
+ lines.push('【隣接する内外の艇：外側艇の実着順】（展示進入確認 '+adjRaceN+'R、同じレースは各コース対で1回集計。ST1位に限定しない）');
+ adjacent.forEach((a,c)=>{lines.push((c+1)+'・'+(c+2)+'コース');a.forEach((g,i)=>lines.push(adjacentNames[i]+'：'+detailDescribe(g)+'／内側艇1着 '+rate(g.baseWin,g.baseN)))});
+ lines.push('【ST単独1位の外側艇：内隣艇とのST差】');
+ fastAdjacent.forEach((a,c)=>{lines.push((c+2)+'コース');a.forEach((g,i)=>lines.push(gapNames[i]+'：'+describe(g)+'／内側艇1着 '+rate(g.baseWin,g.baseN)))});
+ lines.push('決まり手の割合は該当選手が1着かつ決まり手判明の勝利が分母。展示コースは本番進入と異なる場合があります。ST順位・ST差の集計は表示上の0.01秒単位。');
  lines.push('少数例・欠測・コース構成の影響に注意。過去の記述集計であり、因果や将来の精度・収益は判断しません。');
  e('Report').textContent=lines.join('\n');e('Status').textContent='検証完了／単独最速 '+main.n+'R（現行予想は未変更）';
  }catch(err){e('Status').textContent='検証未完了：'+err.message}
