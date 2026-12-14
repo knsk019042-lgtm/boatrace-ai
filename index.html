@@ -2999,4 +2999,103 @@ e('Run').onclick=async()=>{
 };
 })();
 </script>
+
+<script>
+// Fixed chronological research comparison; no production model or saved records are modified.
+(()=>{
+'use strict';
+const anchor=document.getElementById('solFastReport')?.closest('details');
+if(!anchor)return;
+const panel=document.createElement('details');panel.className='sol-fold';
+panel.innerHTML='<summary>ST追加モデルの比較検証（学習期間と評価期間を分離）</summary><p class="muted">共通の基本特徴量 feature() と同一の着順学習方式を使用する研究モデルです。本番の個別補正・手入力等は再現しません。前半を学習、後半を未学習評価とし、各対象日のST推定に当日以降の成績を使用しません。最終配信展示による事後検証です。</p><div class="flex"><label>期間<select id="stmDays"><option value="90" selected>90日（60日学習・30日評価）</option><option value="180">180日（120日学習・60日評価）</option><option value="365">365日（245日学習・120日評価）</option></select></label><button type="button" id="stmRun">4モデル比較を開始</button><button type="button" id="stmStop" disabled>停止</button></div><p id="stmStatus" role="status">未実行</p><pre id="stmReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
+anchor.insertAdjacentElement('afterend',panel);
+const e=id=>document.getElementById('stm'+id);
+const names=['基本モデル（研究用）','基本＋ST順位','基本＋ST順位・差','基本＋ST順位・差・内側艇'];
+const finite=v=>typeof v==='number'&&Number.isFinite(v);
+function variants(r,prof){
+ const input=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{...r.preview?.racers?.[i+1],flying_count:num(r.racers?.[i+1]?.flying_count)}]));
+ const d=v58rows(r,input,prof,null).sort((a,b)=>a.lane-b.lane);
+ if(d.length!==6||!d.every((a,i)=>a.lane===i+1&&finite(a.st)&&a.st>=0&&a.st<=1&&Number.isInteger(a.course)&&a.course>=1&&a.course<=6)||new Set(d.map(a=>a.course)).size!==6)return null;
+ const t=d.map(a=>Math.round(a.st*100)),base=feature(r);
+ if(base.length!==6||base.some(x=>x.length!==W0.length||!x.every(finite)))return null;
+ const ranked=base.map((x,i)=>{const rank=t.filter(v=>v<t[i]).length+(t.filter(v=>v===t[i]).length-1)/2;return [...x,(2.5-rank)/2.5]});
+ const diff=ranked.map((x,i)=>{const others=t.filter((_,j)=>j!==i),delta=Math.min(...others)-t[i];return [...x,clamp(delta/5,-2,2)]});
+ const inner=diff.map((x,i)=>{const co=d[i].course,j=d.findIndex(a=>a.course===co-1),gap=j<0?0:clamp((t[j]-t[i])/5,-2,2);return [...x,gap,Number(co>=4)*gap]});
+ return [base,ranked,diff,inner];
+}
+const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
+let running=false,stop=false;
+function check(){if(stop)throw Error('停止しました。途中結果は採用しません')}
+async function train(rows,k){
+ const w=Array(rows[0].x[k][0].length).fill(0);
+ // Same 60 epochs, L2 regularization, step and bounded weights as v7train.
+ for(let ep=0;ep<60;ep++){
+  check();const g=w.map(v=>-.015*v);
+  for(const r of rows){
+   const x=r.x[k],ex=expWeights(x,w),rem=[0,1,2,3,4,5];
+   for(const target of r.o){const z=rem.reduce((a,i)=>a+ex[i],0);for(let f=0;f<w.length;f++){let mean=0;for(const i of rem)mean+=ex[i]*x[i][f];g[f]+=(x[target][f]-mean/z)/(rows.length*3)}rem.splice(rem.indexOf(target),1)}
+  }
+  for(let f=0;f<w.length;f++)w[f]=clamp(w[f]+.6*g[f],-4,4);
+  if(ep%5===4){e('Status').textContent='学習 '+(k+1)+'/4 ／ '+(ep+1)+'/60反復';await yieldUI()}
+ }
+ return w;
+}
+function score(r,k,w){
+ const ex=expWeights(r.x[k],w),sum=ex.reduce((a,b)=>a+b,0),p=ex.map(x=>x/sum),win=r.o[0],best=p.indexOf(Math.max(...p));
+ let loss=0,rem=[0,1,2,3,4,5];
+ for(const i of r.o){loss-=Math.log(Math.max(ex[i]/rem.reduce((a,j)=>a+ex[j],0),1e-12));rem.splice(rem.indexOf(i),1)}
+ return {hit:Number(best===win),ll:-Math.log(Math.max(p[win],1e-12)),brier:p.reduce((a,v,i)=>a+(v-Number(i===win))**2,0),loss};
+}
+const metric=()=>({n:0,hit:0,ll:0,brier:0,loss:0});
+function accum(m,z){m.n++;for(const k of ['hit','ll','brier','loss'])m[k]+=z[k]}
+const mean=(m,k)=>m.n?m[k]/m.n:NaN;
+const pct=v=>Number.isFinite(v)?(100*v).toFixed(2)+'%':'—';
+const fmtm=v=>Number.isFinite(v)?v.toFixed(5):'—';
+e('Stop').onclick=()=>{stop=true};
+e('Run').onclick=async()=>{
+ if(running||v21busy){e('Status').textContent='別の研究処理中です';return}
+ running=true;stop=false;v21busy=true;e('Run').disabled=true;e('Days').disabled=true;e('Stop').disabled=false;e('Report').textContent='';
+ try{
+ v23lock(true);
+ const span=Number(e('Days').value);if(![90,180,365].includes(span))throw Error('期間不正');
+ const hold=span===90?30:span===180?60:120,end=jst(),start=v7date(end,-span),cut=v7date(end,-hold),warm=v7date(start,-7);
+ const db=await v21db(),keys=(await v23keys(end,warm)).sort(),queue=[],tr=[],te=[],seenDays=[new Set(),new Set()],covered=[new Set(),new Set()],counts=[0,0],excluded=[0,0],fallback=[0,0];
+ for(const d of keys){
+  check();const phase=d<cut?0:1,rows=[],seen=new Set();
+  for(const row of await v24day(db,d)){
+   const r=row?.raw,v=Number(r?.stadium_number),n=Number(r?.race_number),key=d+'/'+v+'/'+n;
+   if(!v24valid(row,d)||r?.date!==d||!Number.isInteger(v)||v<1||v>24||!Number.isInteger(n)||n<1||n>12||seen.has(key)){if(d>=start)excluded[phase]++;continue}
+   seen.add(key);const o=order(r),ids=Array.from({length:6},(_,i)=>String(r.racers?.[i+1]?.number??''));
+   if(!o||!v7eligible(r)||!ids.every(x=>/^\d+$/.test(x)&&Number(x)>0)||new Set(ids).size!==6||Array.from({length:6},(_,i)=>r.result?.racers?.[i+1]).some((b,i)=>!b||(b.number!=null&&String(b.number)!==ids[i]))){if(d>=start)excluded[phase]++;continue}
+   rows.push({r,o});
+  }
+  while(queue.length&&queue[0].date<v7date(d,-7))queue.shift();
+  if(d>=start){
+   seenDays[phase].add(d);
+   const prior=queue.flatMap(x=>x.rows.map(y=>y.r)),pd=new Set(prior.map(r=>r.date));
+   const prof=prior.length>=50&&pd.size>=2?v18profiles(prior):null;
+   for(const {r,o} of rows){counts[phase]++;const x=variants(r,prof);if(!x){excluded[phase]++;continue}if(!prof)fallback[phase]++;(phase?te:tr).push({d,x,o});covered[phase].add(d)}
+  }
+  queue.push({date:d,rows});e('Status').textContent='共通データ準備 '+d+'／学習 '+tr.length+'R・評価 '+te.length+'R';await yieldUI();
+ }
+ if(tr.length<500||te.length<200||covered[0].size<10||covered[1].size<7)throw Error('共通データ不足（学習500R・10日、評価200R・7日以上必要）');
+ const weights=[];for(let k=0;k<4;k++)weights.push(await train(tr,k));
+ const m=Array.from({length:4},metric),perDay=new Map();
+ for(let i=0;i<te.length;i++){
+  check();const r=te[i];if(!perDay.has(r.d))perDay.set(r.d,Array.from({length:4},metric));
+  for(let k=0;k<4;k++){const z=score(r,k,weights[k]);accum(m[k],z);accum(perDay.get(r.d)[k],z)}
+  if(i%500===0){e('Status').textContent='未学習期間を評価 '+(i+1)+'/'+te.length+'R';await yieldUI()}
+ }
+ const lines=['学習 '+start+'〜'+v7date(cut,-1)+'／'+tr.length+'R（'+covered[0].size+'/'+(span-hold)+'日）','未学習評価 '+cut+'〜'+v7date(end,-1)+'／'+te.length+'R（'+covered[1].size+'/'+hold+'日）','保存日 学習 '+seenDays[0].size+'／評価 '+seenDays[1].size+'・除外件数 '+excluded.join('／')+'・履歴モデル条件不足で公表平均のみ '+fallback.join('／')+'R','【同一レース・4モデル比較】'];
+ for(let k=0;k<4;k++){
+  const x=m[k],better=[...perDay.values()].filter(a=>mean(a[k],'ll')<mean(a[0],'ll')-1e-12).length;
+  lines.push(names[k]+'：1着一致 '+pct(mean(x,'hit'))+'（'+x.hit+'/'+x.n+'）／1着対数損失 '+fmtm(mean(x,'ll'))+'／1着Brier（6艇合計） '+fmtm(mean(x,'brier'))+'／3着まで順序対数損失 '+fmtm(mean(x,'loss'))+(k?'／基本との差（1着対数損失） '+fmtm(mean(x,'ll')-mean(m[0],'ll'))+'／基本より改善した日 '+better+'/'+perDay.size:''));
+ }
+ lines.push('対数損失・Brierは小さいほど良い。ST順位は同率中間順位、ST差は最速の他艇との差（0.05秒単位±2）、内側艇との差は展示コース隣接・外側コースとの交互作用を追加。基本モデルも同期間・同条件で再学習。','評価期間は学習に使用しませんが、これまでの探索で参照した期間を含む可能性があります。完全な将来独立検証ではありません。比較結果で選んだ方式は別の将来期間で再検証が必要です。','現行本番モデル・固定研究モデル・保存データは変更していません。');
+ e('Report').textContent=lines.join('\n');e('Status').textContent='比較検証完了（研究用）';
+ }catch(err){e('Status').textContent='検証未完了：'+err.message}
+ finally{v21busy=false;running=false;v23lock(false);e('Run').disabled=false;e('Days').disabled=false;e('Stop').disabled=true}
+};
+})();
+</script>
 <script src="/omura-comment-history.js"></script></body></html>
