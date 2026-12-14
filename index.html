@@ -3099,7 +3099,7 @@ e('Run').onclick=async()=>{
 
 // Separate write-once prospective A/C protocol and pre-race observation archive.
 const future=document.createElement('details');future.className='sol-fold';
-future.innerHTML='<summary>STモデルA・C 将来30日間の並行検証</summary><p class="muted">固定登録日の前日までの直近245日でA・Cを再学習し、翌日から30日間は係数を固定。全6艇の展示情報があるレースを締切15分前〜1分前に初回観測・記録します。研究専用。購入不要。スマホを閉じている間は取得できません。記録時刻は端末時計に依存し、第三者時刻証明はありません。</p><div class="flex"><button id="stpFreeze" type="button">A・C固定登録（初回のみ）</button><button id="stpCapture" type="button">締切前の予測を記録</button><label><input id="stpAuto" type="checkbox"> 自動記録（画面表示中・2分間隔）</label><button id="stpEval" type="button">記録済み予測と結果を照合</button><button id="stpExport" type="button">研究記録JSON保存</button></div><p id="stpStatus" role="status"></p><pre id="stpReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
+future.innerHTML='<summary>STモデルA・C 将来30日間の並行検証</summary><p class="muted">固定登録日の前日までの直近245日でA・Cを再学習し、翌日から30日間は係数を固定。全6艇の展示情報があるレースを締切15分前〜1分前に初回観測・記録します。研究専用。購入不要。スマホを閉じている間は取得できません。記録時刻は端末時計に依存し、第三者時刻証明はありません。</p><div class="flex"><button id="stpFreeze" type="button">A・C固定登録（初回のみ）</button><button id="stpCapture" type="button">締切前の予測を記録</button><label><input id="stpAuto" type="checkbox"> 自動記録（画面表示中・2分間隔）</label><button id="stpEval" type="button">記録済み予測と結果を照合</button><button id="stpExport" type="button">研究記録JSON保存</button></div><div class="flex"><button id="stpCloud" type="button">A・Cクラウド保存・照合</button><label><input id="stpCloudAuto" type="checkbox"> 研究記録のクラウド自動保存</label><button id="stpCloudList" type="button">復元候補取得</button><select id="stpCloudFiles" aria-label="A・C復元候補"></select><button id="stpRestore" type="button">選択ファイルを追加復元</button></div><p id="stpCloudStatus" role="status"></p><p id="stpStatus" role="status"></p><pre id="stpReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
 panel.insertAdjacentElement('afterend',future);
 const pe=id=>document.getElementById('stp'+id),protocolKey='st-ac-v1';
 let pdbPromise=null,pbusy=false,profCache=null;
@@ -3146,10 +3146,52 @@ async function pEval(){if(pbusy||v21busy)return;pbusy=true;
  lines.push('評価期間終了前は中間結果。少数例・記録選択の偏り、端末時計に注意。本番予想とは別の研究モデル。');pe('Report').textContent=lines.join('\n');pe('Status').textContent='照合完了';
  }catch(err){pe('Status').textContent='照合未完了：'+err.message}finally{pbusy=false}}
 pe('Freeze').onclick=pFreeze;pe('Capture').onclick=pCapture;pe('Eval').onclick=pEval;
-pe('Auto').onchange=()=>{if(pe('Auto').checked&&!document.hidden)pCapture()};
+
+// Backup and preference controls deliberately outside the frozen calculation hash.
+const pPrefKey='sol-st-ac-preferences-v1',pFormat='sol-st-ac-cloud-v1',pCloudPattern=/^research-v30-st-ac-(model-v1|day-\d{4}-\d{2}-\d{2})-([a-f0-9]{64})\.json\.gz$/;
+let pCloudBusy=false,pCloudSeen=new Map();
+function pSavePrefs(){try{localStorage.setItem(pPrefKey,JSON.stringify({capture:pe('Auto').checked,cloud:pe('CloudAuto').checked}))}catch(err){pe('CloudStatus').textContent='設定を端末に保存できません：'+err.message}}
+try{const p=JSON.parse(localStorage.getItem(pPrefKey)||'{}');pe('Auto').checked=p.capture===true;pe('CloudAuto').checked=p.cloud===true}catch(err){pe('CloudStatus').textContent='自動設定の読み込みに失敗しました'}
+function pCloudLogin(){return !!v29session&&Date.now()<v29session.expires}
+function pValidModel(a){return a?.id===protocolKey&&typeof a.code==='string'&&/^[a-f0-9]{64}$/.test(a.code)&&Number.isFinite(Date.parse(a.registered))&&[a.trainFrom,a.trainEnd,a.start,a.end].every(d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d))&&v7date(a.trainEnd,-245)===a.trainFrom&&v7date(a.trainEnd,1)===a.start&&v7date(a.start,30)===a.end&&Number.isInteger(a.n)&&a.n>=500&&a.days===245&&Array.isArray(a.weights)&&a.weights.length===2&&a.weights.every((w,i)=>Array.isArray(w)&&w.length===W0.length+(i?2:0)&&w.every(v=>finite(v)&&Math.abs(v)<=4))}
+function pValidObservation(x,a){if(!x||x.protocol!==a.id||typeof x.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x.day)||x.day<a.start||x.day>=a.end||!Number.isInteger(x.venue)||x.venue<1||x.venue>24||!Number.isInteger(x.race)||x.race<1||x.race>12||x.key!==[x.day,x.venue,x.race].join('/')||!Array.isArray(x.ids)||x.ids.length!==6||new Set(x.ids).size!==6||!x.ids.every(id=>typeof id==='string'&&/^\d+$/.test(id)&&Number(id)>0))return false;
+ const t=Date.parse(x.observed),c=Date.parse(x.close);if(!finite(t)||!finite(c)||c-t<60000||c-t>900000||t<Date.parse(a.registered)||t>Date.now()||!Array.isArray(x.features)||x.features.length!==2||!Array.isArray(x.probs)||x.probs.length!==2)return false;
+ return x.features.every((m,k)=>Array.isArray(m)&&m.length===6&&m.every(v=>Array.isArray(v)&&v.length===a.weights[k].length&&v.every(finite))&&Array.isArray(x.probs[k])&&x.probs[k].length===6&&pProbs(m,a.weights[k]).every((v,i)=>finite(x.probs[k][i])&&Math.abs(v-x.probs[k][i])<1e-10));
+}
+async function pModelHash(a){return v30hash(new TextEncoder().encode(JSON.stringify(a)))}
+async function pCloudSave(auto=false){
+ if(pCloudBusy||v29busy||pbusy||v21busy)return;
+ if(!pCloudLogin()){pe('CloudStatus').textContent='保存・設定からログインしてください。端末記録は保持します。';return}
+ pCloudBusy=true;try{
+  const a=await pProtocol();if(!pValidModel(a))throw Error('固定モデル形式不正');
+  await v29config();const modelHash=await pModelHash(a),session=v29session,scope=v29cfg.url+'|'+modelHash;
+  let files=0,records=0;
+  const save=async(label,obj)=>{if(v29session!==session)throw Error('ログイン状態が変わりました');const hash=await v30hash(new TextEncoder().encode(JSON.stringify(obj))),key=scope+'|'+label;if(auto&&pCloudSeen.get(key)===hash)return;await v30put(label,obj);pCloudSeen.set(key,hash);files++};
+  await save('st-ac-model-v1',{format:pFormat,kind:'model',model:a});
+  const byDay=new Map();for(const x of await pRead('observations')){if(!pValidObservation(x,a))throw Error('端末記録の形式・係数照合不一致：'+x.key);if(!byDay.has(x.day))byDay.set(x.day,[]);byDay.get(x.day).push(x)}
+  for(const [day,rows] of [...byDay].sort((a,b)=>a[0].localeCompare(b[0]))){rows.sort((a,b)=>a.key.localeCompare(b.key));await save('st-ac-day-'+day,{format:pFormat,kind:'day',modelHash,day,rows});records+=rows.length}
+  pe('CloudStatus').textContent='クラウド保存・内容照合完了：固定モデル1件／予測 '+records+'R（今回確認 '+files+'ファイル）';
+ }catch(err){pe('CloudStatus').textContent='クラウド保存未完了：'+err.message}finally{pCloudBusy=false}
+}
+async function pCloudList(){if(pCloudBusy||v29busy||pbusy||v21busy)return;if(!pCloudLogin()){pe('CloudStatus').textContent='先にログインしてください';return}
+ pCloudBusy=true;try{const files=[];for(let offset=0;offset<10000;offset+=100){const r=await v29request('/storage/v1/object/list/'+v29bucket,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:'',limit:100,offset,sortBy:{column:'name',order:'asc'}})}),a=await r.json();if(!Array.isArray(a))throw Error('一覧形式不正');files.push(...a.filter(x=>pCloudPattern.test(x.name)));if(a.length<100)break}
+ const sel=pe('CloudFiles');sel.replaceChildren();for(const f of files.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')))){const o=document.createElement('option');o.value=f.name;o.textContent=pCloudPattern.exec(f.name)[1]+' '+String(f.created_at||'日時不明');sel.append(o)}pe('CloudStatus').textContent='復元候補 '+files.length+'件（最大1万ファイル確認）';
+ }catch(err){pe('CloudStatus').textContent='候補取得未完了：'+err.message}finally{pCloudBusy=false}}
+async function pCloudRestore(){if(pCloudBusy||v29busy||pbusy||v21busy)return;const name=pe('CloudFiles').value,m=pCloudPattern.exec(name);if(!m||!pCloudLogin())return;pCloudBusy=true;pbusy=true;
+ try{const r=await v29request('/storage/v1/object/authenticated/'+v29bucket+'/'+encodeURIComponent(name));const bytes=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();if(await v30hash(bytes)!==m[2])throw Error('ファイルハッシュ不一致');const x=JSON.parse(new TextDecoder().decode(bytes));if(x.format!==pFormat)throw Error('形式不一致');
+ if(x.kind==='model'&&m[1]==='model-v1'){const a=x.model;if(!pValidModel(a)||a.code!==await pHash())throw Error('固定モデルの形式・計算コード不一致');const local=await pRead('protocol',protocolKey);if(local&&await pModelHash(local)!==await pModelHash(a))throw Error('別の固定登録があるため上書きしません');if(!local){if((await pRead('observations')).length)throw Error('固定モデルのない既存記録があります');if(!await pAdd('protocol',a))throw Error('登録競合。上書きしません')}await pRefresh();pe('CloudStatus').textContent='固定モデル照合・復元完了（既存登録保持）'}
+ else if(x.kind==='day'&&m[1]==='day-'+x.day){const a=await pProtocol();if(x.modelHash!==await pModelHash(a)||!Array.isArray(x.rows)||x.rows.length>288||new Set(x.rows.map(y=>y.key)).size!==x.rows.length||!x.rows.every(y=>y.day===x.day&&pValidObservation(y,a)))throw Error('別モデル・記録形式不一致');const local=new Map((await pRead('observations')).map(y=>[y.key,y]));if(x.rows.some(y=>local.has(y.key)&&JSON.stringify(local.get(y.key))!==JSON.stringify(y)))throw Error('既存記録と内容が異なるため復元中止');let n=0;for(const y of x.rows){if(!local.has(y.key)&&await pAdd('observations',y))n++}await pRefresh();pe('CloudStatus').textContent='追加復元 '+n+'R（既存記録は上書きしません）'}
+ else throw Error('ファイル種類不一致');
+ }catch(err){pe('CloudStatus').textContent='復元未完了：'+err.message}finally{pCloudBusy=false;pbusy=false}}
+pe('Cloud').onclick=()=>pCloudSave();pe('CloudList').onclick=pCloudList;pe('Restore').onclick=pCloudRestore;
+pe('Auto').onchange=()=>{pSavePrefs();if(pe('Auto').checked&&!document.hidden)pCapture()};
+pe('CloudAuto').onchange=()=>{pSavePrefs();if(pe('CloudAuto').checked&&!document.hidden)pCloudSave(true)};
 setInterval(()=>{if(pe('Auto').checked&&!document.hidden)pCapture()},120000);
+setInterval(()=>{if(pe('CloudAuto').checked&&!document.hidden)pCloudSave(true)},300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pe('Auto').checked)pCapture()});
+
 pe('Export').onclick=async()=>{try{const a=await pProtocol(),rows=await pRead('observations'),blob=new Blob([JSON.stringify({protocol:a,observations:rows})],{type:'application/json'}),u=URL.createObjectURL(blob),link=document.createElement('a');link.href=u;link.download='st-ac-research-'+jst()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch(err){pe('Status').textContent=err.message}};
-pRefresh();
+pRefresh().then(()=>{if(!document.hidden&&pe('Auto').checked)pCapture();else if(!document.hidden&&pe('CloudAuto').checked)pCloudSave(true)});
 
 })();
 </script>
