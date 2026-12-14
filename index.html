@@ -2825,6 +2825,74 @@ const adjacentBand=n=>n<=-5?0:n<=-2?1:n===-1?2:n===0?3:n===1?4:n<=4?5:6;
 const detailStat=()=>({ ...stat(), tech:Array(6).fill(0), techKnown:0, winUnknown:0, baseN:0,baseWin:0 });
 const detailAdd=(g,p,fast,t,baseWin)=>{add(g,p,fast);if(baseWin!==null){g.baseN++;g.baseWin+=Number(baseWin)}if(p===1){if(t===null)g.winUnknown++;else{g.techKnown++;g.tech[t-1]++}}};
 const detailDescribe=g=>describe(g)+'／決まり手判明 '+g.techKnown+'勝・不明 '+g.winUnknown+'勝'+(g.techKnown?'／'+techniques.map((x,i)=>x+' '+rate(g.tech[i],g.techKnown)).join('・'):'');
+
+// Descriptive comparisons, not fitted prediction coefficients. All bins fixed before running.
+const condNames=['展示タイム順位','モーター2連対率','選手級別','内側艇の公表平均ST'];
+const condLabels=[['上位2艇','中位','下位2艇'],['30%未満','30〜40%未満','40%以上'],['A1','A2','B1','B2'],['0.15秒未満','0.15〜0.18秒未満','0.18秒以上']];
+const condGapLabels=['0.01秒','0.02〜0.04秒','0.05秒以上'];
+const condGap=n=>n===1?0:n>=2&&n<=4?1:n>=5?2:-1;
+function condFeatures(r,display){
+ const ex=display.map(x=>num(r.preview?.racers?.[x.lane]?.exhibition_time));
+ const exOK=ex.every(v=>v!==null&&v>=5&&v<=9);
+ const courses=display.map(x=>x.course);
+ const courseOK=courses.every(c=>Number.isInteger(c)&&c>=1&&c<=6)&&new Set(courses).size===6;
+ if(!courseOK)return null;
+ return display.map((x,i)=>{
+  const a=r.racers?.[x.lane],m=num(a?.motor_top_2_percent),g=num(a?.rank_number);
+  let exBand=null;
+  if(exOK){const lo=ex.filter(v=>v<ex[i]-1e-9).length,hi=ex.filter(v=>v<=ex[i]+1e-9).length-1;if(Math.floor(lo/2)===Math.floor(hi/2))exBand=Math.floor(lo/2)}
+  const inner=display.find(y=>y.course===x.course-1),innerST=inner?num(r.racers?.[inner.lane]?.average_start_timing):null;
+  return {course:x.course,bands:[exBand,m!==null&&m>0&&m<=100?(m<30?0:m<40?1:2):null,Number.isInteger(g)&&g>=1&&g<=4?g-1:null,innerST!==null&&innerST>0&&innerST<=1?(innerST<.15?0:innerST<.18?1:2):null]};
+ });
+}
+const condGroup=()=>({fast:Array.from({length:3},stat),other:stat()});
+function condCollect(z,r,display,pi,cents,places){
+ const feat=condFeatures(r,display);if(!feat){z.noCourse++;return}
+ const sorted=cents.slice().sort((a,b)=>a-b),gap=condGap(sorted[1]-sorted[0]);
+ if(gap<0)return;
+ z.races++;
+ for(let i=0;i<6;i++){
+  const f=feat[i],isFast=i===pi,p=places[i];
+  f.bands.forEach((b,j)=>{
+   if(b===null){z.missing[j][isFast?0:1]++;return}
+   const key=[f.course,b].join('/'),map=z.single[j];
+   if(!map.has(key))map.set(key,condGroup());
+   const g=map.get(key);add(isFast?g.fast[gap]:g.other,p,null);
+  });
+  if(f.bands.slice(0,3).some(b=>b===null)){z.jointMissing[isFast?0:1]++;continue}
+  const key=[f.course,...f.bands.slice(0,3)].join('/');
+  if(!z.joint.has(key))z.joint.set(key,condGroup());
+  const g=z.joint.get(key);add(isFast?g.fast[gap]:g.other,p,null);
+ }
+}
+const condMake=()=>({races:0,noCourse:0,single:condNames.map(()=>new Map()),missing:condNames.map(()=>[0,0]),joint:new Map(),jointMissing:[0,0]});
+function condReport(z){
+ const lines=['【追加：展示・モーター・級別を考慮したST比較】','対象：単独ST1位・展示進入確認 '+z.races+'R／進入不明 '+z.noCourse+'R。ST1位以外の同コース・同条件の艇と比較。ST差は1位と2位の表示差。各区分の件数を表示し、20艇未満は参考のみ。','展示タイム同率が順位区分をまたぐ場合は欠測。モーター率0は未確認扱い。級別・モーターは当日の保存出走表、展示は最終配信値。'];
+ const pct=(v)=>Number.isFinite(v)?(100*v).toFixed(1)+'%':'—';
+ for(let j=0;j<condNames.length;j++){
+  lines.push('【'+condNames[j]+' × 展示コース】欠測：ST1位 '+z.missing[j][0]+'艇／その他 '+z.missing[j][1]+'艇');
+  for(let c=1;c<=6;c++){
+   if(j===3&&c===1)continue;
+   lines.push(c+'コース');
+   condLabels[j].forEach((label,b)=>{
+    const g=z.single[j].get(c+'/'+b);if(!g)return;
+    lines.push(label+'／その他：'+describe(g.other));
+    g.fast.forEach((v,k)=>{if(v.n)lines.push('  ST1位・差 '+condGapLabels[k]+'：'+describe(v)+(v.n<20||g.other.n<20?'（少数）':''))});
+   });
+  }
+ }
+ lines.push('【同一条件での記述比較：コース×展示順位×モーター率×級別】','各層のST1位とその他が各20艇以上ある場合のみ比較。ST1位側の件数を重みにしてその他の1着率を標準化。内側STは別集計。');
+ for(let k=0;k<3;k++){
+  let n=0,w=0,expected=0,groups=0,total=0;
+  for(const g of z.joint.values()){
+   const f=g.fast[k];total+=f.n;if(f.n<20||g.other.n<20)continue;
+   n+=f.n;w+=f.places[0];expected+=f.n*g.other.places[0]/g.other.n;groups++;
+  }
+  lines.push('差 '+condGapLabels[k]+'：比較可能 '+n+'/'+total+'艇・'+groups+'層／ST1位 '+rate(w,n)+'／同条件その他（標準化） '+pct(n?expected/n:NaN)+'／差 '+(n?(100*(w-expected)/n).toFixed(1)+'pt':'—'));
+ }
+ lines.push('複合条件欠測：ST1位 '+z.jointMissing[0]+'艇／その他 '+z.jointMissing[1]+'艇。比較不能な層は除外。選手・場・日付の相関や交絡は残り、因果・将来精度の証明ではありません。');
+ return lines;
+}
 let stop=false,running=false;
 e('Stop').onclick=()=>{stop=true};
 e('Run').onclick=async()=>{
@@ -2835,6 +2903,7 @@ e('Run').onclick=async()=>{
  const start=v7date(end,-span),warm=v7date(start,-7),db=await v21db(),keys=(await v23keys(end,warm)).sort(),queue=[];
  const main=stat(),raw=stat(),actual=stat(),history=stat(),fallback=stat(),byLane=Array.from({length:6},stat),byCourse=Array.from({length:6},stat),courseBase=Array.from({length:6},stat),venue=Array.from({length:24},stat),baseline=stat();
  const gaps=Array.from({length:5},detailStat),gapCourse=Array.from({length:6},()=>Array.from({length:5},detailStat)),adjacent=Array.from({length:5},()=>Array.from({length:7},detailStat)),fastAdjacent=Array.from({length:5},()=>Array.from({length:5},detailStat)),ranks=Array.from({length:6},detailStat),rankTies=Array(6).fill(0);
+ const cond=condMake();
  let gapN=0,adjRaceN=0,rankRaceN=0;
  let days=0,scanned=0,invalid=0,missing=0,tied=0,rawTied=0,noCourse=0,actualTie=0,actualMissing=0,modelFallbackDays=0;
  for(const d of keys){
@@ -2891,6 +2960,7 @@ e('Run').onclick=async()=>{
     if(ri===-1)rawTied++;
     if(ri>=0)add(raw,places[ri],ai>=0?ai===ri:null);
     if(pi===-2){missing++;continue}if(pi===-1){tied++;continue}
+    condCollect(cond,r,display,pi,cents,places);
     const actualFast=ai>=0?ai===pi:null;if(ai===-1)actualTie++;if(ai===-2)actualMissing++;
     add(main,places[pi],actualFast);add(byLane[pi],places[pi],actualFast);add(venue[Number(r.stadium_number)-1],places[pi],actualFast);
     add(display[pi].method==='履歴推定'?history:fallback,places[pi],actualFast);
@@ -2920,6 +2990,8 @@ e('Run').onclick=async()=>{
  lines.push('【ST単独1位の外側艇：内隣艇とのST差】');
  fastAdjacent.forEach((a,c)=>{lines.push((c+2)+'コース');a.forEach((g,i)=>lines.push(gapNames[i]+'：'+describe(g)+'／内側艇1着 '+rate(g.baseWin,g.baseN)))});
  lines.push('決まり手の割合は該当選手が1着かつ決まり手判明の勝利が分母。展示コースは本番進入と異なる場合があります。ST順位・ST差の集計は表示上の0.01秒単位。');
+ if(cond.races+cond.noCourse!==main.n)throw Error('条件比較件数不一致');
+ lines.push(...condReport(cond));
  lines.push('少数例・欠測・コース構成の影響に注意。過去の記述集計であり、因果や将来の精度・収益は判断しません。');
  e('Report').textContent=lines.join('\n');e('Status').textContent='検証完了／単独最速 '+main.n+'R（現行予想は未変更）';
  }catch(err){e('Status').textContent='検証未完了：'+err.message}
