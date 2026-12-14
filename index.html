@@ -3096,6 +3096,61 @@ e('Run').onclick=async()=>{
  }catch(err){e('Status').textContent='検証未完了：'+err.message}
  finally{v21busy=false;running=false;v23lock(false);e('Run').disabled=false;e('Days').disabled=false;e('Stop').disabled=true}
 };
+
+// Separate write-once prospective A/C protocol and pre-race observation archive.
+const future=document.createElement('details');future.className='sol-fold';
+future.innerHTML='<summary>STモデルA・C 将来30日間の並行検証</summary><p class="muted">固定登録日の前日までの直近245日でA・Cを再学習し、翌日から30日間は係数を固定。全6艇の展示情報があるレースを締切15分前〜1分前に初回観測・記録します。研究専用。購入不要。スマホを閉じている間は取得できません。記録時刻は端末時計に依存し、第三者時刻証明はありません。</p><div class="flex"><button id="stpFreeze" type="button">A・C固定登録（初回のみ）</button><button id="stpCapture" type="button">締切前の予測を記録</button><label><input id="stpAuto" type="checkbox"> 自動記録（画面表示中・2分間隔）</label><button id="stpEval" type="button">記録済み予測と結果を照合</button><button id="stpExport" type="button">研究記録JSON保存</button></div><p id="stpStatus" role="status"></p><pre id="stpReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
+panel.insertAdjacentElement('afterend',future);
+const pe=id=>document.getElementById('stp'+id),protocolKey='st-ac-v1';
+let pdbPromise=null,pbusy=false,profCache=null;
+function pdbOpen(){if(!pdbPromise)pdbPromise=new Promise((resolve,reject)=>{const q=indexedDB.open('sol-st-ac-prospective-v1',1);q.onupgradeneeded=()=>{q.result.createObjectStore('protocol',{keyPath:'id'});q.result.createObjectStore('observations',{keyPath:'key'})};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});return pdbPromise}
+async function pRead(store,key){const db=await pdbOpen();return new Promise((resolve,reject)=>{const q=key===undefined?db.transaction(store).objectStore(store).getAll():db.transaction(store).objectStore(store).get(key);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
+async function pAdd(store,row){const db=await pdbOpen();return new Promise((resolve,reject)=>{const tx=db.transaction(store,'readwrite'),q=tx.objectStore(store).add(row);let duplicate=false;q.onerror=ev=>{if(q.error?.name==='ConstraintError'){duplicate=true;ev.preventDefault();ev.stopPropagation()}};tx.oncomplete=()=>resolve(!duplicate);tx.onabort=()=>reject(tx.error||q.error||Error('保存失敗'))})}
+async function pHash(){return v30hash(new TextEncoder().encode(JSON.stringify([variants,feature,v58rows,v18adjust,v18profiles,v18stats,v9courses,v18mean,v18band,expWeights,dot,train,pProbs,pReady,pRows,pProfile].map(f=>f.toString()))))}
+async function pProtocol(){const a=await pRead('protocol',protocolKey);if(!a)throw Error('先にA・C固定登録を実行してください');if(a.code!==await pHash())throw Error('固定時の計算コードと異なるため記録・照合を停止しました');if(!Array.isArray(a.weights)||a.weights.length!==2||a.weights.some((w,i)=>!Array.isArray(w)||w.length!==W0.length+(i?2:0)||!w.every(finite)))throw Error('固定係数が不正です');return a}
+function pHeader(a){return '固定登録 '+a.registered+'／学習 '+a.trainFrom+'〜'+v7date(a.trainEnd,-1)+' '+a.n+'R・'+a.days+'日\n将来評価 '+a.start+'〜'+v7date(a.end,-1)+'（30日間）\n係数・計算コード固定／端末時計・端末保存'}
+function pRows(raw,d){const out=[],seen=new Set();for(const r of raw){const v=Number(r?.stadium_number),n=Number(r?.race_number),k=v5key(r),o=order(r),ids=Array.from({length:6},(_,i)=>String(r.racers?.[i+1]?.number??''));if(r.date!==d||!Number.isInteger(v)||v<1||v>24||!Number.isInteger(n)||n<1||n>12||seen.has(k)||!o||!v7eligible(r)||!ids.every(x=>/^\d+$/.test(x)&&Number(x)>0)||new Set(ids).size!==6||Array.from({length:6},(_,i)=>r.result?.racers?.[i+1]).some((b,i)=>!b||(b.number!=null&&String(b.number)!==ids[i])))continue;seen.add(k);out.push({r,o})}return out}
+async function pProfile(day){if(profCache?.day===day)return profCache.prof;const db=await v21db(),prior=[];for(let i=7;i>=1;i--){const d=v7date(day,-i);let raw=(await v24day(db,d)).filter(x=>v24valid(x,d)).map(x=>x.raw);if(!raw.length)raw=v7list(await get(d));const rows=pRows(raw,d);if(!rows.length)throw Error('前7日履歴不足 '+d);prior.push(...rows.map(x=>x.r))}if(prior.length<50)throw Error('前7日履歴が不足');const prof=v18profiles(prior);profCache={day,prof};return prof}
+function pReady(r,day,now){if(r?.date!==day||!v7eligible(r))return false;const close=v5close(r),left=close-now;if(!finite(close)||left<60000||left>900000||/中止|不成立|同着/.test(r.result?.remarks||''))return false;
+ if(Object.values(r.result?.racers||{}).some(x=>num(x?.place_number)>0||num(x?.start_timing)>0)||Object.values(r.result?.payouts||{}).some(x=>Array.isArray(x)&&x.some(y=>num(y?.amount)>0)))return false;
+ const ids=Array.from({length:6},(_,i)=>String(r.racers?.[i+1]?.number??'')),courses=[];
+ if(!ids.every(x=>/^\d+$/.test(x)&&Number(x)>0)||new Set(ids).size!==6)return false;
+ for(let i=1;i<=6;i++){const p=r.preview?.racers?.[i],c=num(p?.course_number),ex=num(p?.exhibition_time),st=num(p?.start_timing);if(!Number.isInteger(c)||c<1||c>6||ex===null||ex<5||ex>9||st===null||Math.abs(st)>1)return false;courses.push(c)}
+ return new Set(courses).size===6}
+function pProbs(x,w){const ex=expWeights(x,w),total=ex.reduce((a,b)=>a+b,0);return ex.map(v=>v/total)}
+function pMetric(p,o){const win=o[0],best=p.indexOf(Math.max(...p));let rem=1,loss=0;for(const i of o){loss-=Math.log(Math.max(p[i]/rem,1e-12));rem-=p[i]}return {hit:Number(best===win),ll:-Math.log(Math.max(p[win],1e-12)),brier:p.reduce((a,v,i)=>a+(v-Number(i===win))**2,0),loss}}
+async function pRefresh(){try{const a=await pRead('protocol',protocolKey);if(!a)return;const rows=await pRead('observations');pe('Freeze').disabled=true;pe('Status').textContent=pHeader(a)+'\n締切前記録 '+rows.filter(x=>x.protocol===a.id).length+'R'}catch(err){pe('Status').textContent=err.message}}
+async function pFreeze(){if(pbusy||v21busy)return;pbusy=true;v21busy=true;stop=false;pe('Freeze').disabled=true;e('Run').disabled=true;
+ try{v23lock(true);if(await pRead('protocol',protocolKey))throw Error('登録済み。上書きしません');const day=jst(),start=v7date(day,-245),warm=v7date(start,-7),db=await v21db(),keys=(await v23keys(day,warm)).sort(),queue=[],rows=[],days=new Set();
+ for(const d of keys){const raw=(await v24day(db,d)).filter(x=>v24valid(x,d)).map(x=>x.raw),rr=pRows(raw,d);while(queue.length&&queue[0].d<v7date(d,-7))queue.shift();if(d>=start){const prior=queue.flatMap(x=>x.rr.map(y=>y.r)),pd=new Set(prior.map(x=>x.date)),prof=prior.length>=50&&pd.size>=2?v18profiles(prior):null;for(const {r,o} of rr){const x=variants(r,prof);if(x){rows.push({d,x,o});days.add(d)}}}queue.push({d,rr});pe('Status').textContent='固定学習データ準備 '+d+'／'+rows.length+'R';await yieldUI()}
+ if(days.size!==245||rows.length<500)throw Error('直近245日すべての保存履歴が必要です（'+days.size+'/245日）');
+ pe('Status').textContent='A・Cの係数学習中（進捗は上の4モデル比較欄）';const weights=[await train(rows,0),await train(rows,2)];if(jst()!==day)throw Error('日付が変わりました。固定登録を再実行してください');const a={id:protocolKey,registered:new Date().toISOString(),trainFrom:start,trainEnd:day,start:v7date(day,1),end:v7date(day,31),n:rows.length,days:days.size,weights,code:await pHash()};if(!await pAdd('protocol',a))throw Error('登録済み。上書きしません');pe('Report').textContent=pHeader(a);await pRefresh();
+ }catch(err){pe('Status').textContent='固定登録未完了：'+err.message}finally{pbusy=false;v21busy=false;v23lock(false);e('Run').disabled=false;pe('Freeze').disabled=!!await pRead('protocol',protocolKey).catch(()=>null)}}
+async function pCapture(){if(pbusy||v21busy)return;pbusy=true;
+ try{const a=await pProtocol(),day=jst();if(day<a.start||day>=a.end){pe('Status').textContent=pHeader(a)+'\n記録期間外です';return}const prof=await pProfile(day),rs=v7list(await get(day)),recorded=await pRead('observations'),seen=new Set(recorded.map(x=>x.key));let eligible=0,added=0;
+ for(const r of rs){const now=Date.now(),key=v5key(r);if(seen.has(key)||!pReady(r,day,now))continue;const x=variants(r,prof);if(!x)continue;eligible++;const probs=[pProbs(x[0],a.weights[0]),pProbs(x[2],a.weights[1])],close=v5close(r),ts=Date.now();if(close-ts<60000||!pReady(r,day,ts))continue;
+ const row={key,protocol:a.id,day,venue:Number(r.stadium_number),race:Number(r.race_number),observed:new Date(ts).toISOString(),close:new Date(close).toISOString(),ids:Array.from({length:6},(_,i)=>String(r.racers[i+1].number)),features:[x[0],x[2]],probs};if(!Number.isInteger(row.venue)||row.venue<1||row.venue>24||!Number.isInteger(row.race)||row.race<1||row.race>12)continue;if(await pAdd('observations',row)){added++;seen.add(key)}
+ }pe('Status').textContent=pHeader(a)+'\n今回新規 '+added+'R／候補 '+eligible+'R／記録合計 '+seen.size+'R（既存予測は上書きしません）';
+ }catch(err){pe('Status').textContent='記録未完了：'+err.message}finally{pbusy=false}}
+async function pEval(){if(pbusy||v21busy)return;pbusy=true;
+ try{const a=await pProtocol(),all=(await pRead('observations')).filter(x=>x.protocol===a.id&&x.day>=a.start&&x.day<a.end),byDay=new Map();for(const x of all){if(!byDay.has(x.day))byDay.set(x.day,[]);byDay.get(x.day).push(x)}
+ const m=[metric(),metric()],groups=Array.from({length:24},()=>[metric(),metric()]),daily=[],discord=[0,0];let pending=0,excluded=0,failed=0;
+ for(const [d,rr] of [...byDay].sort((x,y)=>x[0].localeCompare(y[0]))){let rs;try{rs=v7list(await get(d))}catch(err){failed+=rr.length;continue}const map=new Map(rs.map(r=>[v5key(r),r])),dm=[metric(),metric()];
+ for(const x of rr){const r=map.get(x.key);if(!r||Date.now()<Date.parse(x.close)){pending++;continue}const res=v5result(r),o=order(r);if(res.status==='excluded'){excluded++;continue}if(res.status!=='settled'||!o){pending++;continue}
+ if(!Array.from({length:6},(_,i)=>String(r.racers?.[i+1]?.number??'')).every((id,i)=>id===x.ids[i])||!finite(Date.parse(x.observed))||Date.parse(x.close)-Date.parse(x.observed)<60000||Date.parse(x.close)-Date.parse(x.observed)>900000||!Array.isArray(x.probs)||x.probs.length!==2||x.probs.some(p=>!Array.isArray(p)||p.length!==6||p.some(v=>!finite(v)||v<=0||v>=1)||Math.abs(p.reduce((s,v)=>s+v,0)-1)>1e-8)){excluded++;continue}
+ const z=x.probs.map(p=>pMetric(p,o));for(let k=0;k<2;k++){accum(m[k],z[k]);accum(dm[k],z[k]);accum(groups[x.venue-1][k],z[k])}if(z[0].hit!==z[1].hit)discord[z[1].hit?1:0]++;
+ }if(dm[0].n)daily.push(dm);pe('Status').textContent='結果照合 '+d+'／評価済み '+m[0].n+'R';await yieldUI()}
+ const lines=[pHeader(a),'締切前記録 '+all.length+'R／評価 '+m[0].n+'R／結果待ち '+pending+'R／除外 '+excluded+'R／取得失敗 '+failed+'R','全開催の網羅率は未確認。記録できたレースのみの比較。'];
+ const line=(g,k)=>(k?'C：ST順位・差':'A：基本')+'／1着一致 '+pct(mean(g,'hit'))+'（'+g.hit+'/'+g.n+'）／対数損失 '+fmtm(mean(g,'ll'))+'／Brier '+fmtm(mean(g,'brier'))+'／3着順序対数損失 '+fmtm(mean(g,'loss'));
+ m.forEach((g,k)=>lines.push(line(g,k)));lines.push('Cだけ正解 '+discord[1]+'R／Aだけ正解 '+discord[0]+'R','Cの対数損失が改善した日 '+daily.filter(g=>mean(g[1],'ll')<mean(g[0],'ll')).length+'/'+daily.length+'日','【会場別】');groups.forEach((g,i)=>{if(g[0].n)lines.push(venues[i+1]+' '+g[0].n+'R／A '+pct(mean(g[0],'hit'))+'／C '+pct(mean(g[1],'hit'))+'／対数損失差 '+fmtm(mean(g[1],'ll')-mean(g[0],'ll')))});
+ lines.push('評価期間終了前は中間結果。少数例・記録選択の偏り、端末時計に注意。本番予想とは別の研究モデル。');pe('Report').textContent=lines.join('\n');pe('Status').textContent='照合完了';
+ }catch(err){pe('Status').textContent='照合未完了：'+err.message}finally{pbusy=false}}
+pe('Freeze').onclick=pFreeze;pe('Capture').onclick=pCapture;pe('Eval').onclick=pEval;
+pe('Auto').onchange=()=>{if(pe('Auto').checked&&!document.hidden)pCapture()};
+setInterval(()=>{if(pe('Auto').checked&&!document.hidden)pCapture()},120000);
+pe('Export').onclick=async()=>{try{const a=await pProtocol(),rows=await pRead('observations'),blob=new Blob([JSON.stringify({protocol:a,observations:rows})],{type:'application/json'}),u=URL.createObjectURL(blob),link=document.createElement('a');link.href=u;link.download='st-ac-research-'+jst()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}catch(err){pe('Status').textContent=err.message}};
+pRefresh();
+
 })();
 </script>
 <script src="/omura-comment-history.js"></script></body></html>
