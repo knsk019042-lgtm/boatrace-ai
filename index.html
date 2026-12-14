@@ -2801,4 +2801,81 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
  }
  el('slitResearchRun').onclick=()=>run(false);el('slitResearchStop').onclick=()=>{v21stop=true;};
 })();
-</script><script src="/omura-comment-history.js"></script></body></html>
+</script>
+<script>
+// Independent retrospective audit of the currently displayed v58 slit estimates.
+(()=>{
+'use strict';
+const anchor=document.getElementById('slitResearchReport')?.parentElement;if(!anchor)return;
+const box=document.createElement('details');box.className='sol-fold';
+box.innerHTML='<summary>スタート予想1位選手の実際の着順検証</summary><p class="muted">現行スリット（v58rows）の表示STを保存済みレースで再現し、最速予想選手の実着順を集計。前7日の履歴のみ使用し、当日の結果は推定に使いません。最終配信展示を使用する事後検証で、実際の締切前予想の保存記録ではありません。同率最速は主集計から除外します。現行予想・固定研究・購入記録は変更しません。</p><div class="flex"><label>対象期間<select id="solFastDays"><option value="30">直近30日</option><option value="90" selected>直近90日</option><option value="365">直近365日</option></select></label><button type="button" id="solFastRun">着順検証を開始</button><button type="button" id="solFastStop" disabled>停止</button></div><p id="solFastStatus" role="status">未実行</p><pre id="solFastReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
+anchor.insertAdjacentElement('beforebegin',box);
+const e=id=>document.getElementById('solFast'+id),ok=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1;
+const stat=()=>({n:0,places:Array(6).fill(0),actualN:0,actualFast:0,actualFastWin:0});
+const rate=(n,d)=>d?(100*n/d).toFixed(1)+'% ('+n+'/'+d+')':'—';
+const add=(g,p,fast)=>{g.n++;g.places[p-1]++;if(fast!==null){g.actualN++;if(fast){g.actualFast++;if(p===1)g.actualFastWin++}}};
+const describe=g=>'対象 '+g.n+'R／1着 '+rate(g.places[0],g.n)+'／2連対 '+rate(g.places[0]+g.places[1],g.n)+'／3連対 '+rate(g.places.slice(0,3).reduce((a,b)=>a+b,0),g.n);
+const uniqueMin=a=>{if(a.length!==6||!a.every(ok))return -2;const m=Math.min(...a),ids=a.map((v,i)=>Math.abs(v-m)<1e-9?i:-1).filter(i=>i>=0);return ids.length===1?ids[0]:-1};
+let stop=false,running=false;
+e('Stop').onclick=()=>{stop=true};
+e('Run').onclick=async()=>{
+ if(running||v21busy){e('Status').textContent='別の研究処理中です';return}
+ running=true;stop=false;v21busy=true;e('Run').disabled=true;e('Days').disabled=true;e('Stop').disabled=false;v23lock(true);e('Report').textContent='';
+ try{
+ const end=jst(),span=Number(e('Days').value);if(![30,90,365].includes(span))throw Error('対象期間不正');
+ const start=v7date(end,-span),warm=v7date(start,-7),db=await v21db(),keys=(await v23keys(end,warm)).sort(),queue=[];
+ const main=stat(),raw=stat(),actual=stat(),history=stat(),fallback=stat(),byLane=Array.from({length:6},stat),byCourse=Array.from({length:6},stat),courseBase=Array.from({length:6},stat),venue=Array.from({length:24},stat),baseline=stat();
+ let days=0,scanned=0,invalid=0,missing=0,tied=0,rawTied=0,noCourse=0,actualTie=0,actualMissing=0,modelFallbackDays=0;
+ for(const d of keys){
+  if(stop)throw Error('停止しました。途中結果は表示しません');
+  const rows=[],seen=new Set();
+  for(const row of await v24day(db,d)){
+   const r=row?.raw,v=Number(r?.stadium_number),n=Number(r?.race_number),id=d+'/'+v+'/'+n;
+   if(!v24valid(row,d)||r?.date!==d||!Number.isInteger(v)||v<1||v>24||!Number.isInteger(n)||n<1||n>12||seen.has(id)){if(d>=start)invalid++;continue}
+   seen.add(id);rows.push(r);
+  }
+  while(queue.length&&queue[0].date<v7date(d,-7))queue.shift();
+  if(d>=start){
+   days++;
+   const prior=queue.flatMap(x=>x.rows).filter(r=>order(r)&&v7eligible(r));
+   const priorDays=new Set(prior.map(r=>r.date)).size;
+   const prof=prior.length>=50&&priorDays>=2?v18profiles(prior):null;if(!prof)modelFallbackDays++;
+   for(const r of rows){
+    scanned++;
+    const ids=Array.from({length:6},(_,i)=>String(r.racers?.[i+1]?.number??''));
+    const results=Array.from({length:6},(_,i)=>r.result?.racers?.[i+1]);
+    const places=results.map(x=>num(x?.place_number));
+    if(!order(r)||!ids.every(x=>/^\d+$/.test(x)&&Number(x)>0)||new Set(ids).size!==6||results.some((x,i)=>!x||(x.number!=null&&String(x.number)!==ids[i]))||!places.every(x=>Number.isInteger(x)&&x>=1&&x<=6)||new Set(places).size!==6){invalid++;continue}
+    const input=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{...r.preview?.racers?.[i+1],flying_count:num(r.racers?.[i+1]?.flying_count)}]));
+    const display=v58rows(r,input,prof,null).sort((a,b)=>a.lane-b.lane);
+    const st=display.map(x=>x.st),rounded=st.map(x=>ok(x)?Number(fmt(x)):null);
+    const a=results.map(x=>num(x.start_timing)),ai=uniqueMin(a);
+    const ri=uniqueMin(st),pi=uniqueMin(rounded);
+    if(ri===-1)rawTied++;
+    if(ri>=0)add(raw,places[ri],ai>=0?ai===ri:null);
+    if(pi===-2){missing++;continue}if(pi===-1){tied++;continue}
+    const actualFast=ai>=0?ai===pi:null;if(ai===-1)actualTie++;if(ai===-2)actualMissing++;
+    add(main,places[pi],actualFast);add(byLane[pi],places[pi],actualFast);add(venue[Number(r.stadium_number)-1],places[pi],actualFast);
+    add(display[pi].method==='履歴推定'?history:fallback,places[pi],actualFast);
+    add(baseline,places[0],null);if(ai>=0)add(actual,places[ai],null);
+    const course=display[pi].course;
+    if(Number.isInteger(course)&&course>=1&&course<=6){add(byCourse[course-1],places[pi],actualFast);for(const x of display)add(courseBase[x.course-1],places[x.lane-1],null)}else noCourse++;
+   }
+  }
+  queue.push({date:d,rows});
+  e('Status').textContent='検証中 '+d+'／走査 '+scanned+'R';await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ if(!scanned)throw Error('端末に対象期間の保存レースがありません');
+ const p=main.places, lines=['対象期間 '+start+'〜'+v7date(end,-1),'保存日 '+days+'/'+span+'日／走査 '+scanned+'R／無効・重複除外 '+invalid+'件','【主集計：表示STが単独1位の選手】',describe(main),'実着順：'+p.map((v,i)=>(i+1)+'着 '+rate(v,main.n)).join('／'),'同率最速除外 '+tied+'R／予想ST欠損除外 '+missing+'R','【実際のSTとの照合】','実ST単独最速との一致 '+rate(main.actualFast,main.actualN),'予想・実STとも単独最速だった選手の1着 '+rate(main.actualFastWin,main.actualFast),'実ST最速選手の1着率（同じ対象、実ST単独最速のみ） '+rate(actual.places[0],actual.n),'実ST同率 '+actualTie+'R／欠損 '+actualMissing+'R','【比較】','内部の丸め前ST単独1位：'+describe(raw)+'／同率 '+rawTied+'R','履歴推定で1位：'+describe(history),'公表平均で1位：'+describe(fallback),'同じ主集計レースの1号艇1着率 '+rate(baseline.places[0],baseline.n),'履歴学習条件不足で公表平均を使用した日 '+modelFallbackDays+'日','【艇番別】'];
+ byLane.forEach((g,i)=>lines.push((i+1)+'号艇：'+describe(g)));
+ lines.push('【展示コース別】（主集計中の6艇展示進入が確認できるレース。通常率は同じ対象レースの当該展示コース全体）');
+ byCourse.forEach((g,i)=>lines.push((i+1)+'コース：'+describe(g)+'／通常1着 '+rate(courseBase[i].places[0],courseBase[i].n)));
+ lines.push('展示コース不明 '+noCourse+'R','【会場別】');venue.forEach((g,i)=>{if(g.n)lines.push(venues[i+1]+'：'+describe(g))});
+ lines.push('少数例・欠測・コース構成の影響に注意。過去の記述集計であり、因果や将来の精度・収益は判断しません。');
+ e('Report').textContent=lines.join('\n');e('Status').textContent='検証完了／単独最速 '+main.n+'R（現行予想は未変更）';
+ }catch(err){e('Status').textContent='検証未完了：'+err.message}
+ finally{running=false;v21busy=false;v23lock(false);e('Run').disabled=false;e('Days').disabled=false;e('Stop').disabled=true}
+};
+})();
+</script>
+<script src="/omura-comment-history.js"></script></body></html>
