@@ -26,6 +26,14 @@
           "type": "schedule/v1beta"
         }
       ]
+    },
+    "api/omura-server-archive.ts": {
+      "maxDuration": 60,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
     }
   },
   "crons": [
@@ -53,6 +61,11 @@
       "schedule": "0 16 * * *",
       "timezone": "Asia/Tokyo",
       "function": "api/cloud-daily-retry"
+    },
+    "omura-comment-archive": {
+      "schedule": "0,30 7-23 * * *",
+      "timezone": "Asia/Tokyo",
+      "function": "api/omura-server-archive"
     }
   }
 }
