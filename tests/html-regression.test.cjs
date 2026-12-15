@@ -518,3 +518,18 @@ test('ST history strata count valid observations and pair public averages only o
  const a=new Float64Array(27);a[0]=5;a[1]=.75;a[26]=.1125;
  assert.equal(sandbox.rankSTStrataSD(a),0);assert.equal(sandbox.rankSTStrataSD(null),4);
 });
+
+
+test('ST public baseline audit retains matched denominators and fixed fallback ordering',()=>{
+ const start=html.indexOf('function rankSTBaselineMake()'),end=html.indexOf('// End ST public baseline statistics.',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={rankSTAcc:()=>({n:0,abs:0}),rankSTScore:(g,p,a)=>{g.n++;g.abs+=p.reduce((s,v,i)=>s+Math.abs(v-a[i]),0)}};
+ vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const avg=Array(6).fill(.16),a=Array(6).fill(.15),p=[Array(6).fill(.17),Array(6).fill(.18),Array(6).fill(.19),Array(6).fill(.20),Array(6).fill(.21)];
+ p[0][0]=null;p[1][0]=null;
+ const v=sandbox.rankSTBaselineVectors(p,avg);
+ assert.equal(v[0][0],.16);assert.equal(v[1][0],.16);assert.equal(v[2][0],.19);assert.equal(v[3][1],.17);
+ const z=sandbox.rankSTBaselineMake();sandbox.rankSTBaselineCollect(z,p,avg,a,'2026-12-01','2026-12-10');
+ assert.equal(z.eligible,1);assert.equal(z.missingShort.n,1);assert.equal(z.period[0].n,1);assert.ok(z.all.stats.every(g=>g.n===1));
+ sandbox.rankSTBaselineCollect(z,p,[null,...avg.slice(1)],a,'2026-12-11','2026-12-10');assert.equal(z.excluded,1);assert.equal(z.all.n,1);
+});

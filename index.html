@@ -2961,7 +2961,7 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
 'use strict';
 const anchor=document.getElementById('slitResearchReport')?.parentElement;if(!anchor)return;
 const box=document.createElement('details');box.className='sol-fold';
-box.innerHTML='<summary>スタート予想1位選手の実際の着順検証</summary><p class="muted">現行スリット（v58rows）の表示STを保存済みレースで再現し、最速予想選手の実着順を集計。前7日の履歴のみ使用し、当日の結果は推定に使いません。最終配信展示を使用する事後検証で、実際の締切前予想の保存記録ではありません。同率最速は主集計から除外します。現行予想・固定研究・購入記録は変更しません。</p><div class="flex"><label>対象期間<select id="solFastDays"><option value="30">直近30日</option><option value="90" selected>直近90日</option><option value="365">直近365日</option></select></label><button type="button" id="solFastRun">着順検証を開始</button><button type="button" id="solFastStop" disabled>停止</button></div><p id="solFastStatus" role="status">未実行</p><details open><summary>イン艇着順モデル・未学習期間の比較</summary><pre id="solFastInsideHoldout" style="white-space:pre-wrap;overflow-wrap:anywhere">未実行</pre><button type="button" id="solFastFreezeInside" disabled>365日検証の学習部分を試験モデルとして保存</button><p id="solFastFreezeStatus" class="muted">未保存</p><div class="flex"><label><input type="checkbox" id="solFastRankCloudAuto" checked> ログイン中に自動保存・追加復元</label><button type="button" id="solFastRankCloud">Cモデル・研究記録のクラウド同期</button></div><p id="solFastRankCloudStatus" role="status">保存・設定からログインしてください。</p><details open><summary>Cモデル・研究結果ダッシュボード</summary><p id="solFastRankDashSummary" class="note"></p><div class="flex"><label>固定モデル<select id="solFastRankDashModel"></select></label><label>グラフ指標<select id="solFastRankDashMetric"><option value="loss">対数損失</option><option value="brier">Brier</option></select></label></div><div id="solFastRankDashChart"></div><p class="muted">日別の照合済み記録のみ、直近30記録日。日付は等間隔の表示。A＝基本、B＝ST、C＝複合（不足時は上位分布に戻る）。少数例・選択レースのみの研究で、通常予測への自動採用なし。</p><div class="tablewrap"><table><thead><tr><th>着順</th><th>実測</th><th>A平均</th><th>B平均</th><th>C平均</th></tr></thead><tbody id="solFastRankDashRanks"></tbody></table></div><div class="tablewrap"><table><thead><tr><th>日付</th><th>照合/記録</th><th>A損失</th><th>B損失</th><th>C損失</th><th>A Brier</th><th>B Brier</th><th>C Brier</th></tr></thead><tbody id="solFastRankDashDays"></tbody></table></div><p id="solFastRankMissing" class="muted">入力不足内訳：着順検証を実行すると表示します。</p><details open><summary>ST履歴期間別・データ充足率</summary><p class="muted">全6艇に有効ST履歴5走以上がある割合を同一レースで比較。対象日の成績は使用しません。充足率の研究であり、予測精度や通常モデルの変更ではありません。</p><pre id="solFastRankCoverage" style="white-space:pre-wrap;overflow-wrap:anywhere">着順検証を実行してください。</pre><details open><summary>ST履歴期間別・実測誤差比較（事後研究）</summary><p class="muted">前日以前の履歴のみ。同じST推定式で期間を変更した比較。実測STが正常な6艇のレースを対象に、5方式共通標本と各方式の有効標本を分けます。</p><pre id="solFastRankSTError" style="white-space:pre-wrap;overflow-wrap:anywhere">着順検証を実行してください。</pre><details open><summary>ST実測誤差・月別と選手別の安定性（事後研究）</summary><p class="muted">全5方式共通の艇・レースのみ。7日方式との差を集計します。選手別の差は匿名の分布として集計し、特定選手の優劣判定はしません。</p><pre id="solFastRankSTStability" style="white-space:pre-wrap;overflow-wrap:anywhere">着順検証を実行してください。</pre><details open><summary>ST短期履歴不足・経過日数別の実測集計（事後研究）</summary><p class="muted">正常実測STの艇単位集計。7日履歴件数・最後の有効STからの日数・90日履歴の標準偏差別。公表平均との同一対象比較。前日までの履歴のみ使用し、通常予想への採用は行いません。</p><pre id="solFastRankSTStrata" style="white-space:pre-wrap;overflow-wrap:anywhere">着順検証を実行してください。</pre></details></details></details></details></details><p class="muted">独立した研究バックアップ。異なる固定モデルや同一レースの異なる観測は上書きしません。アプリを開いている間だけ同期します。</p></details><details open><summary>イン艇敗戦・決まり手の集計</summary><pre id="solFastInsideReport" style="white-space:pre-wrap;overflow-wrap:anywhere">未実行</pre></details><details><summary>その他のST研究結果</summary><pre id="solFastReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>';
+box.innerHTML='<summary>スタート予想1位選手の実際の着順検証</summary><p class="muted">現行スリット（v58rows）の表示STを保存済みレースで再現し、最速予想選手の実着順を集計。前7日の履歴のみ使用し、当日の結果は推定に使いません。最終配信展示を使用する事後検証で、実際の締切前予想の保存記録ではありません。同率最速は主集計から除外します。現行予想・固定研究・購入記録は変更しません。</p><div class="flex"><label>対象期間<select id="solFastDays"><option value="30">直近30日</option><option value="90" selected>直近90日</option><option value="365">直近365日</option></select></label><button type="button" id="solFastRun">着順検証を開始</button><button type="button" id="solFastStop" disabled>停止</button></div><p id="solFastStatus" role="status">未実行</p><details open><summary>イン艇着順モデル・未学習期間の比較</summary><pre id="solFastInsideHoldout" style="white-space:pre-wrap;overflow-wrap:anywhere">未実行</pre><button type="button" id="solFastFreezeInside" disabled>365日検証の学習部分を試験モデルとして保存</button><p id="solFastFreezeStatus" class="muted">未保存</p><div class="flex"><label><input type="checkbox" id="solFastRankCloudAuto" checked> ログイン中に自動保存・追加復元</label><button type="button" id="solFastRankCloud">Cモデル・研究記録のクラウド同期</button></div><p id="solFastRankCloudStatus" role="status">保存・設定からログインしてください。</p><details open><summary>Cモデル・研究結果ダッシュボード</summary><p id="solFastRankDashSummary" class="note"></p><div class="flex"><label>固定モデル<select id="solFastRankDashModel"></select></label><label>グラフ指標<select id="solFastRankDashMetric"><option value="loss">対数損失</option><option value="brier">Brier</option></select></label></div><div id="solFastRankDashChart"></div><p class="muted">日別の照合済み記録のみ、直近30記録日。日付は等間隔の表示。A＝基本、B＝ST、C＝複合（不足時は上位分布に戻る）。少数例・選択レースのみの研究で、通常予測への自動採用なし。</p><div class="tablewrap"><table><thead><tr><th>着順</th><th>実測</th><th>A平均</th><th>B平均</th><th>C平均</th></tr></thead><tbody id="solFastRankDashRanks"></tbody></table></div><div class="tablewrap"><table><thead><tr><th>日付</th><th>照合/記録</th><th>A損失</th><th>B損失</th><th>C損失</th><th>A Brier</th><th>B Brier</th><th>C Brier</th></tr></thead><tbody id="solFastRankDashDays"></tbody></table></div><p id="solFastRankMissing" class="muted">入力不足内訳：着順検証を実行すると表示します。</p><details open><summary>ST履歴期間別・データ充足率</summary><p class="muted">全6艇に有効ST履歴5走以上がある割合を同一レースで比較。対象日の成績は使用しません。充足率の研究であり、予測精度や通常モデルの変更ではありません。</p><pre id="solFastRankCoverage" style="white-space:pre-wrap;overflow-wrap:anywhere">着順検証を実行してください。</pre><details open><summary>ST履歴期間別・実測誤差比較（事後研究）</summary><p class="muted">前日以前の履歴のみ。同じST推定式で期間を変更した比較。実測STが正常な6艇のレースを対象に、5方式共通標本と各方式の有効標本を分けます。</p><pre id="solFastRankSTError" style="white-space:pre-wrap;overflow-wrap:anywhere">着順検証を実行してください。</pre><details open><summary>ST実測誤差・月別と選手別の安定性（事後研究）</summary><p class="muted">全5方式共通の艇・レースのみ。7日方式との差を集計します。選手別の差は匿名の分布として集計し、特定選手の優劣判定はしません。</p><pre id="solFastRankSTStability" style="white-space:pre-wrap;overflow-wrap:anywhere">着順検証を実行してください。</pre><details open><summary>ST短期履歴不足・経過日数別の実測集計（事後研究）</summary><p class="muted">正常実測STの艇単位集計。7日履歴件数・最後の有効STからの日数・90日履歴の標準偏差別。公表平均との同一対象比較。前日までの履歴のみ使用し、通常予想への採用は行いません。</p><pre id="solFastRankSTStrata" style="white-space:pre-wrap;overflow-wrap:anywhere">着順検証を実行してください。</pre><details open><summary>ST公表平均・固定期間方式の同一標本比較（事後研究）</summary><p class="muted">公表平均と3つの事前固定方式の誤差を同一の正常実測ST標本で比較します。研究用のみ。通常予想・購入候補への反映なし。</p><pre id="solFastRankSTBaseline" style="white-space:pre-wrap;overflow-wrap:anywhere">着順検証を実行してください。</pre></details></details></details></details></details></details><p class="muted">独立した研究バックアップ。異なる固定モデルや同一レースの異なる観測は上書きしません。アプリを開いている間だけ同期します。</p></details><details open><summary>イン艇敗戦・決まり手の集計</summary><pre id="solFastInsideReport" style="white-space:pre-wrap;overflow-wrap:anywhere">未実行</pre></details><details><summary>その他のST研究結果</summary><pre id="solFastReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>';
 anchor.insertAdjacentElement('beforebegin',box);
 const e=id=>document.getElementById('solFast'+id),ok=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1;
 const stat=()=>({n:0,places:Array(6).fill(0),actualN:0,actualFast:0,actualFastWin:0});
@@ -3125,7 +3125,7 @@ function rankSTDaily(players){
  return out;
 }
 function rankSTAcc(){return {n:0,abs:0,signed:0,sq:0,pairs:0,agreement:0,unique:0,hit:0,ties:0}}
-function rankSTMake(){return {windows:[7,14,30,60,90].map(span=>({span,queue:[],players:new Map(),all:rankSTAcc(),common:rankSTAcc()})),total:0,normal:0,common:0,parityN:0,parityBad:0,maxDiff:0,stability:rankSTStabilityMake(),strata:rankSTStrataMake()}}
+function rankSTMake(){return {windows:[7,14,30,60,90].map(span=>({span,queue:[],players:new Map(),all:rankSTAcc(),common:rankSTAcc()})),total:0,normal:0,common:0,parityN:0,parityBad:0,maxDiff:0,stability:rankSTStabilityMake(),strata:rankSTStrataMake(),baselineAudit:rankSTBaselineMake()}}
 function rankSTApply(w,daily,sign){
  for(const [id,a] of daily){let x=w.players.get(id);if(!x){if(sign<0)throw Error('ST履歴集計不一致');x=new Float64Array(27);w.players.set(id,x)}
   for(let i=0;i<27;i++)x[i]+=sign*a[i];if(x[0]===0)w.players.delete(id);else if(x[0]<0)throw Error('ST履歴件数不一致');
@@ -3233,6 +3233,39 @@ function rankSTStrataReport(z,start,end,cut){
  lines.push('公表平均も最終保存出走表の値。欠測・出走間隔は保存範囲に依存し、休養理由等は不明。標準偏差は前90日間の有効STのみ。時期別は独立した将来検証ではありません。モデル自動採用なし。');
  return lines.join('\n');
 }
+// Fixed descriptive benchmark against archived public averages.
+function rankSTBaselineMake(){
+ const group=()=>({n:0,stats:Array.from({length:4},rankSTAcc)});
+ return {total:0,eligible:0,excluded:0,all:group(),period:[group(),group()],undated:0,missingShort:group(),completeShort:group()};
+}
+function rankSTBaselineVectors(p,avg){
+ const valid=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1;
+ const choose=(i,ks)=>{for(const k of ks){const v=p[k]?.[i];if(valid(v))return v}return valid(avg[i])?avg[i]:null};
+ return [avg.slice(),avg.map((_,i)=>choose(i,[0])),avg.map((_,i)=>choose(i,[1,2,3,4])),avg.map((_,i)=>choose(i,[0,1,2,3,4]))];
+}
+function rankSTBaselineAdd(g,p,a){g.n++;p.forEach((v,k)=>rankSTScore(g.stats[k],v,a))}
+function rankSTBaselineCollect(z,p,avg,a,date,cut){
+ const valid=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1;
+ if(a.length!==6||!a.every(valid))return;
+ z.total++;
+ if(avg.length!==6||!avg.every(valid)){z.excluded++;return}
+ const vectors=rankSTBaselineVectors(p,avg);
+ if(vectors.some(v=>v.length!==6||!v.every(valid)))throw Error('ST基準比較の入力不一致');
+ z.eligible++;rankSTBaselineAdd(z.all,vectors,a);
+ rankSTBaselineAdd(p[0].every(valid)?z.completeShort:z.missingShort,vectors,a);
+ if(typeof cut==='string'&&typeof date==='string')rankSTBaselineAdd(z.period[date<cut?0:1],vectors,a);else z.undated++;
+}
+// End ST public baseline statistics.
+function rankSTBaselineReport(z,start,end,cut){
+ if(z.parityBad)return '現行式との照合不一致：表示保留';
+ const g=z.baselineAudit,labels=['公表平均のみ','7日→公表平均','14→30→60→90日→公表平均','7→14→30→60→90日→公表平均'],num=(x,n)=>n?(x/n).toFixed(5):'—',pct=(x,n)=>n?(100*x/n).toFixed(1)+'%':'—';
+ const lines=['対象 '+start+'〜'+v7date(end,-1)+'／正常実ST '+g.total+'R／公表平均6艇有効 '+g.eligible+'R／公表平均不足除外 '+g.excluded+'R','固定した4方式・同じ対象レースのみ。優劣の自動選択なし。'];
+ const block=(title,b)=>{lines.push('【'+title+'：'+b.n+'R】');b.stats.forEach((m,k)=>lines.push(labels[k]+'：MAE '+num(m.abs,b.n*6)+'秒／公表平均との差 '+num(m.abs-b.stats[0].abs,b.n*6)+'秒／偏り '+num(m.signed,b.n*6)+'秒／ペア順位一致 '+pct(m.agreement,m.pairs)+'／単独最速一致 '+pct(m.hit,m.unique)+'（'+m.hit+'/'+m.unique+'R）'))};
+ block('全共通標本',g.all);block('7日履歴推定が1艇以上不足',g.missingShort);block('7日履歴推定が全艇有効',g.completeShort);
+ if(typeof cut==='string'){block('前半 '+start+'〜'+v7date(cut,-1),g.period[0]);block('後半 '+cut+'〜'+v7date(end,-1),g.period[1])}
+ lines.push('各艇で最初の有効履歴推定を使用する固定方式。公表平均は最終保存出走表の値。公表平均との差は負値ほど小さい。時期別は記述比較で独立した将来検証ではありません。通常予測・固定モデル・購入記録は変更しません。');
+ return lines.join('\n');
+}
 function rankSTCollect(z,coverage,r,input,display,actual,cut){
  z.total++;
  const valid=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1;
@@ -3241,7 +3274,7 @@ function rankSTCollect(z,coverage,r,input,display,actual,cut){
   if((old===null)!==(p===null))z.parityBad++;else if(p!==null){const diff=Math.abs(old-p);z.maxDiff=Math.max(z.maxDiff,diff);if(diff>1e-9)z.parityBad++}}
  if(actual.length===6)rankSTStrataCollect(z.strata,z.windows,r,predictions,actual,cut);
  if(actual.length!==6||!actual.every(valid))return;
- z.normal++;
+ z.normal++;rankSTBaselineCollect(z.baselineAudit,predictions,Array.from({length:6},(_,i)=>num(r.racers?.[i+1]?.average_start_timing)),actual,r.date,cut);
  predictions.forEach((p,k)=>{if(p.every(valid))rankSTScore(z.windows[k].all,p,actual)});
  if(predictions.every(p=>p.every(valid))){z.common++;predictions.forEach((p,k)=>rankSTScore(z.windows[k].common,p,actual));rankSTStabilityCollect(z.stability,r.date,Array.from({length:6},(_,i)=>String(r.racers?.[i+1]?.number??'')),predictions,actual)}
 }
@@ -3564,7 +3597,7 @@ let stop=false,running=false;
 e('Stop').onclick=()=>{stop=true};
 e('Run').onclick=async()=>{
  if(running||v21busy){e('Status').textContent='別の研究処理中です';return}
- running=true;stop=false;v21busy=true;e('Run').disabled=true;e('Days').disabled=true;e('Stop').disabled=false;v23lock(true);e('Report').textContent='';e('InsideReport').textContent='検証中';e('InsideHoldout').textContent='検証中';e('RankMissing').textContent='入力不足内訳：検証中';e('RankCoverage').textContent='充足率：検証中';e('RankSTError').textContent='ST誤差：検証中';e('RankSTStability').textContent='安定性：検証中';e('RankSTStrata').textContent='履歴不足・経過日数：検証中';rankPendingModel=null;e('FreezeInside').disabled=true;
+ running=true;stop=false;v21busy=true;e('Run').disabled=true;e('Days').disabled=true;e('Stop').disabled=false;v23lock(true);e('Report').textContent='';e('InsideReport').textContent='検証中';e('InsideHoldout').textContent='検証中';e('RankMissing').textContent='入力不足内訳：検証中';e('RankCoverage').textContent='充足率：検証中';e('RankSTError').textContent='ST誤差：検証中';e('RankSTStability').textContent='安定性：検証中';e('RankSTStrata').textContent='履歴不足・経過日数：検証中';e('RankSTBaseline').textContent='公表平均比較：検証中';rankPendingModel=null;e('FreezeInside').disabled=true;
  try{
  const end=jst(),span=Number(e('Days').value);if(![30,90,365].includes(span))throw Error('対象期間不正');
  const start=v7date(end,-span),warm=v7date(start,-90),db=await v21db(),keys=(await v23keys(end,warm)).sort(),queue=[],coverage=rankCoverageMake(),stError=rankSTMake();
@@ -3663,12 +3696,12 @@ e('Run').onclick=async()=>{
  lines.push('決まり手の割合は該当選手が1着かつ決まり手判明の勝利が分母。展示コースは本番進入と異なる場合があります。ST順位・ST差の集計は表示上の0.01秒単位。');
  if(cond.races+cond.noCourse!==main.n)throw Error('条件比較件数不一致');
  const insideText=insideLossReport(insideLoss).join('\n'),holdoutText=insideRankReport(insideRank,start,end).join('\n');
- e('InsideReport').textContent=insideText;e('InsideHoldout').textContent=holdoutText;e('RankMissing').textContent=rankMissingText(rankMissing,start,end);e('RankCoverage').textContent=rankCoverageText(coverage,start,end,rankMissing.eligible);e('RankSTError').textContent=rankSTReport(stError,start,end);e('RankSTStability').textContent=rankSTStabilityReport(stError);e('RankSTStrata').textContent=rankSTStrataReport(stError,start,end,insideRank.cut);
+ e('InsideReport').textContent=insideText;e('InsideHoldout').textContent=holdoutText;e('RankMissing').textContent=rankMissingText(rankMissing,start,end);e('RankCoverage').textContent=rankCoverageText(coverage,start,end,rankMissing.eligible);e('RankSTError').textContent=rankSTReport(stError,start,end);e('RankSTStability').textContent=rankSTStabilityReport(stError);e('RankSTStrata').textContent=rankSTStrataReport(stError,start,end,insideRank.cut);e('RankSTBaseline').textContent=rankSTBaselineReport(stError,start,end,insideRank.cut);
  if(span===365&&insideRank.n>0){const m={version:1,start,cut:insideRank.cut,saved:new Date().toISOString(),total:insideRank.total.slice(),slit:[...insideRank.slit],joint:[...insideRank.joint]};if(rankModelValid(m)){rankPendingModel=m;e('FreezeInside').disabled=false;}}
  lines.push(...condReport(cond));
  lines.push('少数例・欠測・コース構成の影響に注意。過去の記述集計であり、因果や将来の精度・収益は判断しません。');
  e('Report').textContent=lines.join('\n');e('Status').textContent='検証完了／単独最速 '+main.n+'R（現行予想は未変更）';
- }catch(err){e('Status').textContent='検証未完了：'+err.message;e('InsideReport').textContent='検証未完了';e('InsideHoldout').textContent='検証未完了';e('RankMissing').textContent='入力不足内訳：検証未完了';e('RankCoverage').textContent='充足率：検証未完了';e('RankSTError').textContent='ST誤差：検証未完了';e('RankSTStability').textContent='安定性：検証未完了';e('RankSTStrata').textContent='履歴不足・経過日数：検証未完了'}
+ }catch(err){e('Status').textContent='検証未完了：'+err.message;e('InsideReport').textContent='検証未完了';e('InsideHoldout').textContent='検証未完了';e('RankMissing').textContent='入力不足内訳：検証未完了';e('RankCoverage').textContent='充足率：検証未完了';e('RankSTError').textContent='ST誤差：検証未完了';e('RankSTStability').textContent='安定性：検証未完了';e('RankSTStrata').textContent='履歴不足・経過日数：検証未完了';e('RankSTBaseline').textContent='公表平均比較：検証未完了'}
  finally{running=false;v21busy=false;v23lock(false);e('Run').disabled=false;e('Days').disabled=false;e('Stop').disabled=true}
 };
 })();
