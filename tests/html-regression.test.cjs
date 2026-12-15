@@ -217,3 +217,26 @@ test('Manual race inputs restore only explicit same-race same-entrant fields',()
  assert.match(html,/solManualIdentities\.get\(k\)!==identity/);
  assert.match(html,/id="solManualReset"/);
 });
+
+
+test('Omura paired cloud restore is additive and preserves conflicting local predictions and outcomes',()=>{
+ const src=fs.readFileSync(path.join(__dirname,'..','omura-comment-history.js'),'utf8');
+ const start=src.indexOf('function omuraPairVector('),end=src.indexOf('// End pure Omura paired audit helpers.',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={day:s=>/^\d{4}-\d{2}-\d{2}$/.test(s),v5close:r=>Date.parse(r.closed_at+'+09:00')};
+ vm.createContext(sandbox);vm.runInContext(src.slice(start,end),sandbox);
+ const date='2026-12-15',close=date+'T20:00:00',time=date+'T19:55:00+09:00',a=Array(6).fill(1/6),scores=Array.from({length:6},()=>({score:4,value:0,observed:date+'T19:50:00+09:00'}));
+ const x={date,race:12,close,time,model:'trained',ids:['1234','2345','3456','4567','5678','6789'],motors:[1,2,3,4,5,6],scores,a,b:a.slice(),outcome:null};
+ const o={status:'settled',winner:1,checked:date+'T20:30:00+09:00'};
+ assert.equal(sandbox.omuraPairValid(x),true);
+ let m=sandbox.omuraPairMerge([x],[x,{...x,race:11}]);assert.equal(m.rows.length,2);assert.equal(m.added,1);assert.equal(m.settled,0);assert.equal(m.conflicts.length,0);
+ m=sandbox.omuraPairMerge([x],[{...x,outcome:o}]);assert.equal(m.settled,1);assert.equal(m.rows[0].outcome.winner,1);assert.equal(x.outcome,null);
+ m=sandbox.omuraPairMerge([{...x,outcome:o}],[x]);assert.equal(m.rows[0].outcome.winner,1);
+ m=sandbox.omuraPairMerge([x],[{...x,time:date+'T19:56:00+09:00',outcome:o}]);assert.equal(m.conflicts.length,1);assert.equal(m.rows[0].time,time);assert.equal(m.rows[0].outcome,null);
+ m=sandbox.omuraPairMerge([{...x,outcome:o}],[{...x,outcome:{...o,winner:2}}]);assert.equal(m.conflicts.length,1);assert.equal(m.rows[0].outcome.winner,1);
+ assert.throws(()=>sandbox.omuraPairMerge([x],[{...x,a:[1]}]));
+ assert.match(src,/await pairCloudRead\(name,session\);pairVerified\.add\(name\)/);
+ assert.match(src,/v30hash\(bytes\)!==m\[1\]/);
+ assert.match(src,/v30put\('omura-rating-pair-v1',record\)/);
+ assert.match(src,/id="omhPairCloudAuto"/);
+});
