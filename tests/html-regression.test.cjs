@@ -435,3 +435,30 @@ test('rank missing-input audit partitions base omissions and allows overlapping 
  const rows=Array.from({length:6},(_,i)=>({lane:i+1,course:i+1,method:'履歴推定',n:5,st:.15})),badST=rows.map((v,i)=>i? v:{...v,n:4}),badCourse=rows.map(v=>({...v,course:null})),both=badST.map(v=>({...v,course:null}));
  const z=sandbox.rankMissingMake();sandbox.rankMissingCollect(z,{},badST,null,{});sandbox.rankMissingCollect(z,{},badCourse,null,{});sandbox.rankMissingCollect(z,{},both,null,null);sandbox.rankMissingCollect(z,{},rows,{lane:1,joint:null},{});sandbox.rankMissingCollect(z,{},rows,{lane:1,joint:'ok'},{});assert.equal(z.total,5);assert.equal(z.eligible,2);assert.equal(z.st,1);assert.equal(z.course,1);assert.equal(z.both,1);assert.equal(z.noProfile,1);assert.equal(z.joint,1);assert.equal(z.ex,1);assert.equal(z.motor,1);assert.equal(z.grade,1);
 });
+
+
+test('ST history coverage uses strictly prior days and expires each fixed window independently',()=>{
+ const start=html.indexOf('function rankCoverageMake()'),end=html.indexOf('// End rank history coverage helpers.',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={v7date:(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString().slice(0,10)};
+ vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const w=sandbox.rankCoverageMake(),ids=['1','2','3','4','5','6'];
+ const old=new Map(ids.map(id=>[id,5])),recent=new Map(ids.slice(0,5).map(id=>[id,5]));
+ sandbox.rankCoveragePush(w,'2026-12-01',100,old);
+ sandbox.rankCoveragePush(w,'2026-12-08',50,recent);
+ sandbox.rankCoveragePush(w,'2026-12-09',50,new Map());
+ sandbox.rankCoverageExpire(w,'2026-12-10');
+ sandbox.rankCoverageDay(w);
+ sandbox.rankCoverageCollect(w,ids,true);
+ assert.equal(w[0].full,0);assert.equal(w[0].histogram[5],1);
+ assert.equal(w[1].full,1);assert.equal(w[1].courseFull,1);
+ sandbox.rankCoveragePush(w,'2026-12-10',50,new Map([['6',5]]));
+ sandbox.rankCoverageExpire(w,'2026-12-11');
+ sandbox.rankCoverageCollect(w,ids,false);
+ assert.equal(w[0].full,1);assert.equal(w[0].courseFull,0);
+ assert.equal(w[1].full,2);
+ assert.equal(w[1].courseFull,1);
+ assert.equal(w[0].total,2);
+ assert.match(sandbox.rankCoverageText(w,'2026-12-10','2026-12-12',0),/90日/);
+ const empty=sandbox.rankCoverageMake();sandbox.rankCoverageCollect(empty,ids,true);assert.equal(empty[0].unavailable,1);assert.equal(empty[0].full,0);
+});
