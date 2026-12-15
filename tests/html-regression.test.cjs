@@ -371,3 +371,25 @@ test('frozen inside-rank trial reproduces holdout estimates and refuses invalid 
  assert.match(html,/id="solInsideCapture"/);
  assert.match(html,/id="solFastFreezeInside"/);
 });
+
+
+test('inside rank cloud merge preserves first observation and refuses conflicting outcomes or models',()=>{
+ const start=html.indexOf('const rankCloudLabel='),end=html.indexOf('// End rank cloud merge helpers.',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={rankTrialValid:x=>!!x&&typeof x.date==='string'&&Array.isArray(x.p)};
+ vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const x={date:'2026-12-16',venue:24,race:1,close:'2026-12-16T10:00:00',time:'2026-12-16T00:55:00Z',modelSaved:'2026-12-15T12:00:00Z',lane:1,ids:['1234','2345','3456','4567','5678','6789'],level:'C',p:Array.from({length:3},()=>[.6,.2,.1,.1]),actual:null};
+ let m=sandbox.rankCloudMerge([x],[x,{...x,race:2}]);assert.equal(m.added,1);assert.equal(m.rows.length,2);
+ m=sandbox.rankCloudMerge([x],[{...x,actual:3}]);assert.equal(m.settled,1);assert.equal(m.rows[0].actual,3);assert.equal(x.actual,null);
+ m=sandbox.rankCloudMerge([{...x,actual:3}],[x]);assert.equal(m.rows[0].actual,3);
+ m=sandbox.rankCloudMerge([x],[{...x,time:'2026-12-16T00:56:00Z',actual:3}]);assert.equal(m.conflicts.length,1);assert.equal(m.rows[0].actual,null);
+ m=sandbox.rankCloudMerge([{...x,actual:3}],[{...x,actual:4}]);assert.equal(m.conflicts.length,1);assert.equal(m.rows[0].actual,3);
+ const a={version:1,saved:'first'},b={version:1,saved:'second'};
+ assert.equal(sandbox.rankCloudModelChoice(null,[a,a]).restore,true);
+ assert.equal(sandbox.rankCloudModelChoice(null,[a,b]).model,null);
+ assert.equal(sandbox.rankCloudModelChoice(a,[b]).model,a);
+ assert.equal(sandbox.rankCloudModelChoice(a,[b]).conflict,true);
+ assert.match(html,/await rankCloudRead\(name,session\);rankCloudSeen\.add\(name\)/);
+ assert.match(html,/await v30hash\(bytes\)!==match\[1\]/);
+ assert.match(html,/id="solFastRankCloudAuto"/);
+});
