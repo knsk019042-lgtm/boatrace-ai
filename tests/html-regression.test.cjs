@@ -503,3 +503,18 @@ test('ST stability groups matched absolute errors without selecting individual r
  assert.equal(sandbox.rankSTStabilitySummary(z.players,3)[0].median,null);
  sandbox.rankSTStabilityCollect(z,'2026-12-17',['1','1','3','4','5','6'],p,a);assert.equal(z.skipped,1);assert.equal(z.n,12);
 });
+
+
+test('ST history strata count valid observations and pair public averages only on same boats',()=>{
+ const start=html.indexOf('function rankSTStrataMake()'),end=html.indexOf('// End ST strata statistics.',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={num:x=>x==null?null:Number(x)};vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const z=sandbox.rankSTStrataMake(),g=z.count[0];
+ sandbox.rankSTStrataAdd(g,[null,.15,.18,.19,.20],.15,.20);
+ sandbox.rankSTStrataAdd(g,[null,.16,.17,.18,.19],.15,null);
+ assert.equal(g.n,2);assert.equal(g.metrics[0].n,0);assert.equal(g.metrics[1].n,2);assert.equal(g.metrics[1].paired,1);assert.ok(Math.abs(g.metrics[1].publicAbs-.05)<1e-10);
+ const queue=[{date:'2026-12-01',daily:new Map([['1',[]]])},{date:'2026-12-15',daily:new Map([['2',[]]])}];
+ assert.equal(sandbox.rankSTStrataAge(queue,'1','2026-12-16'),3);assert.equal(sandbox.rankSTStrataAge(queue,'2','2026-12-16'),0);assert.equal(sandbox.rankSTStrataAge(queue,'3','2026-12-16'),5);
+ const a=new Float64Array(27);a[0]=5;a[1]=.75;a[26]=.1125;
+ assert.equal(sandbox.rankSTStrataSD(a),0);assert.equal(sandbox.rankSTStrataSD(null),4);
+});
