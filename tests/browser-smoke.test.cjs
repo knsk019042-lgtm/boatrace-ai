@@ -307,7 +307,13 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
       assert.equal(await page.locator('#solCompactTri .sol-compact-pick').count(),4);
       assert.equal(await page.locator('#solCompactPair .sol-compact-pick').count(),2);
       assert.equal(await page.locator('#solCompactTrio .sol-compact-pick').count(),1);
-      assert.ok(await page.locator('#solCompactHole .sol-compact-pick').count()<=3);
+      assert.ok(await page.locator('#solCompactHole .sol-compact-pick').count()<=6);
+      const oddsStudy=await page.evaluate(()=>{
+        const q={comb:['2-1-3','2-1-4','2-1-5','2-1-6','2-3-4','2-3-5','2-3-6'].map(key=>({key,p:.02}))};
+        const full=Object.fromEntries(q.comb.map(x=>[x.key,60]));
+        return {missing:solCompactHoleStudy(q,1,new Set(),{}).length,full:solCompactHoleStudy(q,1,new Set(),full).length,exacta:solParseManualOdds('1-2 4.5','exacta'),trio:solParseManualOdds('3=2=1 3.2','trio')};
+      });
+      assert.deepEqual(oddsStudy,{missing:3,full:6,exacta:{'1-2':4.5},trio:{'1-2-3':3.2}});
       assert.match(await page.locator('#solCompactPair').textContent(),/未算出/);
       assert.match(await page.locator('#solCompactPast').textContent(),/従来方式・3連単5点/);
       assert.deepEqual(errors,[],'uncaught browser errors');
