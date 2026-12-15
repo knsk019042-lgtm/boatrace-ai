@@ -3254,4 +3254,88 @@ pRefresh().then(()=>{if(!document.hidden&&pe('Auto').checked)pCapture();else if(
 
 })();
 </script>
+<script>
+// Read-only retrospective audit of the relative ST candidate. Never changes the live or frozen research model.
+(()=>{
+'use strict';
+const anchor=document.getElementById('solFastReport')?.parentElement;
+if(!anchor)return;
+const box=document.createElement('details');box.className='sol-fold';
+box.innerHTML='<summary>スリット相対補正の効果検証（研究用）</summary><p class="muted">端末の保存データのみ。直近30・90・365日を7日ずつ区切り、各区間の直前7日だけで学習・採否判定。同じ未学習レースで共通基準・補正候補・採用条件付き補正を比較します。最終配信展示による事後研究で、締切前取得率や本番予測精度を保証しません。現行予想・固定A/C・購入記録は変更しません。</p><div class="flex"><label>対象期間<select id="solSlitAuditDays"><option value="30" selected>直近30日</option><option value="90">直近90日</option><option value="365">直近365日</option></select></label><button type="button" id="solSlitAuditRun">補正効果の検証を開始</button><button type="button" id="solSlitAuditStop" disabled>停止</button></div><p id="solSlitAuditStatus" role="status">未実行</p><pre id="solSlitAuditReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
+anchor.insertAdjacentElement('afterend',box);
+const e=id=>document.getElementById('solSlitAudit'+id);
+function slitAuditStats(){return {n:0,eligible:0,applied:0,loss:[0,0,0],first:[0,0,0],brier:[0,0,0]}}
+function slitAuditAdd(g,qs,actual,eligible,applied){
+ const key=actual.map(i=>i+1).join('-');g.n++;g.eligible+=Number(eligible);g.applied+=Number(applied);
+ qs.forEach((q,i)=>{
+  g.loss[i]-=Math.log(Math.max(q.comb.find(t=>t.key===key)?.p||0,1e-12));
+  g.first[i]+=Number(q.p.indexOf(Math.max(...q.p))===actual[0]);
+  g.brier[i]+=q.p.reduce((sum,p,j)=>sum+(p-Number(j===actual[0]))**2,0);
+ });
+}
+const rate=(n,d)=>d?(100*n/d).toFixed(1)+'% ('+n+'/'+d+')':'—';
+const line=(label,g)=>label+'：'+g.n+'R／候補差あり '+rate(g.eligible,g.n)+'／採用条件通過 '+rate(g.applied,g.n)+(g.n?'／3連単対数損失 '+g.loss.map(v=>(v/g.n).toFixed(4)).join(' → ')+'／1着一致 '+g.first.map(v=>rate(v,g.n)).join(' → ')+'／1着Brier '+g.brier.map(v=>(v/g.n).toFixed(4)).join(' → '):'');
+async function run(){
+ if(v21busy){e('Status').textContent='別の研究処理が実行中です';return}
+ v21busy=true;v21stop=false;v23lock(true);e('Run').disabled=true;e('Stop').disabled=false;e('Report').textContent='';
+ try{
+  const end=jst(),span=Number(e('Days').value);if(![30,90,365].includes(span))throw Error('期間不正');
+  const start=v7date(end,-span),db=await v21db(),keys=new Set(await v23keys(end,v7date(start,-7))),cache=new Map();
+  const total=slitAuditStats(),full=slitAuditStats(),partial=slitAuditStats(),venues=Array.from({length:24},slitAuditStats);
+  let scanned=0,invalid=0,days=0,missing=0,untrained=0,untrainedDays=0,courseMissing=0,historyMissing=0,noDiff=0,gateFull=0,gatePartial=0,blocks=0;
+  async function read(d){
+   if(cache.has(d))return cache.get(d);
+   const rows=[],seen=new Set();
+   if(keys.has(d))for(const row of await v24day(db,d)){
+    const r=row?.raw,v=Number(r?.stadium_number),n=Number(r?.race_number),id=d+'/'+v+'/'+n;
+    if(!v24valid(row,d)||r?.date!==d||!Number.isInteger(v)||v<1||v>24||!Number.isInteger(n)||n<1||n>12||seen.has(id)||!v7eligible(r)||!order(r)){if(d>=start)invalid++;continue}
+    seen.add(id);rows.push({date:d,x:feature(r),o:order(r),raw:r});
+   }
+   cache.set(d,rows);return rows;
+  }
+  for(let block=start;block<end;block=v7date(block,7)){
+   if(v21stop)throw Error('停止しました。途中結果は表示しません');
+   const warm=v7date(block,-7),prior=[];
+   for(let d=warm;d<block;d=v7date(d,1))prior.push(...await read(d));
+   for(const d of cache.keys())if(d<warm)cache.delete(d);
+   const priorDays=new Set(prior.map(x=>x.date)).size;
+   let w=null,habit=null,context=null,gate=null;
+   if(priorDays>=5&&prior.length>=200){
+    e('Status').textContent='学習・採否判定 '+block+'／比較済 '+total.n+'R';
+    await new Promise(resolve=>setTimeout(resolve,0));
+    const items=[];for(let d=warm;d<block;d=v7date(d,1))items.push(...v19records((await read(d)).map(x=>x.raw),d));
+    w=await v21train(prior,'スリット補正研究・直前7日学習');
+    if(v21stop)throw Error('停止しました');
+    habit=v18validate(prior);context=v19validate(prior,items,block);
+    gate=v58slitCheck(prior,items,habit,context);blocks++;
+    gateFull+=Number(!!gate.modes?.full?.use);gatePartial+=Number(!!gate.modes?.partial?.use);
+   }
+   for(let d=block;d<end&&d<v7date(block,7);d=v7date(d,1)){
+    if(v21stop)throw Error('停止しました');
+    if(!keys.has(d)){missing++;continue}
+    days++;const rows=await read(d);scanned+=rows.length;
+    if(!w){untrained+=rows.length;untrainedDays++;continue}
+    for(let i=0;i<rows.length;i++){
+     const x=rows[i],r=x.raw,input=v58slitInput(r,null,habit.prof),z=v58slitCandidate(r,null,habit.prof);
+     const h=habit.use?v18adjust(r,null,habit.prof).map(a=>a.st+a.course):Array(6).fill(0),c=context.use?v19context(r,context.players).map(a=>a.adjust):Array(6).fill(0),a=h.map((v,j)=>v+c[j]);
+     const base=probabilities(x.x,w,a),candidate=probabilities(x.x,w,a.map((v,j)=>v+z[j])),eligible=z.some(v=>Math.abs(v)>.001),applied=eligible&&!!gate.modes?.[input.mode]?.use;
+     const qs=[base,candidate,applied?candidate:base];
+     slitAuditAdd(total,qs,x.o,eligible,applied);slitAuditAdd(venues[Number(r.stadium_number)-1],qs,x.o,eligible,applied);
+     if(input.mode==='full')slitAuditAdd(full,qs,x.o,eligible,applied);
+     else if(input.mode==='partial')slitAuditAdd(partial,qs,x.o,eligible,applied);
+     else if(input.reason==='展示進入未確認')courseMissing++;else historyMissing++;
+     if(input.mode&&!eligible)noDiff++;
+     if(i%50===49){if(v21stop)throw Error('停止しました');await new Promise(resolve=>setTimeout(resolve,0))}
+    }
+    e('Status').textContent='検証中 '+d+'／比較済 '+total.n+'R';await new Promise(resolve=>setTimeout(resolve,0));
+   }
+  }
+  if(!total.n)throw Error('比較可能な保存データがありません。直前7日の履歴も必要です');
+  const lines=['対象 '+start+'〜'+v7date(end,-1),'保存 '+days+'/'+span+'日（未保存 '+missing+'日）／有効走査 '+scanned+'R／無効・重複除外 '+invalid+'件','学習不足による比較除外 '+untrained+'R・'+untrainedDays+'日','各数値の順：共通基準 → 補正候補 → 採用条件付き補正','共通基準は着順モデルと既存の個人ST・会場風波補正のみ。モーター履歴追加補正・直近成績補正・手入力は再現していません。本番の完全再現ではありません。','【全比較】',line('全対象',total),line('全6艇履歴',full),line('一部3〜5艇履歴',partial),'【見送り内訳】','展示進入未確認 '+rate(courseMissing,total.n),'履歴不足 '+rate(historyMissing,total.n),'候補差なし '+rate(noDiff,total.n),'候補差あり・採否条件未通過 '+rate(total.eligible-total.applied,total.n),'直前データによる採用判定：全艇 '+gateFull+'/'+blocks+'区間／一部 '+gatePartial+'/'+blocks+'区間','【会場別（場コード）】',...venues.map((g,i)=>line(String(i+1).padStart(2,'0'),g)),'対数損失・Brierは小さいほど良い。少数・未保存期間・最終展示利用に注意。研究結果を理由にモデルや採否条件を自動変更しません。'];
+  e('Report').textContent=lines.join('\n');e('Status').textContent='比較検証完了（研究のみ・本番未変更）';
+ }catch(err){e('Status').textContent='検証未完了：'+err.message}finally{v21busy=false;v23lock(false);e('Run').disabled=false;e('Stop').disabled=true}
+}
+e('Run').onclick=run;e('Stop').onclick=()=>{v21stop=true};
+})();
+</script>
 <script src="/omura-comment-history.js"></script></body></html>
