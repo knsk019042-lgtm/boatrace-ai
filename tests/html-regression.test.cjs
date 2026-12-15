@@ -107,3 +107,27 @@ test('Omura live comments use verified day, identity, motor and pre-close observ
  assert.match(html,/const supported=new Set\(\[6,7,10,13,14,19,20,21,23,24\]\)/);
  assert.match(html,/v===24\?'\/api\/omura-comment-history\?date='/);
 });
+
+
+test('Omura outcome audit excludes late observations, other days, mismatched identity and abnormal results',()=>{
+ const src=fs.readFileSync(path.join(__dirname,'..','omura-comment-history.js'),'utf8');
+ const start=src.indexOf('function omuraOutcomeRows('),end=src.indexOf('// End pure Omura outcome helpers.',start);
+ assert.ok(start>=0&&end>start);
+ const vStart=src.indexOf('const day=s=>'),vEnd=src.indexOf('const key=x=>',vStart);
+ const sandbox={v5close:r=>Date.parse(r.closed_at+'+09:00'),order:()=>[0,1,2]};
+ vm.createContext(sandbox);vm.runInContext(src.slice(vStart,vEnd)+src.slice(start,end),sandbox);
+ const date='2026-12-15',now=Date.parse(date+'T21:00:00+09:00'),r={date,stadium_number:24,race_number:11,closed_at:date+'T20:00:00',racers:{},result:{racers:{}},preview:{racers:{}}};
+ for(let i=1;i<=6;i++){r.racers[i]={number:String(1230+i),name:'架空'+i,motor_number:i};r.result.racers[i]={place_number:i,course_number:i,start_timing:i===2?null:.15};r.preview.racers[i]={exhibition_time:6.75}}
+ const row=(i,extra={})=>({date,venue:24,player:String(1230+i),name:'架空'+i,motor:i,score:4,comment:'架空のコメント',cycle:null,observed:date+'T19:00:00+09:00',...extra});
+ const h=[row(1,{score:3}),row(1,{score:5,observed:date+'T19:30:00+09:00'}),row(1,{score:7,observed:date+'T20:00:00+09:00'}),row(2),row(3,{motor:99}),row(4,{name:'別人'}),row(5,{date:'2026-12-14',observed:'2026-12-14T19:00:00+09:00'}),row(6,{observed:date+'T20:01:00+09:00'})];
+ const a=sandbox.omuraOutcomeRows(h,[r,r,{...r,race_number:10,stadium_number:23}],now);
+ assert.equal(a.stats.races,1);assert.equal(a.stats.eligible,1);assert.equal(a.stats.matched,2);assert.equal(a.stats.missing,4);
+ assert.equal(a.lanes[0].score,5);assert.equal(a.lanes[1].st,null);
+ const g=sandbox.omuraOutcomeSummary(a.lanes);
+ assert.equal(g[4].win,1);assert.equal(g[3].top2,1);assert.equal(g[3].stN,0);
+ assert.equal(sandbox.omuraOutcomeSummary(a.lanes,2)[4].n,0);
+ const abnormal=sandbox.omuraOutcomeRows(h,[{...r,result:{...r.result,remarks:'返還'}}],now);
+ assert.equal(abnormal.stats.excluded,1);assert.equal(abnormal.lanes.length,0);
+ assert.equal(sandbox.omuraOutcomeRows(h,[r],Date.parse(date+'T19:59:00+09:00')).stats.unconfirmed,1);
+ assert.equal(sandbox.omuraOutcomeRows([row(1),row(1,{score:6})],[r],now).lanes.length,0);
+});
