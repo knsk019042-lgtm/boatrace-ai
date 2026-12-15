@@ -314,6 +314,17 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         return {missing:solCompactHoleStudy(q,1,new Set(),{}).length,full:solCompactHoleStudy(q,1,new Set(),full).length,exacta:solParseManualOdds('1-2 4.5','exacta'),trio:solParseManualOdds('3=2=1 3.2','trio')};
       });
       assert.deepEqual(oddsStudy,{missing:3,full:6,exacta:{'1-2':4.5},trio:{'1-2-3':3.2}});
+      const morningOdds=await page.evaluate(()=>{
+        const day='2026-12-16',r={date:day,closed_at:day+' 15:00:00'};
+        const ms=h=>Date.parse(day+'T'+h+':00:00+09:00'),snap=(h,odds)=>({observedMs:ms(h),odds});
+        const old={trifecta:snap('08',{'1-2-3':12}),exacta:snap('08',{'1-2':4})};
+        const fresh={trifecta:snap('09',{'1-2-3':15}),trio:snap('16',{'1-2-3':5})};
+        const m=solOddsMerge(r,old,fresh,ms('10'));
+        const retained=solOddsMerge(r,m,{},ms('11'));
+        const closed=solOddsMerge(r,m,{},ms('15'));
+        return {trifecta:m.trifecta?.odds['1-2-3'],exacta:m.exacta?.odds['1-2'],future:!!m.trio,retained:retained.trifecta?.odds['1-2-3'],closed:Object.keys(closed).length};
+      });
+      assert.deepEqual(morningOdds,{trifecta:15,exacta:4,future:false,retained:15,closed:0});
       assert.match(await page.locator('#solCompactPair').textContent(),/未算出/);
       assert.match(await page.locator('#solCompactPast').textContent(),/従来方式・3連単5点/);
       assert.deepEqual(errors,[],'uncaught browser errors');
