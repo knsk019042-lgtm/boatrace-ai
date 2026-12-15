@@ -393,3 +393,26 @@ test('inside rank cloud merge preserves first observation and refuses conflictin
  assert.match(html,/await v30hash\(bytes\)!==match\[1\]/);
  assert.match(html,/id="solFastRankCloudAuto"/);
 });
+
+
+test('automatic rank settlement selects only elapsed observations and rotates pending dates',()=>{
+ const start=html.indexOf('const rankSettleAttempts='),end=html.indexOf('// End rank auto-settlement helpers.',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={v5close:r=>Date.parse(r.closed_at),rankTrialOutcome:(x,r,now)=>r.valid&&now>=Date.parse(x.close)?r.actual:null};
+ vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const now=Date.parse('2026-12-16T12:00:00Z'),x={date:'2026-12-16',venue:24,race:1,close:'2026-12-16T11:50:00Z',actual:null,p:[[.6,.2,.1,.1]]};
+ const older={...x,date:'2026-12-15',close:'2026-12-15T11:50:00Z'},oldest={...x,date:'2026-12-14',close:'2026-12-14T11:50:00Z'},recent={...x,date:'2026-12-16',race:2,close:'2026-12-16T11:59:00Z'};
+ const rows=[x,older,oldest,recent,{...x,date:'2026-12-13',actual:1}];
+ assert.deepEqual(Array.from(sandbox.rankSettleDates(rows,now,true,new Map())),['2026-12-14','2026-12-15']);
+ assert.deepEqual(Array.from(sandbox.rankSettleDates(rows,now,true,new Map([['2026-12-14',now],['2026-12-15',now]]))),['2026-12-16','2026-12-14']);
+ assert.equal(sandbox.rankSettleDates([recent],now,true,new Map()).length,0);
+ assert.equal(sandbox.rankSettleDates([recent],now,false,new Map()).length,1);
+ const r={date:x.date,stadium_number:24,race_number:1,actual:4,valid:true};
+ const result=sandbox.rankSettleUpdates([x],[r],x.date,now);
+ assert.equal(result.length,1);assert.equal(result[0].actual,4);assert.equal(x.actual,null);assert.equal(result[0].p,x.p);
+ assert.equal(sandbox.rankSettleUpdates([x],[r,r],x.date,now).length,0);
+ assert.equal(sandbox.rankSettleUpdates([x],[{...r,valid:false}],x.date,now).length,0);
+ assert.equal(sandbox.rankSettleUpdates([{...x,actual:2}],[r],x.date,now).length,0);
+ assert.match(html,/rankCloudMerge\(rankTrialRead\(\),updates\)/);
+ assert.match(html,/setInterval\(rankSettleTick,30000\)/);
+});
