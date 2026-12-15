@@ -192,16 +192,32 @@ function omuraPairStats(rows){
  }
  return out;
 }
+// Restore only identical prediction snapshots, or previously missing race records.
+function omuraPairMerge(local,incoming){
+ if(!Array.isArray(local)||!Array.isArray(incoming)||![...local,...incoming].every(omuraPairValid))throw Error('比較記録の形式不一致');
+ const key=x=>x.date+'/24/'+x.race,signature=x=>JSON.stringify([x.date,x.race,x.close,x.time,x.model,x.ids,x.motors,x.scores.map(s=>[s.score,s.value,s.observed]),x.a,x.b]);
+ const map=new Map(local.map(x=>[key(x),x]));let added=0,settled=0;const conflicts=new Set();
+ if(map.size!==local.length)throw Error('端末の比較記録が重複しています');
+ for(const x of incoming){
+  const k=key(x),old=map.get(k);
+  if(!old){map.set(k,x);added++;continue}
+  if(signature(old)!==signature(x)){conflicts.add(k);continue}
+  if(!old.outcome&&x.outcome){map.set(k,{...old,outcome:x.outcome});settled++}
+  else if(old.outcome&&x.outcome&&(old.outcome.status!==x.outcome.status||old.outcome.winner!==x.outcome.winner))conflicts.add(k);
+ }
+ if(map.size>5000)throw Error('比較記録の上限超過（既存履歴保持）');
+ return {rows:[...map.values()],added,settled,conflicts:[...conflicts]};
+}
 // End pure Omura paired audit helpers.
 if(researchRoot){
  const PAIRKEY='sol-omura-rating-pair-v1',pair=document.createElement('details');pair.className='sol-fold';pair.id='omhPairResearch';
- pair.innerHTML='<summary>大村・公式評価補正 A/B 比較（独立研究）</summary><p class="muted">A＝補正なし、B＝現在の公式評価補正のみ追加。同じ入力・重み・時点で比較。大村の選択レースで6艇の評価が有効、締切7分以内に最初に分析した1件を端末保存。後から予測を再作成しません。アプリを閉じている間は記録・照合しません。モデル自動変更なし。</p><div class="flex"><button type="button" id="omhPairRun">確定結果を照合</button><label>集計対象<select id="omhPairModel"><option value="">全モデル</option><option value="trained">学習済み</option><option value="heuristic">仮ルール</option></select></label><button type="button" id="omhPairExport">研究記録をJSON保存</button></div><p id="omhPairStatus" role="status"></p><p id="omhPairSummary" class="note" style="white-space:pre-wrap"></p><div class="tablewrap"><table><thead><tr><th>日付</th><th>照合数</th><th>A 1着一致</th><th>B 1着一致</th><th>A 対数損失</th><th>B 対数損失</th><th>A Brier</th><th>B Brier</th><th>未確定／除外</th></tr></thead><tbody id="omhPairTable"></tbody></table></div><p class="muted">対数損失・Brier（6艇の二乗誤差合計）は小さいほど良い。1着一致は最大確率の艇（同率は艇番順）。少数例では採否を判断せず、選択レースのみの標本です。</p>';
+ pair.innerHTML='<summary>大村・公式評価補正 A/B 比較（独立研究）</summary><p class="muted">A＝補正なし、B＝現在の公式評価補正のみ追加。同じ入力・重み・時点で比較。大村の選択レースで6艇の評価が有効、締切7分以内に最初に分析した1件を端末保存。後から予測を再作成しません。アプリを閉じている間は記録・照合しません。ログイン中は独立したクラウド保存・追加復元もできます。モデル自動変更なし。</p><div class="flex"><button type="button" id="omhPairRun">確定結果を照合</button><label>集計対象<select id="omhPairModel"><option value="">全モデル</option><option value="trained">学習済み</option><option value="heuristic">仮ルール</option></select></label><button type="button" id="omhPairExport">研究記録をJSON保存</button></div><p id="omhPairStatus" role="status"></p><p id="omhPairCloudStatus" class="muted" role="status"></p><div class="flex"><label><input type="checkbox" id="omhPairCloudAuto" checked> ログイン中に自動保存・追加復元</label><button type="button" id="omhPairCloud">クラウド同期</button></div><p class="muted">同じレースの異なる予測や結果は上書きせず競合として通知します。端末記録も保持します。</p><p id="omhPairSummary" class="note" style="white-space:pre-wrap"></p><div class="tablewrap"><table><thead><tr><th>日付</th><th>照合数</th><th>A 1着一致</th><th>B 1着一致</th><th>A 対数損失</th><th>B 対数損失</th><th>A Brier</th><th>B Brier</th><th>未確定／除外</th></tr></thead><tbody id="omhPairTable"></tbody></table></div><p class="muted">対数損失・Brier（6艇の二乗誤差合計）は小さいほど良い。1着一致は最大確率の艇（同率は艇番順）。少数例では採否を判断せず、選択レースのみの標本です。</p>';
  researchRoot.append(pair);
  const pe=id=>document.getElementById('omhPair'+id);
- let pairBusy=false;
+ let pairBusy=false,pairCloudBusy=false,pairCloudSession=null,pairCloudLast=0,pairCloudDirty=true;const pairVerified=new Set(),pairConflicts=new Set();
  const pairKey=x=>x.date+'/24/'+x.race;
  function pairRead(){const raw=localStorage.getItem(PAIRKEY);if(!raw)return [];const a=JSON.parse(raw);if(!Array.isArray(a)||a.length>5000||!a.every(omuraPairValid)||new Set(a.map(pairKey)).size!==a.length)throw Error('研究記録の形式不一致（既存データ保持）');return a}
- function pairSave(a){if(a.length>5000)throw Error('研究記録が上限に達しました。JSON保存してください');localStorage.setItem(PAIRKEY,JSON.stringify(a))}
+ function pairSave(a){if(a.length>5000)throw Error('研究記録が上限に達しました。JSON保存してください');localStorage.setItem(PAIRKEY,JSON.stringify(a));pairCloudDirty=true}
  function pairDraw(){
   try{
    const all=pairRead(),rows=all.filter(x=>!pe('Model').value||x.model===pe('Model').value),s=omuraPairStats(rows),fmt=(v,n)=>n?(v/n).toFixed(4):'—',pct=(v,n)=>n?(100*v/n).toFixed(1)+'%':'—';
@@ -239,6 +255,65 @@ if(researchRoot){
    pe('Status').textContent='今回照合 '+done+'件／取得失敗 '+failed.length+'日'+(failed.length?'（'+failed.join('／')+'）':'')+'。未確定は次回再照合。';
   }finally{pairBusy=false;pe('Run').disabled=false;pairDraw()}
  }
+ const pairCloudFormat='sol-omura-rating-pair-cloud-v1',pairCloudPattern=/^research-v30-omura-rating-pair-v1-([a-f0-9]{64})\.json\.gz$/;
+ function pairSessionGuard(session){if(v29session!==session||!canSync())throw Error('ログイン状態が変わりました')}
+ async function pairCloudRead(name,session){
+  const m=pairCloudPattern.exec(name);if(!m)throw Error('ファイル名不一致');
+  pairSessionGuard(session);
+  const r=await v29request('/storage/v1/object/authenticated/'+v29bucket+'/'+encodeURIComponent(name),{signal:AbortSignal.timeout(15000)});
+  const reader=r.body.pipeThrough(new DecompressionStream('gzip')).getReader(),parts=[];let length=0;
+  try{for(;;){const x=await reader.read();if(x.done)break;length+=x.value.byteLength;if(length>65536)throw Error('比較ファイル容量超過');parts.push(x.value)}}finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+  const bytes=new Uint8Array(length);let pos=0;for(const p of parts){bytes.set(p,pos);pos+=p.byteLength}
+  if(await v30hash(bytes)!==m[1])throw Error('ハッシュ不一致');
+  const data=JSON.parse(new TextDecoder().decode(bytes));if(data.format!==pairCloudFormat||!omuraPairValid(data.row))throw Error('比較記録の形式不一致');
+  pairSessionGuard(session);return data.row;
+ }
+ async function pairCloud(auto=false){
+  if(auto&&(!pe('CloudAuto').checked||document.hidden))return;
+  if(!canSync()){pe('CloudStatus').textContent='保存・設定からログインすると比較記録の同期を開始できます。';return}
+  if(pairCloudBusy||cloudBusy||v29busy||v30running)return;
+  pairCloudBusy=true;cloudBusy=true;pe('Cloud').disabled=true;pairCloudLast=Date.now();
+  const session=v29session;
+  if(pairCloudSession!==session){pairCloudSession=session;pairVerified.clear();pairConflicts.clear()}
+  try{await v29action(async()=>{
+   try{
+    pairRead();const names=new Set();let capped=false;
+    for(let offset=0;offset<10000;offset+=100){
+     pairSessionGuard(session);
+     const r=await v29request('/storage/v1/object/list/'+v29bucket,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:'',limit:100,offset,sortBy:{column:'name',order:'asc'},search:'research-v30-omura-rating-pair-v1-'}),signal:AbortSignal.timeout(15000)}),a=await r.json();
+     if(!Array.isArray(a))throw Error('一覧形式不一致');for(const f of a)if(pairCloudPattern.test(f.name))names.add(f.name);
+     if(a.length<100)break;if(offset===9900)capped=true;
+    }
+    let added=0,settled=0,saved=0,failed=0,firstError='';
+    const note=err=>{failed++;if(!firstError)firstError=String(err.message||err).slice(0,120)};
+    for(const name of [...names].filter(n=>!pairVerified.has(n)).sort().slice(0,20)){
+     if(auto&&document.hidden)break;
+     try{const row=await pairCloudRead(name,session),m=omuraPairMerge(pairRead(),[row]);if(m.added||m.settled)pairSave(m.rows);added+=m.added;settled+=m.settled;for(const k of m.conflicts)pairConflicts.add(k);pairVerified.add(name)}catch(err){note(err);pairSessionGuard(session)}
+    }
+    const rows=pairRead(),snapshot=JSON.stringify(rows);let waiting=0;
+    for(const row of rows){
+     pairSessionGuard(session);
+     const record={format:pairCloudFormat,row},hash=await v30hash(new TextEncoder().encode(JSON.stringify(record))),name='research-v30-omura-rating-pair-v1-'+hash+'.json.gz';
+     if(pairVerified.has(name))continue;
+     if(saved>=12||auto&&document.hidden){waiting++;continue}
+     try{
+      // Existing uploader is immutable and verifies bytes; read again to avoid trusting a cached receipt.
+      const z=await v30put('omura-rating-pair-v1',record);if(z.name!==name)throw Error('保存名不一致');
+      await pairCloudRead(name,session);pairVerified.add(name);names.add(name);saved++;
+     }catch(err){note(err);waiting++;pairSessionGuard(session)}
+    }
+    const remaining=[...names].filter(n=>!pairVerified.has(n)).length;
+    pairCloudDirty=!!(remaining||waiting||failed||JSON.stringify(pairRead())!==snapshot);
+    pe('CloudStatus').textContent='クラウド照合 '+pairVerified.size+'ファイル／今回保存 '+saved+'／追加復元 '+added+'／結果復元 '+settled+'／未確認 '+remaining+'／未保存 '+waiting+'／競合 '+pairConflicts.size+'／失敗 '+failed+(firstError?'：'+firstError:'')+(capped?'／一覧上限1万件':'')+'。'+(pairConflicts.size?'競合レース '+[...pairConflicts].slice(0,10).join('、')+'。':'')+'既存記録を保持。';
+   }catch(err){pairCloudDirty=true;pe('CloudStatus').textContent='クラウド同期未完了：'+err.message+'（端末記録保持）'}
+  })}finally{pairCloudBusy=false;cloudBusy=false;pe('Cloud').disabled=false;pairDraw()}
+ }
+ try{pe('CloudAuto').checked=localStorage.getItem('solOmuraPairCloudAuto')!=='0'}catch(err){}
+ pe('Cloud').onclick=()=>pairCloud();
+ pe('CloudAuto').onchange=()=>{try{localStorage.setItem('solOmuraPairCloudAuto',pe('CloudAuto').checked?'1':'0')}catch(err){}if(pe('CloudAuto').checked)pairCloud(true)};
+ function pairCloudTick(){if(!pe('CloudAuto').checked||document.hidden)return;if(!canSync()){if(pairCloudSession!==null){pairCloudSession=null;pairVerified.clear();pe('CloudStatus').textContent='再ログイン後に同期を再開します。'}return}const elapsed=Date.now()-pairCloudLast;if(pairCloudSession!==v29session||elapsed>=300000||pairCloudDirty&&elapsed>=30000)pairCloud(true)}
+ setInterval(pairCloudTick,10000);document.addEventListener('visibilitychange',pairCloudTick);pair.addEventListener('toggle',()=>{if(pair.open)pairCloudTick()});
+ pe('CloudStatus').textContent='保存・設定からログインすると自動同期します。';
  pe('Run').onclick=()=>pairSettle();pe('Model').onchange=pairDraw;
  pe('Export').onclick=()=>{try{const b=new Blob([JSON.stringify({format:PAIRKEY,rows:pairRead()},null,2)],{type:'application/json'}),url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download='SOL_OMURA_RATING_PAIR_'+jst()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(err){pe('Status').textContent='書出失敗：'+err.message}};
  pair.addEventListener('toggle',()=>{if(pair.open){pairDraw();pairSettle(true)}});
