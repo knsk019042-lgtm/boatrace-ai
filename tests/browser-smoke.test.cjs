@@ -36,7 +36,10 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
         for(const s of sections){assert.equal(s.hidden,s.tab!==tab,'hidden state: '+s.tab);assert.equal(s.visible,s.tab===tab,'visibility: '+s.tab);}
       }
       await page.locator('#solNav [data-sol-target="analysis"]').click();
-      assert.equal(await page.locator('#v58slitNote').isVisible(),true);
+      assert.equal(await page.locator('#solCompactPrediction').isVisible(),true);
+      assert.equal(await page.locator('#v58slitNote').isVisible(),false,'slit detail is collapsed by default');
+      await page.locator('#solPredictionOverview > details > summary').click();
+      assert.equal(await page.locator('#v58slitNote').isVisible(),true,'slit detail remains accessible');
       assert.equal(await page.locator('#v58slit').evaluate(el=>el.closest('section').dataset.solTab),'analysis');
       assert.equal(await page.locator('#solPredictionOverview').isVisible(),true);
       assert.equal(await page.locator('#solNav [data-sol-target="comments"]').count(),0);
@@ -299,6 +302,14 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
       assert.equal(await page.locator('#venue').inputValue(),'3');
       assert.equal(await page.locator('#race').inputValue(),'12');
       assert.match(await page.locator('#solSelection').textContent(),/江戸川/);
+      await page.locator('#solNav [data-sol-target="analysis"]').click();
+      await page.locator('#solCompactTri .sol-compact-pick').first().waitFor({state:'visible'});
+      assert.equal(await page.locator('#solCompactTri .sol-compact-pick').count(),4);
+      assert.equal(await page.locator('#solCompactPair .sol-compact-pick').count(),2);
+      assert.equal(await page.locator('#solCompactTrio .sol-compact-pick').count(),1);
+      assert.ok(await page.locator('#solCompactHole .sol-compact-pick').count()<=3);
+      assert.match(await page.locator('#solCompactPair').textContent(),/未算出/);
+      assert.match(await page.locator('#solCompactPast').textContent(),/従来方式・3連単5点/);
       assert.deepEqual(errors,[],'uncaught browser errors');
       await context.close();
     }finally{await browser.close();}
