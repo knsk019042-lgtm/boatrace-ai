@@ -78,6 +78,86 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSyncTi
 section.addEventListener('toggle',()=>{if(section.open)autoSyncTick()});
 
 
+// Omura retrospective research: read-only, same-day, pre-close archive observations.
+function omuraOutcomeRows(history,races,now=Date.now()){
+ const lanes=[],seen=new Set(),stats={races:0,eligible:0,unconfirmed:0,excluded:0,matched:0,missing:0};
+ const index=new Map();
+ for(const x of history){
+  if(!valid(x)||jstObserved(x.observed)!==x.date)continue;
+  const k=[x.date,x.player,x.motor].join('/');if(!index.has(k))index.set(k,[]);index.get(k).push(x);
+ }
+ function jstObserved(s){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(s))}
+ const number=x=>x==null||x===''?null:Number(x);
+ const norm=x=>String(x??'').normalize('NFKC').replace(/\s/g,'');
+ for(const r of races){
+  if(Number(r?.stadium_number)!==24||!day(r.date)||!Number.isInteger(Number(r.race_number))||Number(r.race_number)<1||Number(r.race_number)>12)continue;
+  const k=r.date+'/'+Number(r.race_number);if(seen.has(k))continue;seen.add(k);stats.races++;
+  const close=v5close(r),places=Array.from({length:6},(_,i)=>number(r.result?.racers?.[i+1]?.place_number));
+  if((r.result?.refunds||[]).length||/同着|返還|不成立|中止|欠場/.test(r.result?.remarks||'')){stats.excluded++;continue}
+  if(!Number.isFinite(close)||close>now||places.some(p=>!Number.isInteger(p)||p<1||p>6)||new Set(places).size!==6||!order(r)){stats.unconfirmed++;continue}
+  if(!Array.from({length:6},(_,i)=>r.racers?.[i+1]).every(a=>a&&/^\d{4}$/.test(String(a.number))&&Number(a.motor_number)>0&&norm(a.name))||new Set(Object.values(r.racers).map(a=>String(a.number))).size!==6){stats.excluded++;continue}
+  stats.eligible++;
+  for(let i=1;i<=6;i++){
+   const a=r.racers[i],b=r.result.racers[i],e=r.preview?.racers?.[i];
+   if(b.number!=null&&String(b.number)!==String(a.number)){stats.missing++;continue}
+   const candidates=(index.get([r.date,a.number,Number(a.motor_number)].join('/'))||[]).filter(x=>norm(x.name)===norm(a.name)&&Date.parse(x.observed)<close).sort((a,b)=>Date.parse(b.observed)-Date.parse(a.observed));
+   const x=candidates[0];if(!x||candidates.some(y=>Date.parse(y.observed)===Date.parse(x.observed)&&(y.score!==x.score||y.comment!==x.comment))){stats.missing++;continue}
+   const st=number(b.start_timing),ex=number(e?.exhibition_time),course=number(b.course_number);
+   lanes.push({date:r.date,race:Number(r.race_number),lane:i,course:Number.isInteger(course)&&course>=1&&course<=6?course:null,player:x.player,motor:x.motor,score:x.score,comment:x.comment,observed:x.observed,place:places[i-1],st:Number.isFinite(st)&&st>=0&&st<=1?st:null,ex:Number.isFinite(ex)&&ex>=5&&ex<=9?ex:null});
+   stats.matched++;
+  }
+ }
+ return {lanes,stats};
+}
+function omuraOutcomeSummary(lanes,course=null){
+ const group=Array.from({length:7},(_,i)=>({score:i+1,n:0,win:0,top2:0,top3:0,place:0,stN:0,st:0,exN:0,ex:0}));
+ for(const x of lanes){if(course!==null&&x.course!==course)continue;const g=group[x.score-1];if(!g)continue;g.n++;g.win+=+(x.place===1);g.top2+=+(x.place<=2);g.top3+=+(x.place<=3);g.place+=x.place;if(x.st!==null){g.stN++;g.st+=x.st}if(x.ex!==null){g.exN++;g.ex+=x.ex}}
+ return group;
+}
+// End pure Omura outcome helpers.
+const researchRoot=document.querySelector('main > section[data-sol-tab="research"]');
+if(researchRoot){
+ const research=document.createElement('details');research.className='sol-fold';research.id='omhOutcomeResearch';
+ research.innerHTML='<summary>大村・公式コメントとモーター評価の結果照合（研究）</summary><p class="muted">端末に保存された当日コメントのうち、締切より前に観測した最新記録だけを出走表・確定結果と照合します。評価点は公式7段階のまま。展示は結果配信時点の値で、締切前に観測した展示とは限りません。選手能力などの影響を含む記述集計であり、因果関係・予測性能は示しません。</p><div class="flex"><label>対象期間（今日を含む）<select id="omhOutcomeDays"><option value="7">7日</option><option value="14" selected>14日</option><option value="30">30日</option></select></label><button type="button" id="omhOutcomeRun">確定結果と照合</button><button type="button" id="omhOutcomeStop" disabled>停止</button></div><p id="omhOutcomeStatus" role="status"></p><label>本番進入コース別<select id="omhOutcomeCourse"><option value="">全コース</option>'+[1,2,3,4,5,6].map(i=>'<option value="'+i+'">'+i+'コース</option>').join('')+'</select></label><p class="muted">各評価点の出走数（同じ選手・機の複数走を含む）。ST・展示の欠測は各平均の分母から除外。少数例（30走未満）は参考値。</p><div class="tablewrap"><table><thead><tr><th>評価</th><th>走数</th><th>1着率</th><th>2連対率</th><th>3連対率</th><th>平均着順</th><th>平均本番ST（件数）</th><th>平均展示秒（件数）</th></tr></thead><tbody id="omhOutcomeTable"></tbody></table></div><details><summary>照合できたコメント原文と結果（最新50走）</summary><div id="omhOutcomeExamples"></div></details>';
+ researchRoot.append(research);
+ const out=id=>document.getElementById('omhOutcome'+id);
+ let audit=null,abort=null;
+ function show(){
+  if(!audit)return;
+  const c=out('Course').value===''?null:Number(out('Course').value),table=out('Table');table.replaceChildren();
+  const pct=(x,n)=>n?(100*x/n).toFixed(1)+'%':'—',avg=(x,n,d)=>n?(x/n).toFixed(d):'—';
+  for(const g of omuraOutcomeSummary(audit.lanes,c)){
+   const tr=document.createElement('tr');
+   for(const v of [g.score+'点',g.n+(g.n>0&&g.n<30?'（参考）':''),pct(g.win,g.n),pct(g.top2,g.n),pct(g.top3,g.n),avg(g.place,g.n,2),avg(g.st,g.stN,3)+'（'+g.stN+'）',avg(g.ex,g.exN,2)+'（'+g.exN+'）']){const td=document.createElement('td');td.textContent=v;tr.append(td)}table.append(tr);
+  }
+  const examples=out('Examples');examples.replaceChildren();
+  const xs=audit.lanes.filter(x=>c===null||x.course===c).sort((a,b)=>b.date.localeCompare(a.date)||b.race-a.race||a.lane-b.lane);
+  for(const x of xs.slice(0,50)){const d=document.createElement('details'),s=document.createElement('summary'),p=document.createElement('p');s.textContent=x.date+' '+x.race+'R '+x.lane+'号艇｜'+x.score+'点 → '+x.place+'着';p.textContent=x.comment+'（取得 '+new Date(x.observed).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})+'）';d.append(s,p);examples.append(d)}
+  if(!xs.length)examples.textContent='照合できた走行記録はありません。';
+ }
+ out('Course').onchange=show;
+ out('Stop').onclick=()=>abort?.abort();
+ out('Run').onclick=async()=>{
+  if(abort)return;
+  audit=null;out('Table').replaceChildren();out('Examples').replaceChildren();
+  let snapshot;try{snapshot=read()}catch(err){out('Status').textContent='履歴読込失敗：'+err.message;return}
+  const today=jst(),min=v7date(today,1-Number(out('Days').value)),days=[...new Set(snapshot.filter(x=>x.date>=min&&x.date<=today).map(x=>x.date))].sort().reverse();
+  if(!days.length){out('Status').textContent='対象期間に端末コメント履歴がありません。先にサーバー履歴を取り込んでください。';return}
+  abort=new AbortController();out('Run').disabled=true;out('Stop').disabled=false;out('Days').disabled=true;
+  const races=[],failed=[];let done=0;
+  try{
+   for(const d of days){
+    if(abort.signal.aborted)break;
+    out('Status').textContent='結果照合 '+done+'/'+days.length+'日：'+d;
+    try{const rs=v7list(await get(d,null,abort.signal));races.push(...rs.filter(r=>r.date===d&&Number(r.stadium_number)===24));done++}catch(err){if(abort.signal.aborted)break;failed.push(d)}
+   }
+   audit=omuraOutcomeRows(snapshot,races);show();
+   const t=audit.stats;out('Status').textContent=(abort.signal.aborted?'中止・途中集計。':'')+'履歴のある日 '+days.length+'日／結果取得 '+done+'日／失敗 '+failed.length+'日'+(failed.length?'（'+failed.join('、')+'）':'')+'。大村 '+t.races+'レース／正常確定 '+t.eligible+'／未確定・欠測 '+t.unconfirmed+'／除外 '+t.excluded+'。照合 '+t.matched+'走／一致する締切前記録なし等 '+t.missing+'走。既存予想・履歴は変更しません。';
+  }catch(err){out('Status').textContent='照合未完了：'+err.message}
+  finally{abort=null;out('Run').disabled=false;out('Stop').disabled=true;out('Days').disabled=false}
+ };
+}
+
 // Read-only race view. Match venue, registration, motor, and observed time.
 function raceRows(r, now=Date.now()){
  if(!r||Number(r.stadium_number)!==24||!day(r.date))return [];
