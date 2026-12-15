@@ -486,3 +486,20 @@ test('ST window audit compares matched samples and preserves prior-only rolling 
  sandbox.rankSTExpire(z,'2026-12-17');assert.equal(z.windows[0].players.size,0);
  assert.match(sandbox.rankSTReport(z,'2026-12-10','2026-12-17'),/5方式共通標本/);
 });
+
+
+test('ST stability groups matched absolute errors without selecting individual racers',()=>{
+ const start=html.indexOf('function rankSTStabilityMake()'),end=html.indexOf('// End ST stability statistics.',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={v7date:(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString().slice(0,10)};
+ vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const z=sandbox.rankSTStabilityMake(),ids=['1','2','3','4','5','6'],a=Array(6).fill(.15);
+ const p=[.20,.19,.21,.20,.17].map(v=>Array(6).fill(v));
+ sandbox.rankSTStabilityCollect(z,'2026-12-16',ids,p,a);
+ sandbox.rankSTStabilityCollect(z,'2026-12-17',ids,p,a);
+ assert.equal(z.n,12);assert.equal(z.months.size,1);assert.equal(z.weeks.size,1);assert.equal(z.players.size,6);
+ const s=sandbox.rankSTStabilitySummary(z.players,2);
+ assert.equal(s[0].lower,6);assert.equal(s[1].higher,6);assert.equal(s[2].equal,6);assert.ok(Math.abs(s[3].median+.03)<1e-10);
+ assert.equal(sandbox.rankSTStabilitySummary(z.players,3)[0].median,null);
+ sandbox.rankSTStabilityCollect(z,'2026-12-17',['1','1','3','4','5','6'],p,a);assert.equal(z.skipped,1);assert.equal(z.n,12);
+});
