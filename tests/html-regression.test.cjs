@@ -416,3 +416,22 @@ test('automatic rank settlement selects only elapsed observations and rotates pe
  assert.match(html,/rankCloudMerge\(rankTrialRead\(\),updates\)/);
  assert.match(html,/setInterval\(rankSettleTick,30000\)/);
 });
+
+
+test('rank research dashboard counts only settled observations and groups dates',()=>{
+ const start=html.indexOf('function rankDashStats(rows)'),end=html.indexOf('// End rank dashboard statistics.',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={};vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const p=[[.6,.2,.1,.1],[.5,.2,.2,.1],[.4,.3,.2,.1]],a={date:'2026-12-16',level:'C',actual:2,p},b={...a,date:'2026-12-17',level:'B',actual:null},c={...a,level:'A',actual:5};
+ const z=sandbox.rankDashStats([a,b,c]);assert.equal(z.count,3);assert.equal(z.n,2);assert.equal(z.levels.C,1);
+ assert.deepEqual(Array.from(z.actual),[0,1,0,1]);assert.ok(Math.abs(z.scores[0].loss+Math.log(.2)+Math.log(.1))<1e-12);
+ assert.ok(Math.abs(z.scores[2].mean[1]-.6)<1e-12);assert.equal(sandbox.rankDashStats([b]).n,0);
+ const days=sandbox.rankDashDays([b,c,a]);assert.equal(days[0].date,a.date);assert.equal(days[0].n,2);assert.equal(days[1].n,0);
+});
+test('rank missing-input audit partitions base omissions and allows overlapping joint omissions',()=>{
+ const start=html.indexOf('function rankMissingMake()'),end=html.indexOf('// End rank missing audit helpers.',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={num:v=>v==null?null:Number(v)};vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const rows=Array.from({length:6},(_,i)=>({lane:i+1,course:i+1,method:'履歴推定',n:5,st:.15})),badST=rows.map((v,i)=>i? v:{...v,n:4}),badCourse=rows.map(v=>({...v,course:null})),both=badST.map(v=>({...v,course:null}));
+ const z=sandbox.rankMissingMake();sandbox.rankMissingCollect(z,{},badST,null,{});sandbox.rankMissingCollect(z,{},badCourse,null,{});sandbox.rankMissingCollect(z,{},both,null,null);sandbox.rankMissingCollect(z,{},rows,{lane:1,joint:null},{});sandbox.rankMissingCollect(z,{},rows,{lane:1,joint:'ok'},{});assert.equal(z.total,5);assert.equal(z.eligible,2);assert.equal(z.st,1);assert.equal(z.course,1);assert.equal(z.both,1);assert.equal(z.noProfile,1);assert.equal(z.joint,1);assert.equal(z.ex,1);assert.equal(z.motor,1);assert.equal(z.grade,1);
+});
