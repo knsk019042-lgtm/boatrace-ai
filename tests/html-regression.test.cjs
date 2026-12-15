@@ -82,7 +82,9 @@ test('relative ST research is isolated from regular prediction and fixed researc
  const start=html.indexOf('// Research-only relative ST functions;'),end=html.indexOf('function v59slitMarker(',start);
  const audit=html.indexOf('<script>\n// Read-only retrospective audit'),tail=html.indexOf('<script src="/omura-comment-history.js"></script>',audit);
  assert.ok(start>=0&&end>start&&audit>end&&tail>audit);
- const ordinary=html.slice(0,start)+html.slice(end,audit)+html.slice(tail);
+ const trialStart=html.indexOf('function solInsideDraw('),trialEnd=html.indexOf('function v61draw(',trialStart);
+ assert.ok(trialStart>end&&trialEnd>trialStart&&trialEnd<audit);
+ const ordinary=html.slice(0,start)+html.slice(end,trialStart)+html.slice(trialEnd,audit)+html.slice(tail);
  assert.doesNotMatch(ordinary,/v58slit(?:Input|Candidate|Check|Live|Status)\b|solSlitAudit/);
  assert.match(html,/function slitAuditGroups\(/);
  assert.match(html,/function v9predict\(r,w\)/);
@@ -239,4 +241,30 @@ test('Omura paired cloud restore is additive and preserves conflicting local pre
  assert.match(src,/v30hash\(bytes\)!==m\[1\]/);
  assert.match(src,/v30put\('omura-rating-pair-v1',record\)/);
  assert.match(src,/id="omhPairCloudAuto"/);
+});
+
+
+test('inside-course trial accounts for all ranks and remains separate from ordinary forecast',()=>{
+ const start=html.indexOf('function v61conditional('),end=html.indexOf('function v61draw(',start);
+ assert.ok(start>=0&&end>start);
+ const elements=new Map(),make=()=>({textContent:'',children:[],append(x){this.children.push(x)}});
+ const sandbox={v5valid:k=>typeof k==='string'&&/^[1-6]-[1-6]-[1-6]$/.test(k)&&new Set(k.split('-')).size===3,
+  $:id=>{if(!elements.has(id))elements.set(id,make());return elements.get(id)},document:{createElement:make},
+  td:(row,v)=>row.append(v),v5pct:v=>String(v),demo:false,v58slitInput:()=>({mode:null})};
+ vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const comb=[];for(let i=1;i<=6;i++)for(let j=1;j<=6;j++)for(let k=1;k<=6;k++)if(new Set([i,j,k]).size===3)comb.push({key:[i,j,k].join('-'),p:1/120});
+ const q={p:Array(6).fill(1/6),comb},a=sandbox.solInsideDistribution(q,3);
+ assert.equal(a.lane,3);assert.ok(Math.abs(a.mass.reduce((a,b)=>a+b,0)-1)<1e-10);
+ for(let i=0;i<3;i++)assert.ok(Math.abs(a.mass[i]-1/6)<1e-10);
+ assert.ok(Math.abs(a.mass[3]-.5)<1e-10);assert.ok(Math.abs(a.conditional[2]-.6)<1e-10);
+ assert.equal(sandbox.solInsideDistribution(q,7),null);
+ assert.equal(sandbox.solInsideDistribution({...q,comb:comb.slice(1)},3),null);
+ const rows=[3,2,1,4,5,6].map((lane,i)=>({lane,course:i+1,st:.15,method:'公表平均',n:0}));
+ sandbox.solInsideDraw({},null,[],[],q,rows,null);
+ assert.match(elements.get('solInsideStatus').textContent,/展示1コース＝3号艇/);
+ assert.match(elements.get('solInsideStatus').textContent,/補正試験なし/);
+ assert.equal(elements.get('solInsideRows').children.length,5);
+ assert.match(html,/solInsideDraw\(r,e,w,adj,q,rows,model\)/);
+ const live=html.slice(html.indexOf('function analyze()'),html.indexOf('function v9predict('));
+ assert.doesNotMatch(live,/solInsideDistribution|v58slitCandidate/);
 });
