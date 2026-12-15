@@ -76,7 +76,7 @@
       "function": "api/omura-server-archive"
     },
     "st-ac-server-research": {
-      "schedule": "0,5,10,15,20,25,30,35,40,45,50,55 7-23 * * *",
+      "schedule": "0,15,30,45 7-23 * * *",
       "timezone": "Asia/Tokyo",
       "function": "api/st-ac-server"
     }
