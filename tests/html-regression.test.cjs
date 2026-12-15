@@ -193,3 +193,27 @@ test('Omura paired audit freezes valid pre-close observations and scores same-ra
  assert.match(src,/if\(rows\.some\(y=>pairKey\(y\)===pairKey\(x\)\)\)return/);
  assert.match(html,/adj\.map\(\(v,i\)=>v-officialCapture\[i\]\.value\)/);
 });
+
+
+test('Manual race inputs restore only explicit same-race same-entrant fields',()=>{
+ const start=html.indexOf('function solManualIdentity('),end=html.indexOf('function solManualStore(',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={v5key:r=>[r.date,r.stadium_number,r.race_number].join('/')};
+ vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const date='2026-12-15',r={date,stadium_number:24,race_number:12,racers:{}};
+ for(let i=1;i<=6;i++)r.racers[i]={number:1230+i,motor_number:i};
+ const identity=sandbox.solManualIdentity(r),fields={ex1:'6.75',v9deep1:'0',v9rating2:'',v9comment3:'手入力',v14slow:'3',bad:'x'};
+ const store={date,races:{[sandbox.v5key(r)]:{identity,fields}}};
+ const got=sandbox.solManualMatch(r,store);
+ assert.equal(got.ex1,'6.75');assert.equal(got.v9deep1,'0');assert.equal(got.v9rating2,'');assert.equal(got.v9comment3,'手入力');assert.equal(got.v14slow,'3');assert.equal(got.bad,undefined);assert.equal(got.st1,undefined);
+ assert.equal(Object.keys(sandbox.solManualMatch({...r,race_number:11},store)).length,0);
+ assert.equal(Object.keys(sandbox.solManualMatch({...r,date:'2026-12-16'},store)).length,0);
+ assert.equal(Object.keys(sandbox.solManualMatch({...r,racers:{...r.racers,1:{number:1231,motor_number:99}}},store)).length,0);
+ assert.equal(sandbox.solManualIdentity({...r,racers:{...r.racers,1:r.racers[2]}}),null);
+ assert.match(html,/inp\.value=Object\.hasOwn\(savedInputs,key\+i\)\?savedInputs\[key\+i\]:num\(value\)/);
+ assert.match(html,/solManualWrite\(current,inp\.id,inp\.value\)/);
+ assert.match(html,/if\(Object\.hasOwn\(solManualFields\(r\),'v9comment'\+i\)/);
+ assert.match(html,/if\(solManualDirty\)return solManualMemory/);
+ assert.match(html,/solManualIdentities\.get\(k\)!==identity/);
+ assert.match(html,/id="solManualReset"/);
+});
