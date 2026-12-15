@@ -462,3 +462,27 @@ test('ST history coverage uses strictly prior days and expires each fixed window
  assert.match(sandbox.rankCoverageText(w,'2026-12-10','2026-12-12',0),/90日/);
  const empty=sandbox.rankCoverageMake();sandbox.rankCoverageCollect(empty,ids,true);assert.equal(empty[0].unavailable,1);assert.equal(empty[0].full,0);
 });
+
+
+test('ST window audit compares matched samples and preserves prior-only rolling statistics',()=>{
+ const start=html.indexOf('function rankSTBand(x)'),end=html.indexOf('// End rank ST error audit helpers.',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={v7date:(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString().slice(0,10),num:x=>x==null?null:Number(x)};
+ vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const ids=['1','2','3','4','5','6'],history=new Map(ids.map((id,i)=>[id,Array.from({length:5},()=>({st:.10+i*.02,f:0,ex:null}))]));
+ const daily=sandbox.rankSTDaily(history),z=sandbox.rankSTMake();
+ sandbox.rankSTPush(z,'2026-12-01',daily);sandbox.rankSTExpire(z,'2026-12-10');
+ assert.equal(z.windows[0].players.size,0);assert.equal(z.windows[1].players.size,6);
+ sandbox.rankSTPush(z,'2026-12-09',daily);
+ const r={racers:Object.fromEntries(ids.map((number,i)=>[i+1,{number}]))},input=Object.fromEntries(ids.map((_,i)=>[i+1,{flying_count:0,start_timing:null}]));
+ const actual=ids.map((_,i)=>.10+i*.02),display=actual.map(st=>({st,method:'履歴推定',n:5})),coverage=z.windows.map(()=>({races:100,days:2}));
+ sandbox.rankSTCollect(z,coverage,r,input,display,actual);
+ assert.equal(z.common,1);assert.equal(z.parityBad,0);assert.ok(z.windows.every(w=>w.common.abs<1e-12));
+ assert.equal(z.windows[0].common.hit,1);assert.equal(z.windows[0].common.pairs,15);
+ sandbox.rankSTCollect(z,coverage,r,input,display,[null,...actual.slice(1)]);
+ assert.equal(z.normal,1);assert.equal(z.common,1);
+ const g={n:0,abs:0,signed:0,sq:0,pairs:0,agreement:0,unique:0,hit:0,ties:0};
+ sandbox.rankSTScore(g,Array(6).fill(.15),actual);assert.equal(g.agreement,7.5);assert.equal(g.ties,1);
+ sandbox.rankSTExpire(z,'2026-12-17');assert.equal(z.windows[0].players.size,0);
+ assert.match(sandbox.rankSTReport(z,'2026-12-10','2026-12-17'),/5方式共通標本/);
+});
