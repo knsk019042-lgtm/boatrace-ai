@@ -2961,7 +2961,7 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
 'use strict';
 const anchor=document.getElementById('slitResearchReport')?.parentElement;if(!anchor)return;
 const box=document.createElement('details');box.className='sol-fold';
-box.innerHTML='<summary>スタート予想1位選手の実際の着順検証</summary><p class="muted">現行スリット（v58rows）の表示STを保存済みレースで再現し、最速予想選手の実着順を集計。前7日の履歴のみ使用し、当日の結果は推定に使いません。最終配信展示を使用する事後検証で、実際の締切前予想の保存記録ではありません。同率最速は主集計から除外します。現行予想・固定研究・購入記録は変更しません。</p><div class="flex"><label>対象期間<select id="solFastDays"><option value="30">直近30日</option><option value="90" selected>直近90日</option><option value="365">直近365日</option></select></label><button type="button" id="solFastRun">着順検証を開始</button><button type="button" id="solFastStop" disabled>停止</button></div><p id="solFastStatus" role="status">未実行</p><details open><summary>イン艇着順モデル・未学習期間の比較</summary><pre id="solFastInsideHoldout" style="white-space:pre-wrap;overflow-wrap:anywhere">未実行</pre><button type="button" id="solFastFreezeInside" disabled>365日検証の学習部分を試験モデルとして保存</button><p id="solFastFreezeStatus" class="muted">未保存</p></details><details open><summary>イン艇敗戦・決まり手の集計</summary><pre id="solFastInsideReport" style="white-space:pre-wrap;overflow-wrap:anywhere">未実行</pre></details><details><summary>その他のST研究結果</summary><pre id="solFastReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>';
+box.innerHTML='<summary>スタート予想1位選手の実際の着順検証</summary><p class="muted">現行スリット（v58rows）の表示STを保存済みレースで再現し、最速予想選手の実着順を集計。前7日の履歴のみ使用し、当日の結果は推定に使いません。最終配信展示を使用する事後検証で、実際の締切前予想の保存記録ではありません。同率最速は主集計から除外します。現行予想・固定研究・購入記録は変更しません。</p><div class="flex"><label>対象期間<select id="solFastDays"><option value="30">直近30日</option><option value="90" selected>直近90日</option><option value="365">直近365日</option></select></label><button type="button" id="solFastRun">着順検証を開始</button><button type="button" id="solFastStop" disabled>停止</button></div><p id="solFastStatus" role="status">未実行</p><details open><summary>イン艇着順モデル・未学習期間の比較</summary><pre id="solFastInsideHoldout" style="white-space:pre-wrap;overflow-wrap:anywhere">未実行</pre><button type="button" id="solFastFreezeInside" disabled>365日検証の学習部分を試験モデルとして保存</button><p id="solFastFreezeStatus" class="muted">未保存</p><div class="flex"><label><input type="checkbox" id="solFastRankCloudAuto" checked> ログイン中に自動保存・追加復元</label><button type="button" id="solFastRankCloud">Cモデル・研究記録のクラウド同期</button></div><p id="solFastRankCloudStatus" role="status">保存・設定からログインしてください。</p><p class="muted">独立した研究バックアップ。異なる固定モデルや同一レースの異なる観測は上書きしません。アプリを開いている間だけ同期します。</p></details><details open><summary>イン艇敗戦・決まり手の集計</summary><pre id="solFastInsideReport" style="white-space:pre-wrap;overflow-wrap:anywhere">未実行</pre></details><details><summary>その他のST研究結果</summary><pre id="solFastReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>';
 anchor.insertAdjacentElement('beforebegin',box);
 const e=id=>document.getElementById('solFast'+id),ok=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1;
 const stat=()=>({n:0,places:Array(6).fill(0),actualN:0,actualFast:0,actualFastWin:0});
@@ -3088,7 +3088,7 @@ function rankTrialDraw(){
  const el=$('solInsideProspectResult');try{
  const m=rankModelRead(),rows=rankTrialRead(),groups=new Map();
  for(const x of rows){if(!groups.has(x.modelSaved))groups.set(x.modelSaved,[]);groups.get(x.modelSaved).push(x)}
- const lines=[m?'固定学習 '+m.start+'〜'+v7date(m.cut,-1)+'／'+insideRankSum(m.total)+'R':'固定学習未保存','端末記録 '+rows.length+'R（クラウド未同期）'];
+ const lines=[m?'固定学習 '+m.start+'〜'+v7date(m.cut,-1)+'／'+insideRankSum(m.total)+'R':'固定学習未保存','端末記録 '+rows.length+'R（クラウド状況は学習・研究で確認）'];
  for(const [id,a] of groups){const settled=a.filter(x=>x.actual!==null),n=settled.length;lines.push('モデル保存 '+id+'／照合 '+n+'／未照合 '+(a.length-n));
  for(let k=0;k<3;k++){let loss=0,brier=0;for(const x of settled){const i=Math.min(x.actual,4)-1,p=x.p[k];loss-=Math.log(p[i]);brier+=p.reduce((s,v,j)=>s+(v-Number(j===i))**2,0)}lines.push(['A','B','C'][k]+'：対数損失 '+(n?(loss/n).toFixed(4):'—')+'／Brier '+(n?(brier/n).toFixed(4):'—'))}}
  el.textContent=lines.join('\n');
@@ -3126,6 +3126,89 @@ $('solInsideSettle').onclick=async()=>{
  }catch(err){msg.textContent=err.message}finally{rankTrialBusy=false;rankTrialDraw()}
 };
 rankTrialDraw();
+// Independent immutable C-model research backup; no changes to ordinary prediction.
+const rankCloudLabel='inside-rank-v1',rankCloudFormat='sol-inside-rank-cloud-v1',rankCloudPattern=/^research-v30-inside-rank-v1-([a-f0-9]{64})\.json\.gz$/;
+const rankCloudKey=x=>[x.date,x.venue,x.race].join('/');
+function rankCloudMerge(rows,incoming){
+ const a=rows.slice(),conflicts=[];let added=0,settled=0;
+ const same=(x,y)=>JSON.stringify([x.date,x.venue,x.race,x.close,x.time,x.modelSaved,x.lane,x.ids,x.level,x.p])===JSON.stringify([y.date,y.venue,y.race,y.close,y.time,y.modelSaved,y.lane,y.ids,y.level,y.p]);
+ for(const x of incoming){
+  if(!rankTrialValid(x))throw Error('研究記録形式不一致');
+  const k=rankCloudKey(x),i=a.findIndex(y=>rankCloudKey(y)===k);
+  if(i<0){if(a.length>=5000)throw Error('研究記録上限');a.push(x);added++;continue}
+  const y=a[i];if(!same(x,y)||x.actual!==null&&y.actual!==null&&x.actual!==y.actual){conflicts.push(k);continue}
+  if(y.actual===null&&x.actual!==null){a[i]={...y,actual:x.actual};settled++}
+ }
+ return {rows:a,added,settled,conflicts};
+}
+function rankCloudModelChoice(local,models){
+ const unique=new Map(models.map(m=>[JSON.stringify(m),m]));
+ if(local)return {model:local,restore:false,conflict:[...unique.keys()].some(k=>k!==JSON.stringify(local))};
+ return {model:unique.size===1?[...unique.values()][0]:null,restore:unique.size===1,conflict:unique.size>1};
+}
+// End rank cloud merge helpers.
+let rankCloudBusy=false,rankCloudLast=0,rankCloudSession=null;
+const rankCloudSeen=new Set();
+const rankCloudConflicts=new Set();
+const rankCloudModels=new Map();
+function rankCloudGuard(session){if(v29session!==session||!session||Date.now()>=session.expires)throw Error('ログイン状態変更・期限切れ')}
+async function rankCloudRead(name,session){
+ const match=rankCloudPattern.exec(name);if(!match)throw Error('ファイル名不一致');rankCloudGuard(session);
+ const response=await v29request('/storage/v1/object/authenticated/'+v29bucket+'/'+encodeURIComponent(name),{signal:AbortSignal.timeout(15000)});
+ const reader=response.body.pipeThrough(new DecompressionStream('gzip')).getReader(),parts=[];let size=0;
+ try{for(;;){const r=await reader.read();if(r.done)break;size+=r.value.byteLength;if(size>65536)throw Error('研究ファイル容量超過');parts.push(r.value)}}finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+ const bytes=new Uint8Array(size);let i=0;for(const p of parts){bytes.set(p,i);i+=p.byteLength}
+ if(await v30hash(bytes)!==match[1])throw Error('ハッシュ不一致');
+ const x=JSON.parse(new TextDecoder().decode(bytes));
+ if(x?.format!==rankCloudFormat||!(x.kind==='model'?rankModelValid(x.data):x.kind==='row'&&rankTrialValid(x.data)))throw Error('研究ファイル形式不一致');
+ rankCloudGuard(session);return x;
+}
+async function rankCloudSync(auto=false){
+ if(auto&&(!e('RankCloudAuto').checked||document.hidden))return;
+ if(!v29session||Date.now()>=v29session.expires){e('RankCloudStatus').textContent='保存・設定からログインしてください。';return}
+ if(rankCloudBusy||rankTrialBusy||v29busy||v30running||v21busy)return;
+ rankCloudBusy=true;rankTrialBusy=true;rankCloudLast=Date.now();e('RankCloud').disabled=true;e('RankCloudStatus').textContent='クラウド照合中';
+ const session=v29session;
+ if(rankCloudSession!==session){rankCloudSession=session;rankCloudSeen.clear();rankCloudConflicts.clear();rankCloudModels.clear()}
+ try{await v29action(async()=>{
+  try{
+   rankModelRead();rankTrialRead();const names=new Set();let capped=false,failed=0,added=0,settled=0,saved=0,waiting=0,firstError='';
+   const fail=err=>{failed++;if(!firstError)firstError=String(err.message||err).slice(0,120)};
+   for(let offset=0;offset<10000;offset+=100){
+    rankCloudGuard(session);
+    const r=await v29request('/storage/v1/object/list/'+v29bucket,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:'',limit:100,offset,sortBy:{column:'name',order:'asc'},search:'research-v30-inside-rank-v1-'}),signal:AbortSignal.timeout(15000)}),a=await r.json();
+    if(!Array.isArray(a))throw Error('一覧形式不一致');for(const f of a)if(rankCloudPattern.test(f.name))names.add(f.name);if(a.length<100)break;if(offset===9900)capped=true;
+   }
+   for(const name of [...names].filter(n=>!rankCloudSeen.has(n)).sort().slice(0,30)){
+    if(auto&&document.hidden)break;
+    try{const x=await rankCloudRead(name,session);
+     if(x.kind==='model')rankCloudModels.set(name,x.data);
+     else{const z=rankCloudMerge(rankTrialRead(),[x.data]);if(z.added||z.settled)rankTrialWrite(z.rows);added+=z.added;settled+=z.settled;for(const k of z.conflicts)rankCloudConflicts.add(k)}
+     rankCloudSeen.add(name);
+    }catch(err){fail(err);rankCloudGuard(session)}
+   }
+   const remaining=[...names].filter(n=>!rankCloudSeen.has(n)).length;
+   const choice=rankCloudModelChoice(rankModelRead(),[...rankCloudModels.values()]);
+   let restored=false;
+   if(choice.restore&&!remaining&&!failed&&!capped){rankCloudGuard(session);if(!rankModelRead()){localStorage.setItem(rankModelKey,JSON.stringify(choice.model));restored=true;e('FreezeStatus').textContent='固定モデルをクラウドから復元（端末）'}}
+   const local=rankModelRead(),records=[...(local?[{format:rankCloudFormat,kind:'model',data:local}]:[]),...rankTrialRead().map(data=>({format:rankCloudFormat,kind:'row',data}))];
+   for(const record of records){
+    rankCloudGuard(session);const hash=await v30hash(new TextEncoder().encode(JSON.stringify(record))),name='research-v30-'+rankCloudLabel+'-'+hash+'.json.gz';
+    if(rankCloudSeen.has(name))continue;
+    if(saved>=12||auto&&document.hidden){waiting++;continue}
+    try{const result=await v30put(rankCloudLabel,record);if(result.name!==name)throw Error('保存名不一致');
+     await rankCloudRead(name,session);rankCloudSeen.add(name);if(record.kind==='model')rankCloudModels.set(name,record.data);saved++;
+    }catch(err){fail(err);waiting++;rankCloudGuard(session)}
+   }
+   e('RankCloudStatus').textContent='照合 '+rankCloudSeen.size+'ファイル／今回保存 '+saved+'／モデル復元 '+Number(restored)+'／記録追加 '+added+'／結果復元 '+settled+'／未確認 '+remaining+'／未保存 '+waiting+'／競合 '+(rankCloudConflicts.size+Number(choice.conflict))+'／失敗 '+failed+(firstError?'：'+firstError:'')+(capped?'／一覧上限・部分確認':'')+'。'+(choice.conflict?'異なる固定モデルあり。上書き・自動選択なし。':'')+'端末記録保持。';
+  }catch(err){e('RankCloudStatus').textContent='同期未完了：'+err.message+'（既存記録保持）'}
+ })}finally{rankCloudBusy=false;rankTrialBusy=false;e('RankCloud').disabled=false;rankTrialDraw()}
+}
+try{e('RankCloudAuto').checked=localStorage.getItem('solInsideRankCloudAuto')!=='0'}catch(err){}
+e('RankCloud').onclick=()=>rankCloudSync();
+e('RankCloudAuto').onchange=()=>{try{localStorage.setItem('solInsideRankCloudAuto',e('RankCloudAuto').checked?'1':'0')}catch(err){}if(e('RankCloudAuto').checked)rankCloudSync(true)};
+function rankCloudTick(){if(document.hidden||!e('RankCloudAuto').checked)return;if(!v29session){rankCloudSession=null;return}if(rankCloudSession!==v29session||Date.now()-rankCloudLast>=60000)rankCloudSync(true)}
+setInterval(rankCloudTick,15000);document.addEventListener('visibilitychange',rankCloudTick);
 const gapBand=n=>Math.min(5,n)-1;
 const adjacentBand=n=>n<=-5?0:n<=-2?1:n===-1?2:n===0?3:n===1?4:n<=4?5:6;
 const detailStat=()=>({ ...stat(), tech:Array(6).fill(0), techKnown:0, winUnknown:0, baseN:0,baseWin:0 });
