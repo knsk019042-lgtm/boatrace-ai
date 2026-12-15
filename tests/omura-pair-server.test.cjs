@@ -40,7 +40,7 @@ test('server outcome requires full normal result, matching identity and payout',
 });
 test('scheduled server collector and separate read-only study screen are registered',()=>{
  const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..'),config=JSON.parse(fs.readFileSync(path.join(root,'vercel.json'),'utf8')),source=fs.readFileSync(path.join(root,'omura-comment-history.js'),'utf8');
- assert.equal(config.schedules['omura-comment-archive'].schedule,'*/5 7-23 * * *');
+ assert.equal(config.schedules['omura-comment-archive'].schedule,'0,15,30,45 7-23 * * *');
  assert.equal(config.schedules['omura-comment-archive'].function,'api/omura-server-archive');
  assert.equal(config.functions['api/omura-pair-server.ts'],undefined);
  assert.equal(fs.existsSync(path.join(root,'api','omura-pair-server.ts')),false);
