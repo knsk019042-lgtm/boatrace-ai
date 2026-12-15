@@ -60,3 +60,20 @@ test('guard rejects duplicate control ids',()=>{
 test('guard rejects unexpected external script',()=>{
   assert.throws(()=>checkDocument(html.replace('src="/omura-comment-history.js"','src="/unknown.js"')),/unexpected script attributes/);
 });
+
+test('slit candidate is bounded and fails closed without history',()=>{
+ const source=html.slice(html.indexOf('function v58slitCandidate('),html.indexOf('function v59slitMarker('));
+ const r={date:'2026-12-16',racers:Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{average_start_timing:.15}]))};
+ let display=Array.from({length:6},(_,i)=>({lane:i+1,course:i+1,st:i===0?.08:.15,method:'履歴推定',n:10}));
+ const models=new Map(),sandbox={v58rows:()=>display.map(x=>({...x})).reverse(),num:x=>x==null?null:Number(x),clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),v7models:models};
+ vm.createContext(sandbox);vm.runInContext(source,sandbox);
+ const call=()=>Array.from(sandbox.v58slitCandidate(r,null,{})),z=call();
+ assert.ok(z[0]>0);assert.ok(z.slice(1).every(x=>x<0));assert.ok(z.every(x=>Math.abs(x)<=.12));assert.ok(Math.abs(z.reduce((a,b)=>a+b,0))<1e-10);
+ assert.deepEqual(Array.from(sandbox.v58slitLive(r,null)),Array(6).fill(0));
+ models.set(r.date,{slit:{use:true},habit:{prof:{}}});assert.deepEqual(Array.from(sandbox.v58slitLive(r,null)),z);
+ display[0].method='公表平均';assert.deepEqual(call(),Array(6).fill(0));
+ display[0].method='履歴推定';display[0].course=2;assert.deepEqual(call(),Array(6).fill(0));
+ display[0].course=1;display[0].st=.15;assert.deepEqual(call(),Array(6).fill(0));
+ assert.equal(sandbox.v58slitCheck([],[],null,null).use,false);
+ sandbox.v58rows=()=>{throw Error('missing history')};assert.deepEqual(Array.from(sandbox.v58slitLive(r,null)),Array(6).fill(0));
+});
