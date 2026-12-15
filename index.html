@@ -290,34 +290,63 @@ function v58rows(r,e,prof,context){
  }).sort((a,b)=>(a.course??a.lane)-(b.course??b.lane));
 }
 // Separate live candidate; do not change the frozen ST A/C functions or stored records.
-function v58slitCandidate(r,e,prof){
- const zero=()=>Array(6).fill(0);
- if(!prof)return zero();
+function v58slitInput(r,e,prof){
+ if(!prof)return {reason:'履歴未取得',count:0,mode:null};
  const rows=v58rows(r,e,prof,null).sort((a,b)=>a.lane-b.lane);
  const avg=rows.map(a=>num(r.racers?.[a.lane]?.average_start_timing));
- if(rows.length!==6||rows.some((a,i)=>a.lane!==i+1||a.course===null||a.method!=='履歴推定'||a.n<5||!Number.isFinite(a.st)||!Number.isFinite(avg[i])||avg[i]<0||avg[i]>1))return zero();
- if(new Set(rows.map(a=>a.course)).size!==6)return zero();
- const pair=(x,y)=>clamp((y-x)/.05,-1,1);
- return rows.map((a,i)=>.12*rows.reduce((sum,b,j)=>sum+(i===j?0:pair(a.st,b.st)-pair(avg[i],avg[j])),0)/10);
+ const good=rows.map((a,i)=>a.method==='履歴推定'&&a.n>=5&&Number.isFinite(a.st)&&a.st>=0&&a.st<=1&&Number.isFinite(avg[i])&&avg[i]>=0&&avg[i]<=1);
+ const count=good.filter(Boolean).length;
+ if(rows.length!==6||rows.some((a,i)=>a.lane!==i+1||!Number.isInteger(a.course)||a.course<1||a.course>6)||new Set(rows.map(a=>a.course)).size!==6)return {reason:'展示進入未確認',count,mode:null};
+ if(count<3)return {reason:'履歴推定が3艇未満',count,mode:null};
+ return {rows,avg,good,count,mode:count===6?'full':'partial'};
+}
+function v58slitCandidate(r,e,prof){
+ const input=v58slitInput(r,e,prof);
+ if(!input.mode)return Array(6).fill(0);
+ const {rows,avg,good,count}=input,pair=(x,y)=>clamp((y-x)/.05,-1,1);
+ // Only compare two reliable history estimates. Unknown boats stay neutral.
+ const strength=count===6?1:count/6;
+ return rows.map((a,i)=>good[i]?.12*strength*rows.reduce((sum,b,j)=>sum+(i===j||!good[j]?0:pair(a.st,b.st)-pair(avg[i],avg[j])),0)/10:0);
 }
 function v58slitCheck(rows,items,habit,context){
  const days=[...new Set(rows.map(x=>x.date))].sort(),hold=days.slice(-2),tr=rows.filter(x=>!hold.includes(x.date)),te=rows.filter(x=>hold.includes(x.date));
- const out={use:false,n:te.length,affected:0,base:null,newLoss:null};
+ const init=()=>({use:false,n:0,affected:0,base:null,newLoss:null});
+ const out={...init(),n:te.length,modes:{full:init(),partial:init()}};
  if(days.length<5||tr.length<100||te.length<100)return out;
- const w=v7train(tr),prof=v18profiles(tr.map(x=>x.raw)),players=v19profile(items,hold[0]),diff={};let base=0,next=0;
+ const w=v7train(tr),prof=v18profiles(tr.map(x=>x.raw)),players=v19profile(items,hold[0]);
+ const sums={full:{base:0,next:0,days:{}},partial:{base:0,next:0,days:{}}};let base=0,next=0;
  for(const x of te){
-  const r=x.raw,z=v58slitCandidate(r,null,prof),h=habit?.use?v18adjust(r,null,prof).map(a=>a.st+a.course):Array(6).fill(0),c=context?.use?v19context(r,players).map(a=>a.adjust):Array(6).fill(0),a=h.map((v,i)=>v+c[i]);
-  if(z.some(v=>Math.abs(v)>.001))out.affected++;
+  const r=x.raw,input=v58slitInput(r,null,prof),z=v58slitCandidate(r,null,prof),h=habit?.use?v18adjust(r,null,prof).map(a=>a.st+a.course):Array(6).fill(0),c=context?.use?v19context(r,players).map(a=>a.adjust):Array(6).fill(0),a=h.map((v,i)=>v+c[i]);
   const key=x.o.map(i=>i+1).join('-'),loss=q=>-Math.log(Math.max(q.comb.find(t=>t.key===key)?.p||0,1e-12)),l=loss(probabilities(x.x,w,a)),n=loss(probabilities(x.x,w,a.map((v,i)=>v+z[i])));
-  base+=l;next+=n;diff[x.date]=(diff[x.date]||0)+l-n;
+  base+=l;next+=n;
+  if(!input.mode)continue;
+  const mode=out.modes[input.mode],sum=sums[input.mode];mode.n++;
+  if(z.some(v=>Math.abs(v)>.001)){mode.affected++;out.affected++}
+  sum.base+=l;sum.next+=n;sum.days[x.date]=(sum.days[x.date]||0)+l-n;
  }
  out.base=base/te.length;out.newLoss=next/te.length;
- out.use=out.affected>=50&&out.newLoss<out.base-.005&&Object.values(diff).every(v=>v>=0);
+ for(const name of ['full','partial']){
+  const mode=out.modes[name],sum=sums[name];
+  if(!mode.n)continue;
+  mode.base=sum.base/mode.n;mode.newLoss=sum.next/mode.n;
+  mode.use=mode.affected>=50&&mode.newLoss<mode.base-.005&&Object.keys(sum.days).length===hold.length&&Object.values(sum.days).every(v=>v>=0);
+ }
+ out.use=Object.values(out.modes).some(m=>m.use);
  return out;
 }
 function v58slitLive(r,e){
  const m=v7models.get(r.date);
- try{return m?.slit?.use?v58slitCandidate(r,e,m.habit?.prof):Array(6).fill(0)}catch{return Array(6).fill(0)}
+ try{const prof=m?.habit?.prof,input=v58slitInput(r,e,prof);return input.mode&&m?.slit?.modes?.[input.mode]?.use?v58slitCandidate(r,e,prof):Array(6).fill(0)}catch{return Array(6).fill(0)}
+}
+function v58slitStatus(r,e,m){
+ try{
+  const input=v58slitInput(r,e,m?.habit?.prof),count='履歴推定 '+input.count+'/6艇';
+  if(!input.mode)return 'なし（'+input.reason+'／'+count+'）';
+  const label=input.mode==='full'?'全艇':'一部',test=m?.slit?.modes?.[input.mode];
+  if(!test?.use)return 'なし（'+label+'補正の検証未採用／'+count+'／検証対象 '+(test?.affected??0)+'件）';
+  const z=v58slitCandidate(r,e,m?.habit?.prof);
+  return z.some(v=>Math.abs(v)>.001)?'採用（'+label+'・暫定検証／'+count+'）':'なし（有意な補正差なし／'+count+'）';
+ }catch{return 'なし（情報取得エラー）'}
 }
 function v59slitMarker(lane,st,max){
  if(!Number.isFinite(st)||st<0||st>max||!Number.isFinite(max)||max<=0)return null;
@@ -354,7 +383,7 @@ function v58draw(r,e,w,adj,q,m){
  try{
   const model=demo?null:v7models.get(r.date),rows=v58rows(r,e,model?.habit?.prof,model?.context?.players);
   const fmt=v=>v===null?'—':v.toFixed(3),max=Math.max(.30,...rows.map(a=>a.st??0));
-  $('v58status').textContent=(demo?'架空データ／':'')+'締切 '+(r.closed_at?.slice(11,16)||'未取得')+'／'+(last?.model==='trained'?'学習済み':'仮ルール')+'／スリット相対補正：'+(last?.slitApplied?'採用（暫定検証）':'なし（検証・情報不足または差なし）');
+  $('v58status').textContent=(demo?'架空データ／':'')+'締切 '+(r.closed_at?.slice(11,16)||'未取得')+'／'+(last?.model==='trained'?'学習済み':'仮ルール')+'／スリット相対補正：'+(demo?'なし（サンプル）':v58slitStatus(r,e,model));
   $('v58slitNote').textContent=(rows.every(a=>a.course!==null)?'展示進入順':'枠番順（進入未確認）')+'｜時間軸：'+max.toFixed(2)+'〜0秒（右が早い）。艇の先端が参考STを示します。実際の艇位置ではありません。履歴推定は未検証。';
   const scale=document.createElement('div');scale.style.cssText='display:grid;grid-template-columns:30px minmax(0,1fr) 65px;gap:6px;margin:4px 0';
   const ticks=document.createElement('div');ticks.style.cssText='position:relative;height:30px;margin-left:34px;font-size:10px;color:var(--muted)';
