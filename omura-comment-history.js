@@ -158,6 +158,93 @@ if(researchRoot){
  };
 }
 
+// Independent paired rating audit; first eligible observation in the final seven minutes.
+function omuraPairVector(p){return Array.isArray(p)&&p.length===6&&p.every(x=>typeof x==='number'&&Number.isFinite(x)&&x>0&&x<=1)&&Math.abs(p.reduce((a,b)=>a+b,0)-1)<1e-8}
+function omuraPairValid(x){
+ if(!x||!day(x.date)||!Number.isInteger(x.race)||x.race<1||x.race>12||!['trained','heuristic'].includes(x.model)||!omuraPairVector(x.a)||!omuraPairVector(x.b))return false;
+ const close=v5close({closed_at:x.close}),t=Date.parse(x.time);
+ if(!Number.isFinite(close)||!Number.isFinite(t)||x.close.slice(0,10)!==x.date||t>=close||close-t>420000)return false;
+ if(!Array.isArray(x.ids)||x.ids.length!==6||new Set(x.ids).size!==6||!x.ids.every(v=>/^\d{4}$/.test(v))||!Array.isArray(x.motors)||x.motors.length!==6||!x.motors.every(v=>Number.isInteger(v)&&v>0&&v<=199))return false;
+ if(!Array.isArray(x.scores)||x.scores.length!==6||!x.scores.every(s=>s&&Number.isInteger(s.score)&&s.score>=1&&s.score<=7&&s.value===(s.score-4)*.02&&Number.isFinite(Date.parse(s.observed))&&Date.parse(s.observed)<=t&&t-Date.parse(s.observed)<=1800000))return false;
+ const z=x.a.map((p,i)=>p*Math.exp(x.scores[i].value)),sum=z.reduce((a,b)=>a+b,0);
+ if(z.some((p,i)=>Math.abs(p/sum-x.b[i])>1e-8))return false;
+ return x.outcome===null||(x.outcome&&['settled','excluded'].includes(x.outcome.status)&&Number.isFinite(Date.parse(x.outcome.checked))&&Date.parse(x.outcome.checked)>=close&&(x.outcome.status==='excluded'||Number.isInteger(x.outcome.winner)&&x.outcome.winner>=1&&x.outcome.winner<=6));
+}
+function omuraPairOutcome(x,r,now=Date.now()){
+ if(!r||r.date!==x.date||Number(r.stadium_number)!==24||Number(r.race_number)!==x.race||v5close(r)!==v5close({closed_at:x.close})||now<v5close(r))return null;
+ if((r.result?.refunds||[]).length||/欠場|返還|同着|不成立|中止/.test(r.result?.remarks||''))return {status:'excluded',checked:new Date(now).toISOString()};
+ if(!x.ids.every((id,i)=>String(r.racers?.[i+1]?.number)===id&&Number(r.racers?.[i+1]?.motor_number)===x.motors[i]))return null;
+ const places=Array.from({length:6},(_,i)=>r.result?.racers?.[i+1]?.place_number);
+ if(!places.every(p=>Number.isInteger(p)&&p>=1&&p<=6)||new Set(places).size!==6)return null;
+ const result=v5result(r),o=order(r);
+ if(result.status!=='settled'||result.resultKind!=='ordinary'||result.refundNotice||!o||result.win!==o.map(i=>i+1).join('-'))return null;
+ return {status:'settled',winner:places.indexOf(1)+1,checked:new Date(now).toISOString()};
+}
+function omuraPairStats(rows){
+ const out={n:0,pending:0,excluded:0,a:{hit:0,loss:0,brier:0},b:{hit:0,loss:0,brier:0},better:0,worse:0,tied:0};
+ for(const x of rows){
+  if(!omuraPairValid(x))continue;
+  if(x.outcome?.status==='excluded'){out.excluded++;continue}
+  if(x.outcome?.status!=='settled'){out.pending++;continue}
+  const i=x.outcome.winner-1;out.n++;
+  for(const k of ['a','b']){const p=x[k],s=out[k];s.hit+=+(p.indexOf(Math.max(...p))===i);s.loss-=Math.log(Math.max(p[i],1e-15));s.brier+=p.reduce((a,v,j)=>a+(v-+(j===i))**2,0)}
+  if(x.b[i]>x.a[i]+1e-12)out.better++;else if(x.a[i]>x.b[i]+1e-12)out.worse++;else out.tied++;
+ }
+ return out;
+}
+// End pure Omura paired audit helpers.
+if(researchRoot){
+ const PAIRKEY='sol-omura-rating-pair-v1',pair=document.createElement('details');pair.className='sol-fold';pair.id='omhPairResearch';
+ pair.innerHTML='<summary>大村・公式評価補正 A/B 比較（独立研究）</summary><p class="muted">A＝補正なし、B＝現在の公式評価補正のみ追加。同じ入力・重み・時点で比較。大村の選択レースで6艇の評価が有効、締切7分以内に最初に分析した1件を端末保存。後から予測を再作成しません。アプリを閉じている間は記録・照合しません。モデル自動変更なし。</p><div class="flex"><button type="button" id="omhPairRun">確定結果を照合</button><label>集計対象<select id="omhPairModel"><option value="">全モデル</option><option value="trained">学習済み</option><option value="heuristic">仮ルール</option></select></label><button type="button" id="omhPairExport">研究記録をJSON保存</button></div><p id="omhPairStatus" role="status"></p><p id="omhPairSummary" class="note" style="white-space:pre-wrap"></p><div class="tablewrap"><table><thead><tr><th>日付</th><th>照合数</th><th>A 1着一致</th><th>B 1着一致</th><th>A 対数損失</th><th>B 対数損失</th><th>A Brier</th><th>B Brier</th><th>未確定／除外</th></tr></thead><tbody id="omhPairTable"></tbody></table></div><p class="muted">対数損失・Brier（6艇の二乗誤差合計）は小さいほど良い。1着一致は最大確率の艇（同率は艇番順）。少数例では採否を判断せず、選択レースのみの標本です。</p>';
+ researchRoot.append(pair);
+ const pe=id=>document.getElementById('omhPair'+id);
+ let pairBusy=false;
+ const pairKey=x=>x.date+'/24/'+x.race;
+ function pairRead(){const raw=localStorage.getItem(PAIRKEY);if(!raw)return [];const a=JSON.parse(raw);if(!Array.isArray(a)||a.length>5000||!a.every(omuraPairValid)||new Set(a.map(pairKey)).size!==a.length)throw Error('研究記録の形式不一致（既存データ保持）');return a}
+ function pairSave(a){if(a.length>5000)throw Error('研究記録が上限に達しました。JSON保存してください');localStorage.setItem(PAIRKEY,JSON.stringify(a))}
+ function pairDraw(){
+  try{
+   const all=pairRead(),rows=all.filter(x=>!pe('Model').value||x.model===pe('Model').value),s=omuraPairStats(rows),fmt=(v,n)=>n?(v/n).toFixed(4):'—',pct=(v,n)=>n?(100*v/n).toFixed(1)+'%':'—';
+   pe('Summary').textContent='端末保存 '+all.length+'レース／集計対象 '+rows.length+'／照合 '+s.n+'／未確定 '+s.pending+'／除外 '+s.excluded+'\nA：1着一致 '+pct(s.a.hit,s.n)+'／対数損失 '+fmt(s.a.loss,s.n)+'／Brier '+fmt(s.a.brier,s.n)+'\nB：1着一致 '+pct(s.b.hit,s.n)+'／対数損失 '+fmt(s.b.loss,s.n)+'／Brier '+fmt(s.b.brier,s.n)+'\n実際の勝者への確率がBで上昇 '+s.better+'／低下 '+s.worse+'／同等 '+s.tied+'。'+(s.n<100?'少数例・参考集計。':'自動採否なし。');
+   const table=pe('Table');table.replaceChildren();
+   for(const d of [...new Set(rows.map(x=>x.date))].sort().reverse()){
+    const g=omuraPairStats(rows.filter(x=>x.date===d)),tr=document.createElement('tr');
+    for(const v of [d,g.n,pct(g.a.hit,g.n),pct(g.b.hit,g.n),fmt(g.a.loss,g.n),fmt(g.b.loss,g.n),fmt(g.a.brier,g.n),fmt(g.b.brier,g.n),g.pending+'／'+g.excluded]){const cell=document.createElement('td');cell.textContent=v;tr.append(cell)}table.append(tr);
+   }
+  }catch(err){pe('Status').textContent='研究記録読込失敗：'+err.message}
+ }
+ window.solOmuraPairRecord=(r,p,base)=>{
+  try{
+   if(demo||!v5pre(r)||r.date!==jst()||Number(r.stadium_number)!==24||p.demo)return;
+   const x={date:r.date,race:Number(r.race_number),close:r.closed_at,time:p.calculated_at,model:p.model,ids:Array.from({length:6},(_,i)=>String(r.racers?.[i+1]?.number)),motors:Array.from({length:6},(_,i)=>Number(r.racers?.[i+1]?.motor_number)),scores:p.omura_official_trial,a:base,b:p.first,outcome:null};
+   if(!omuraPairValid(x))return;
+   const rows=pairRead();if(rows.some(y=>pairKey(y)===pairKey(x)))return;
+   pairSave([...rows,x]);pe('Status').textContent='締切前の比較記録を保存：'+x.date+' '+x.race+'R';pairDraw();
+  }catch(err){pe('Status').textContent='比較記録保存失敗：'+err.message}
+ };
+ async function pairSettle(auto=false){
+  if(pairBusy||auto&&document.hidden)return;
+  let rows;try{rows=pairRead()}catch(err){pe('Status').textContent=err.message;return}
+  const now=Date.now(),pending=rows.filter(x=>x.outcome===null&&v5close({closed_at:x.close})<=now),days=[...new Set(pending.map(x=>x.date))].sort().slice(0,auto?2:14);
+  if(!days.length){if(!auto)pe('Status').textContent='照合待ちの締切済み記録はありません。';pairDraw();return}
+  pairBusy=true;pe('Run').disabled=true;let done=0,failed=[];
+  try{
+   for(const d of days){
+    try{
+     const rs=v7list(await window.get(d));const updates=new Map();
+     for(const x of pending.filter(x=>x.date===d)){const match=rs.filter(r=>r.date===d&&Number(r.stadium_number)===24&&Number(r.race_number)===x.race);if(match.length!==1)continue;const o=omuraPairOutcome(x,match[0]);if(o)updates.set(pairKey(x),o)}
+     if(updates.size){const latest=pairRead();pairSave(latest.map(x=>x.outcome===null&&updates.has(pairKey(x))?{...x,outcome:updates.get(pairKey(x))}:x));done+=updates.size}
+    }catch(err){failed.push(d+'：'+String(err?.message||err).slice(0,120))}
+   }
+   pe('Status').textContent='今回照合 '+done+'件／取得失敗 '+failed.length+'日'+(failed.length?'（'+failed.join('／')+'）':'')+'。未確定は次回再照合。';
+  }finally{pairBusy=false;pe('Run').disabled=false;pairDraw()}
+ }
+ pe('Run').onclick=()=>pairSettle();pe('Model').onchange=pairDraw;
+ pe('Export').onclick=()=>{try{const b=new Blob([JSON.stringify({format:PAIRKEY,rows:pairRead()},null,2)],{type:'application/json'}),url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download='SOL_OMURA_RATING_PAIR_'+jst()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(err){pe('Status').textContent='書出失敗：'+err.message}};
+ pair.addEventListener('toggle',()=>{if(pair.open){pairDraw();pairSettle(true)}});
+ setInterval(()=>pairSettle(true),180000);pairDraw();
+}
+
 // Read-only race view. Match venue, registration, motor, and observed time.
 function raceRows(r, now=Date.now()){
  if(!r||Number(r.stadium_number)!==24||!day(r.date))return [];
