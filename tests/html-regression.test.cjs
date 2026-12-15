@@ -329,3 +329,45 @@ test('inside rank holdout fits only earlier dates and safely backs off sparse st
  assert.match(html,/id="solFastInsideHoldout"/);
  assert.match(html,/id="solFastInsideReport"/);
 });
+
+
+test('frozen inside-rank trial reproduces holdout estimates and refuses invalid observations',()=>{
+ const start=html.indexOf('// Inside rank holdout:'),end=html.indexOf('function rankTrialDraw()',start);
+ assert.ok(start>=0&&end>start);
+ const store=new Map(),date=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
+ const sandbox={num:x=>x==null?null:Number(x),v7date:date,v5close:r=>typeof r.closed_at==='string'?Date.parse(r.closed_at+'+09:00'):NaN,
+ localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},order:r=>r.order,v5result:r=>r.summary};
+ vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const a={lane:3,slit:'0',joint:'0/0/1/0'},b={lane:3,slit:'3',joint:'3/0/1/0'};
+ const startDay='2025-12-15',cut=date(startDay,243),z=sandbox.insideRankMake(cut);
+ for(let i=0;i<60;i++)sandbox.insideRankStep(z,date(cut,-2),a,1);
+ for(let i=0;i<60;i++)sandbox.insideRankStep(z,date(cut,-1),b,4);
+ const saved='2026-12-15T12:00:00Z',m={version:1,start:startDay,cut,saved,total:Array.from(z.total),slit:Array.from(z.slit),joint:Array.from(z.joint)};
+ assert.ok(sandbox.rankModelValid(m));
+ assert.equal(sandbox.rankModelValid({...m,total:[61,0,0,60]}),false);
+ assert.equal(sandbox.rankModelValid({...m,cut:date(cut,1)}),false);
+ const q=sandbox.rankPredict(m,a);assert.equal(q.level,'C');
+ sandbox.insideRankStep(z,cut,a,1);
+ for(let k=0;k<3;k++){assert.ok(Math.abs(z.scores[k].loss+Math.log(q.p[k][0]))<1e-10);assert.ok(Math.abs(q.p[k].reduce((s,v)=>s+v,0)-1)<1e-10)}
+ assert.equal(sandbox.rankPredict(m,{...a,joint:null}).level,'B');
+ assert.equal(sandbox.rankPredict(m,{...a,slit:'2',joint:'2/0/1/0'}).level,'A');
+ const x={date:'2026-12-16',venue:24,race:12,close:'2026-12-16T20:00:00',time:'2026-12-16T10:55:00Z',modelSaved:saved,lane:3,ids:['1234','2345','3456','4567','5678','6789'],level:q.level,p:q.p,actual:null};
+ assert.ok(sandbox.rankTrialValid(x));
+ assert.equal(sandbox.rankTrialValid({...x,time:'2026-12-16T11:00:00Z'}),false);
+ assert.equal(sandbox.rankTrialValid({...x,time:'2026-12-16T10:52:00Z'}),false);
+ assert.equal(sandbox.rankTrialValid({...x,modelSaved:'2026-12-17T00:00:00Z'}),false);
+ assert.equal(sandbox.rankTrialValid({...x,ids:Array(6).fill('1234')}),false);
+ assert.equal(sandbox.rankTrialValid({...x,p:[[1,0,0,0],q.p[1],q.p[2]]}),false);
+ sandbox.rankTrialWrite([x]);assert.equal(sandbox.rankTrialRead().length,1);
+ sandbox.rankTrialWrite([x,x]);assert.throws(()=>sandbox.rankTrialRead(),/形式不一致/);
+ const places=[1,2,4,3,5,6],r={date:x.date,stadium_number:24,race_number:12,closed_at:x.close,racers:Object.fromEntries(x.ids.map((number,i)=>[i+1,{number}])),result:{racers:Object.fromEntries(places.map((place_number,i)=>[i+1,{place_number,number:x.ids[i]}]))},order:[0,1,3],summary:{resultKind:'ordinary',win:'1-2-4'}};
+ const now=Date.parse('2026-12-16T11:30:00Z');
+ assert.equal(sandbox.rankTrialOutcome(x,r,now),4);
+ assert.equal(sandbox.rankTrialOutcome(x,r,Date.parse(x.time)),null);
+ assert.equal(sandbox.rankTrialOutcome(x,{...r,summary:{resultKind:'refund-finished',win:'1-2-4'}},now),null);
+ assert.equal(sandbox.rankTrialOutcome(x,{...r,summary:{resultKind:'ordinary',win:'1-3-4'}},now),null);
+ assert.equal(sandbox.rankTrialOutcome(x,{...r,racers:{...r.racers,3:{number:'9999'}}},now),null);
+ assert.match(html,/初回予測は保存済み・上書きしません/);
+ assert.match(html,/id="solInsideCapture"/);
+ assert.match(html,/id="solFastFreezeInside"/);
+});
