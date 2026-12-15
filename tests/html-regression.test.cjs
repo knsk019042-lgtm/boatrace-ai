@@ -142,3 +142,26 @@ test('Omura research fetches race results, not the local comment collector',()=>
  assert.match(src,/failed\.push\(d\+'：'\+String\(err/);
  assert.match(html,/async function get\(d,onProgress=null,signal=null\)/);
 });
+
+
+test('Omura provisional live rating is bounded and excludes stale, manual and mismatched inputs',()=>{
+ const start=html.indexOf('function omuraScoreCandidate('),end=html.indexOf('function omuraLiveAdjustment(',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={v5close:r=>Date.parse(r.closed_at+'+09:00')};
+ vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const date='2026-12-15',now=Date.parse(date+'T19:30:00+09:00'),r={date,stadium_number:24,closed_at:date+'T20:00:00',racers:{1:{number:1234,name:'架空 太郎',motor_number:57}}};
+ const row={player:'1234',name:'架空太郎',motor:57,score:7},record={date,observed:date+'T19:20:00+09:00',scores:{1:row}};
+ const call=(rr=r,e={},rec=record,t=now)=>sandbox.omuraScoreCandidate(rr,1,e,rec,t);
+ assert.equal(call().value,.06);assert.equal(call(r,{}, {...record,scores:{1:{...row,score:1}}}).value,-.06);
+ assert.equal(call(r,{}, {...record,scores:{1:{...row,score:4}}}).value,0);
+ for(const e of [{commentRating:0},{commentRating:2},{iki:1},{nobi:0},{mawari:-1}])assert.equal(call(r,e),null);
+ assert.equal(call({...r,stadium_number:23}),null);
+ assert.equal(call(r,{}, {...record,date:'2026-12-14'}),null);
+ assert.equal(call(r,{}, {...record,observed:date+'T18:59:00+09:00'}),null);
+ assert.equal(call(r,{}, {...record,observed:date+'T19:31:00+09:00'}),null);
+ assert.equal(call(r,{}, {...record,scores:{1:{...row,motor:58}}}),null);
+ assert.equal(call(r,{},record,Date.parse(date+'T20:00:00+09:00')),null);
+ assert.match(html,/if\(manual\)\{let deep=.*?const official=omuraLiveAdjustment\(r,i,e\)/);
+ assert.match(html,/function v9predict\(r,w\)\{let adj=v9adjust\(r,null,false\)/);
+ assert.match(html,/id="omuraScorePilot"/);
+});
