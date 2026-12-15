@@ -1945,12 +1945,25 @@ setTimeout(()=>v12settle(),3000);
 
 // v25: Selected live-race comments, opt-in, bounded refresh, no automatic rating.
 (()=>{
-const supported=new Set([6,7,10,13,14,19,20,21,23]);
+const supported=new Set([6,7,10,13,14,19,20,21,23,24]);
 const btn=$('v25comments'),auto=$('v25commentsAuto'),msg=$('v25commentsStatus');
 const fetched=new Map(), imported=new Map();
 let busy=false,shown='';
 try{auto.checked=localStorage.getItem('solOfficialCommentsAuto')==='1'}catch(e){}
 function eligible(){return current&&!demo&&current.date===jst()&&!v15raceState(current)}
+// Reuse the date-verified Omura archive endpoint. No rating or score import.
+function omuraLiveComments(data,r,ids,names,now=Date.now()){
+ const observed=Date.parse(data?.observed||''),close=v5close(r);
+ if(!Array.isArray(data?.rows)||!data.rows.length||!Number.isFinite(observed)||!Number.isFinite(close)||observed>now||observed>=close||data.rows.some(x=>x?.date!==r.date||x.venue!==24))return {...data,dateVerified:false,error:data?.error||'大村：掲載日・取得時刻を照合できません'};
+ const norm=s=>String(s??'').normalize('NFKC').replace(/\s/g,'');
+ const comments=[];
+ for(let i=0;i<ids.length;i++){
+  const motor=Number(r.racers?.[i+1]?.motor_number);
+  const matches=data.rows.filter(x=>x.player===ids[i]&&norm(x.name)===norm(names[i])&&motor>0&&x.motor===motor&&typeof x.comment==='string'&&x.comment.trim()&&x.comment.length<=600&&!/^(未掲載|未更新|更新前|準備中|コメントなし|公開まで|更新まで)/.test(x.comment.trim()));
+  if(matches.length===1)comments.push({id:ids[i],name:names[i],comment:matches[0].comment});
+ }
+ return {...data,dateVerified:true,comments,type:'大村・指定日公式コメント（評価は手動）'};
+}
 async function pull(force=false){
  if(!eligible()){btn.disabled=true;msg.textContent='当日開催中のレースを選択してください。非開催・締切済みは取得対象外です。';shown='';return}
  const r=current,k=v5key(r),v=Number(r.stadium_number);
@@ -1966,17 +1979,19 @@ async function pull(force=false){
  fetched.set(k,Date.now());busy=true;btn.disabled=true;msg.textContent='公式サイトを確認中…';
  try{
  const q=new URLSearchParams({date:r.date,venue:String(v),race:String(r.race_number),ids:ids.join(','),names:names.join(',')});
- const response=await fetch('/api/comments?'+q,{cache:'no-store',signal:AbortSignal.timeout(12000)});
- const data=await response.json();
+ const url=v===24?'/api/omura-comment-history?date='+encodeURIComponent(r.date):'/api/comments?'+q;
+ const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+ const raw=await response.json();
+ const data=v===24&&response.ok?omuraLiveComments(raw,r,ids,names):raw;
  if(!eligible()||v5key(current)!==k)return;
- if(!response.ok||!data.dateVerified||!Array.isArray(data.comments)){msg.textContent='未取得：'+(data.error||'開催日または選手を照合できません')+'。既存の入力は保持します。';return}
+ if(!response.ok||!data.dateVerified||!Array.isArray(data.comments)||(v===24&&!data.comments.length)){msg.textContent='未取得：'+(data.error||'開催日または選手を照合できません')+'。既存の入力は保持します。';return}
  const draft=v9drafts.get(k)||{},prior=imported.get(k)||{};
  let count=0,preserved=0;
  for(let i=1;i<=6;i++){
  const found=data.comments.find(x=>x.id===ids[i-1]&&x.name===names[i-1]&&typeof x.comment==='string');
  const field=$('v9comment'+i);if(!found||!field||found.comment.length>600)continue;
  const old=field.value.trim();
- if((old&&old!==prior[i])||$('v9rating'+i)?.value&&$('v9rating'+i).value!=='0'){preserved++;continue}
+ if((old&&old!==prior[i])||($('v9rating'+i)?.value&&(v===24||$('v9rating'+i).value!=='0'))){preserved++;continue}
  field.maxLength=600;field.value=found.comment;prior[i]=found.comment;count++;
  }
  imported.set(k,prior);

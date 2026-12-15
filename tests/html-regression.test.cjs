@@ -88,3 +88,22 @@ test('relative ST research is isolated from regular prediction and fixed researc
  assert.match(html,/function v9predict\(r,w\)/);
  assert.doesNotMatch(html,/function v58slitLive\(/);
 });
+
+
+test('Omura live comments use verified day, identity, motor and pre-close observation',()=>{
+ const start=html.indexOf('function omuraLiveComments('),end=html.indexOf('async function pull(force=false)',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={v5close:r=>Date.parse(r.closed_at)};
+ vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const r={date:'2026-12-15',closed_at:'2026-12-15T20:00:00+09:00',racers:{1:{motor_number:57}}};
+ const row={date:r.date,venue:24,player:'1234',name:'架空 太郎',motor:57,score:7,comment:'架空のコメント'};
+ const data={observed:'2026-12-15T19:00:00+09:00',rows:[row]};
+ const run=d=>JSON.parse(JSON.stringify(sandbox.omuraLiveComments(d,r,['1234'],['架空太郎'],Date.parse('2026-12-15T19:30:00+09:00'))));
+ assert.deepEqual(run(data).comments,[{id:'1234',name:'架空太郎',comment:'架空のコメント'}]);
+ for(const bad of [{...row,motor:58},{...row,player:'9999'},{...row,name:'別人'},{...row,comment:'未掲載'}])assert.deepEqual(run({...data,rows:[bad]}).comments,[]);
+ assert.equal(run({...data,rows:[{...row,date:'2026-12-14'}]}).dateVerified,false);
+ assert.equal(run({...data,observed:'2026-12-15T20:01:00+09:00'}).dateVerified,false);
+ assert.deepEqual(run({...data,rows:[row,row]}).comments,[]);
+ assert.match(html,/const supported=new Set\(\[6,7,10,13,14,19,20,21,23,24\]\)/);
+ assert.match(html,/v===24\?'\/api\/omura-comment-history\?date='/);
+});
