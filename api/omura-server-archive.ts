@@ -5,10 +5,10 @@ import study from '../lib/omura-pair-server.cjs';
 // Share one serverless function; independent jobs and immutable archives.
 export const POST = handleSchedule(async () => {
   const now = new Date();
-  const minute = now.getUTCMinutes();
   const hour = (now.getUTCHours() + 9) % 24;
   const jobs: { name: string; run: () => Promise<any> }[] = [];
-  if (minute % 30 < 5) jobs.push({ name: 'Omura research archive', run: () => archive.collect() });
+  // Do not gate by exact minute: the scheduler can run late.
+  jobs.push({ name: 'Omura research archive', run: () => archive.collect() });
   if (hour >= 7 && hour <= 22) jobs.push({ name: 'Omura server A/B research', run: () => study.collect() });
   const results = await Promise.allSettled(jobs.map(async job => {
     const result = await job.run();
