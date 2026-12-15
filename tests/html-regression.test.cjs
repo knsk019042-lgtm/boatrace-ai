@@ -165,3 +165,31 @@ test('Omura provisional live rating is bounded and excludes stale, manual and mi
  assert.match(html,/function v9predict\(r,w\)\{let adj=v9adjust\(r,null,false\)/);
  assert.match(html,/id="omuraScorePilot"/);
 });
+
+
+test('Omura paired audit freezes valid pre-close observations and scores same-race outcomes',()=>{
+ const src=fs.readFileSync(path.join(__dirname,'..','omura-comment-history.js'),'utf8');
+ const start=src.indexOf('function omuraPairVector('),end=src.indexOf('// End pure Omura paired audit helpers.',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={day:s=>/^\d{4}-\d{2}-\d{2}$/.test(s),v5close:r=>Date.parse(r.closed_at+'+09:00'),v5result:()=>({status:'settled',resultKind:'ordinary',refundNotice:false,win:'1-2-3'}),order:()=>[0,1,2]};
+ vm.createContext(sandbox);vm.runInContext(src.slice(start,end),sandbox);
+ const date='2026-12-15',close=date+'T20:00:00',time=date+'T19:55:00+09:00',a=Array(6).fill(1/6),scores=Array.from({length:6},(_,i)=>({score:i===0?7:4,value:i===0?.06:0,observed:date+'T19:50:00+09:00'}));
+ const w=a.map((p,i)=>p*Math.exp(scores[i].value)),b=w.map(v=>v/w.reduce((s,x)=>s+x,0));
+ const x={date,race:12,close,time,model:'trained',ids:['1234','2345','3456','4567','5678','6789'],motors:[1,2,3,4,5,6],scores,a,b,outcome:null};
+ assert.equal(sandbox.omuraPairValid(x),true);
+ assert.equal(sandbox.omuraPairValid({...x,time:date+'T19:52:00+09:00'}),false);
+ assert.equal(sandbox.omuraPairValid({...x,time:date+'T20:00:00+09:00'}),false);
+ assert.equal(sandbox.omuraPairValid({...x,b:a}),false);
+ assert.equal(sandbox.omuraPairValid({...x,scores:scores.map(s=>({...s,observed:date+'T19:56:00+09:00'}))}),false);
+ const r={date,stadium_number:24,race_number:12,closed_at:close,racers:{},result:{racers:{}}};
+ for(let i=1;i<=6;i++){r.racers[i]={number:x.ids[i-1],motor_number:i};r.result.racers[i]={place_number:i}}
+ const now=Date.parse(date+'T20:30:00+09:00'),o=sandbox.omuraPairOutcome(x,r,now);
+ assert.equal(o.winner,1);
+ assert.equal(sandbox.omuraPairOutcome(x,{...r,stadium_number:23},now),null);
+ assert.equal(sandbox.omuraPairOutcome(x,r,Date.parse(time)),null);
+ assert.equal(sandbox.omuraPairOutcome(x,{...r,result:{...r.result,remarks:'欠場'}},now).status,'excluded');
+ const g=sandbox.omuraPairStats([{...x,outcome:o},x]);
+ assert.equal(g.n,1);assert.equal(g.pending,1);assert.equal(g.better,1);assert.ok(g.b.loss<g.a.loss);assert.ok(g.b.brier<g.a.brier);
+ assert.match(src,/if\(rows\.some\(y=>pairKey\(y\)===pairKey\(x\)\)\)return/);
+ assert.match(html,/adj\.map\(\(v,i\)=>v-officialCapture\[i\]\.value\)/);
+});
