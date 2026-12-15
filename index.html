@@ -2961,7 +2961,7 @@ el('pdbModelTrain').onclick=train;el('pdbModelStop').onclick=()=>{v21stop=true};
 'use strict';
 const anchor=document.getElementById('slitResearchReport')?.parentElement;if(!anchor)return;
 const box=document.createElement('details');box.className='sol-fold';
-box.innerHTML='<summary>スタート予想1位選手の実際の着順検証</summary><p class="muted">現行スリット（v58rows）の表示STを保存済みレースで再現し、最速予想選手の実着順を集計。前7日の履歴のみ使用し、当日の結果は推定に使いません。最終配信展示を使用する事後検証で、実際の締切前予想の保存記録ではありません。同率最速は主集計から除外します。現行予想・固定研究・購入記録は変更しません。</p><div class="flex"><label>対象期間<select id="solFastDays"><option value="30">直近30日</option><option value="90" selected>直近90日</option><option value="365">直近365日</option></select></label><button type="button" id="solFastRun">着順検証を開始</button><button type="button" id="solFastStop" disabled>停止</button></div><p id="solFastStatus" role="status">未実行</p><pre id="solFastReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
+box.innerHTML='<summary>スタート予想1位選手の実際の着順検証</summary><p class="muted">現行スリット（v58rows）の表示STを保存済みレースで再現し、最速予想選手の実着順を集計。前7日の履歴のみ使用し、当日の結果は推定に使いません。最終配信展示を使用する事後検証で、実際の締切前予想の保存記録ではありません。同率最速は主集計から除外します。現行予想・固定研究・購入記録は変更しません。</p><div class="flex"><label>対象期間<select id="solFastDays"><option value="30">直近30日</option><option value="90" selected>直近90日</option><option value="365">直近365日</option></select></label><button type="button" id="solFastRun">着順検証を開始</button><button type="button" id="solFastStop" disabled>停止</button></div><p id="solFastStatus" role="status">未実行</p><details open><summary>イン艇着順モデル・未学習期間の比較</summary><pre id="solFastInsideHoldout" style="white-space:pre-wrap;overflow-wrap:anywhere">未実行</pre></details><details open><summary>イン艇敗戦・決まり手の集計</summary><pre id="solFastInsideReport" style="white-space:pre-wrap;overflow-wrap:anywhere">未実行</pre></details><details><summary>その他のST研究結果</summary><pre id="solFastReport" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>';
 anchor.insertAdjacentElement('beforebegin',box);
 const e=id=>document.getElementById('solFast'+id),ok=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1;
 const stat=()=>({n:0,places:Array(6).fill(0),actualN:0,actualFast:0,actualFastWin:0});
@@ -3003,6 +3003,55 @@ function insideLossReport(z){
  return lines;
 }
 // End inside-loss descriptive helpers.
+// Inside rank holdout: fixed bins, chronological fit, no live model changes.
+function insideRankFeatures(r,display){
+ if(display.length!==6||!display.every((v,i)=>v.lane===i+1&&Number.isInteger(v.course)&&v.course>=1&&v.course<=6&&v.method==='履歴推定'&&v.n>=5&&Number.isFinite(v.st)&&v.st>=0&&v.st<=1)||new Set(display.map(v=>v.course)).size!==6)return null;
+ const rows=display.slice().sort((a,b)=>a.course-b.course),t=rows.map(v=>Math.round(v.st*100)),lane=rows[0].lane;
+ const slit=String(Number(t[0]-t[1]>=2)+2*Number(t.slice(2).some(v=>t[0]-v>=2)));
+ const ex=rows.map(v=>num(r.preview?.racers?.[v.lane]?.exhibition_time)),boat=r.racers?.[lane],m=num(boat?.motor_top_2_percent),rank=num(boat?.rank_number);
+ let joint=null;
+ if(ex.every(v=>Number.isFinite(v)&&v>=5&&v<=9)&&m!==null&&m>0&&m<=100&&Number.isInteger(rank)&&rank>=1&&rank<=4){
+  const er=ex.filter(v=>v<ex[0]-1e-9).length,hi=ex.filter(v=>v<=ex[0]+1e-9).length-1;
+  if(Math.floor(er/2)===Math.floor(hi/2))joint=[slit,Math.floor(er/2),m<30?0:m<40?1:2,rank<=2?0:1].join('/');
+ }
+ return {lane,slit,joint};
+}
+const insideRankCounts=()=>[0,0,0,0];
+const insideRankSum=a=>a.reduce((s,v)=>s+v,0);
+function insideRankMake(cut){return {cut,lastDay:null,total:insideRankCounts(),slit:new Map(),joint:new Map(),n:0,actual:insideRankCounts(),scores:Array.from({length:3},()=>({loss:0,brier:0,hit:0,mean:insideRankCounts()})),slitUsed:0,jointUsed:0,missing:0}}
+function insideRankStep(z,date,f,place){
+ if(z.lastDay!==null&&date<z.lastDay)throw Error('時系列順序不一致');
+ z.lastDay=date;
+ if(!f||!Number.isInteger(place)||place<1||place>6){z.missing++;return}
+ const i=Math.min(place,4)-1;
+ if(date<z.cut){
+  z.total[i]++;
+  if(!z.slit.has(f.slit))z.slit.set(f.slit,insideRankCounts());z.slit.get(f.slit)[i]++;
+  if(f.joint!==null){if(!z.joint.has(f.joint))z.joint.set(f.joint,insideRankCounts());z.joint.get(f.joint)[i]++}
+  return;
+ }
+ const n=insideRankSum(z.total);if(n<100)return;
+ const base=z.total.map(v=>(v+1)/(n+4));
+ const smooth=(counts,parent)=>{const n=counts?insideRankSum(counts):0;return n>=30?counts.map((v,j)=>(v+30*parent[j])/(n+30)):null};
+ const a=smooth(z.slit.get(f.slit),base),b=f.joint===null?null:smooth(z.joint.get(f.joint),a||base);
+ if(a)z.slitUsed++;if(b)z.jointUsed++;
+ z.n++;z.actual[i]++;
+ [base,a||base,b||a||base].forEach((p,k)=>{
+  const g=z.scores[k];g.loss-=Math.log(p[i]);g.brier+=p.reduce((s,v,j)=>s+(v-Number(j===i))**2,0);g.hit+=Number(p.indexOf(Math.max(...p))===i);p.forEach((v,j)=>g.mean[j]+=v);
+ });
+}
+function insideRankReport(z,start,end){
+ const n=insideRankSum(z.total),pct=(v,d)=>d?(100*v/d).toFixed(1)+'%':'—',avg=(v,d)=>d?(v/d).toFixed(4):'—',labels=['1着','2着','3着','4着以下'];
+ const lines=['学習 '+start+'〜'+v7date(z.cut,-1)+'／評価 '+z.cut+'〜'+v7date(end,-1),'学習 '+n+'R／未学習評価 '+z.n+'R／入力不足 '+z.missing+'R','評価時の予測対象は展示1コース艇。実進入変更も評価に含め、結果情報は着順ラベルにのみ使用。全6艇の履歴STが必要。','学習件数30未満の条件は上位の分布へ戻す。固定の平滑化係数30。評価期間の結果は学習に追加しません。','ST条件使用 '+z.slitUsed+'R／複合条件使用 '+z.jointUsed+'R（同じ評価対象で比較）'];
+ if(n<100||!z.n){lines.push('学習または評価不足：比較保留');return lines}
+ lines.push('実測：'+labels.map((v,i)=>v+' '+pct(z.actual[i],z.n)).join('／'));
+ ['A：全体着順分布','B：A＋スリット4分類','C：B＋展示順位・モーター2連率・級別'].forEach((v,i)=>{
+  const g=z.scores[i];lines.push(v,'対数損失 '+avg(g.loss,z.n)+'／Brier '+avg(g.brier,z.n)+'／最大確率着順一致 '+pct(g.hit,z.n),'平均推定：'+labels.map((v,j)=>v+' '+pct(g.mean[j],z.n)).join('／'));
+ });
+ lines.push('対数損失・Brierは小さいほど良い。最終配信展示による時系列事後検証で、通常予測・買い目・購入記録は変更しません。結果による自動採用なし。');
+ return lines;
+}
+// End inside rank holdout helpers.
 const gapBand=n=>Math.min(5,n)-1;
 const adjacentBand=n=>n<=-5?0:n<=-2?1:n===-1?2:n===0?3:n===1?4:n<=4?5:6;
 const detailStat=()=>({ ...stat(), tech:Array(6).fill(0), techKnown:0, winUnknown:0, baseN:0,baseWin:0 });
@@ -3080,13 +3129,13 @@ let stop=false,running=false;
 e('Stop').onclick=()=>{stop=true};
 e('Run').onclick=async()=>{
  if(running||v21busy){e('Status').textContent='別の研究処理中です';return}
- running=true;stop=false;v21busy=true;e('Run').disabled=true;e('Days').disabled=true;e('Stop').disabled=false;v23lock(true);e('Report').textContent='';
+ running=true;stop=false;v21busy=true;e('Run').disabled=true;e('Days').disabled=true;e('Stop').disabled=false;v23lock(true);e('Report').textContent='';e('InsideReport').textContent='検証中';e('InsideHoldout').textContent='検証中';
  try{
  const end=jst(),span=Number(e('Days').value);if(![30,90,365].includes(span))throw Error('対象期間不正');
  const start=v7date(end,-span),warm=v7date(start,-7),db=await v21db(),keys=(await v23keys(end,warm)).sort(),queue=[];
  const main=stat(),raw=stat(),actual=stat(),history=stat(),fallback=stat(),byLane=Array.from({length:6},stat),byCourse=Array.from({length:6},stat),courseBase=Array.from({length:6},stat),venue=Array.from({length:24},stat),baseline=stat();
  const gaps=Array.from({length:5},detailStat),gapCourse=Array.from({length:6},()=>Array.from({length:5},detailStat)),adjacent=Array.from({length:5},()=>Array.from({length:7},detailStat)),fastAdjacent=Array.from({length:5},()=>Array.from({length:5},detailStat)),ranks=Array.from({length:6},detailStat),rankTies=Array(6).fill(0);
- const cond=condMake(),insideLoss=insideLossMake();
+ const cond=condMake(),insideLoss=insideLossMake(),insideRank=insideRankMake(v7date(start,Math.floor(span*2/3)));
  let gapN=0,adjRaceN=0,rankRaceN=0;
  let days=0,scanned=0,invalid=0,missing=0,tied=0,rawTied=0,noCourse=0,actualTie=0,actualMissing=0,modelFallbackDays=0;
  for(const d of keys){
@@ -3118,6 +3167,7 @@ e('Run').onclick=async()=>{
     const winner=places.indexOf(1),tc=num(r.result?.technique_number),actualWinnerCourse=num(results[winner]?.course_number);
     const tech=Number.isInteger(tc)&&tc>=1&&tc<=6&&(tc!==1||actualWinnerCourse===1)?tc:null;
     insideLossCollect(insideLoss,display,results,places,tech);
+    const rankInput=insideRankFeatures(r,display);insideRankStep(insideRank,d,rankInput,rankInput?places[rankInput.lane-1]:null);
     const cents=rounded.map(x=>ok(x)?Math.round(x*100):null);
     if(cents.every(Number.isInteger)){
      rankRaceN++;
@@ -3175,11 +3225,12 @@ e('Run').onclick=async()=>{
  fastAdjacent.forEach((a,c)=>{lines.push((c+2)+'コース');a.forEach((g,i)=>lines.push(gapNames[i]+'：'+describe(g)+'／内側艇1着 '+rate(g.baseWin,g.baseN)))});
  lines.push('決まり手の割合は該当選手が1着かつ決まり手判明の勝利が分母。展示コースは本番進入と異なる場合があります。ST順位・ST差の集計は表示上の0.01秒単位。');
  if(cond.races+cond.noCourse!==main.n)throw Error('条件比較件数不一致');
- lines.push(...insideLossReport(insideLoss));
+ const insideText=insideLossReport(insideLoss).join('\n'),holdoutText=insideRankReport(insideRank,start,end).join('\n');
+ e('InsideReport').textContent=insideText;e('InsideHoldout').textContent=holdoutText;
  lines.push(...condReport(cond));
  lines.push('少数例・欠測・コース構成の影響に注意。過去の記述集計であり、因果や将来の精度・収益は判断しません。');
  e('Report').textContent=lines.join('\n');e('Status').textContent='検証完了／単独最速 '+main.n+'R（現行予想は未変更）';
- }catch(err){e('Status').textContent='検証未完了：'+err.message}
+ }catch(err){e('Status').textContent='検証未完了：'+err.message;e('InsideReport').textContent='検証未完了';e('InsideHoldout').textContent='検証未完了'}
  finally{running=false;v21busy=false;v23lock(false);e('Run').disabled=false;e('Days').disabled=false;e('Stop').disabled=true}
 };
 })();
