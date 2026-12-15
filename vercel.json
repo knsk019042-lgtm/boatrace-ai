@@ -42,14 +42,6 @@
           "type": "schedule/v1beta"
         }
       ]
-    },
-    "api/omura-pair-server.ts": {
-      "maxDuration": 60,
-      "experimentalTriggers": [
-        {
-          "type": "schedule/v1beta"
-        }
-      ]
     }
   },
   "crons": [
@@ -79,7 +71,7 @@
       "function": "api/cloud-daily-retry"
     },
     "omura-comment-archive": {
-      "schedule": "0,30 7-23 * * *",
+      "schedule": "*/5 7-23 * * *",
       "timezone": "Asia/Tokyo",
       "function": "api/omura-server-archive"
     },
@@ -87,11 +79,6 @@
       "schedule": "0,15,30,45 7-23 * * *",
       "timezone": "Asia/Tokyo",
       "function": "api/st-ac-server"
-    },
-    "omura-pair-server-research": {
-      "schedule": "*/5 7-22 * * *",
-      "timezone": "Asia/Tokyo",
-      "function": "api/omura-pair-server"
     }
   }
 }
