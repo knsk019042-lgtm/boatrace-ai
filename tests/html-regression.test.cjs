@@ -268,3 +268,30 @@ test('inside-course trial accounts for all ranks and remains separate from ordin
  const live=html.slice(html.indexOf('function analyze()'),html.indexOf('function v9predict('));
  assert.doesNotMatch(live,/solInsideDistribution|v58slitCandidate/);
 });
+
+
+test('inside loss descriptive audit partitions slit formations and winner techniques',()=>{
+ const start=html.indexOf('// Descriptive inside-course study;'),end=html.indexOf('// End inside-loss descriptive helpers.',start);
+ assert.ok(start>=0&&end>start);
+ const sandbox={num:x=>x==null?null:Number(x),techniques:['逃げ','差し','まくり','まくり差し','抜き','恵まれ']};
+ vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ const z=sandbox.insideLossMake(),courses=[3,2,1,4,5,6],results=courses.map(course_number=>({course_number}));
+ const make=(two,outer)=>courses.map((course,i)=>({lane:i+1,course,method:'履歴推定',n:5,st:(course===2&&two||course===4&&outer)?0.13:0.15}));
+ sandbox.insideLossCollect(z,make(false,false),results,[2,3,1,4,5,6],1);
+ sandbox.insideLossCollect(z,make(true,false),results,[3,1,2,4,5,6],2);
+ sandbox.insideLossCollect(z,make(false,true),results,[2,4,5,1,3,6],3);
+ sandbox.insideLossCollect(z,make(true,true),results,[1,2,3,4,5,6],4);
+ assert.deepEqual(Array.from(z.groups,g=>g.n),[1,1,1,1]);
+ assert.deepEqual(Array.from(z.total.places),[1,1,1,1]);
+ assert.equal(z.total.tech[1][0],1);assert.equal(z.total.tech[2][2],1);assert.equal(z.total.tech[3][1],1);
+ const invalid=make(false,false);invalid[0].n=4;
+ sandbox.insideLossCollect(z,invalid,results,[2,3,1,4,5,6],1);
+ sandbox.insideLossCollect(z,make(false,false),[results[2],results[1],results[0],...results.slice(3)],[2,3,1,4,5,6],1);
+ sandbox.insideLossCollect(z,make(false,false),results,[1,1,2,3,4,5],1);
+ assert.equal(z.excluded.history,1);assert.equal(z.excluded.change,1);assert.equal(z.excluded.result,1);
+ sandbox.insideLossCollect(z,make(false,false),results,[1,2,3,4,5,6],1);
+ assert.equal(z.total.tech[6][1],1);
+ assert.match(sandbox.insideLossReport(z).join('\n'),/イン艇敗戦時の着順/);
+ assert.match(html,/insideLossCollect\(insideLoss,display,results,places,tech\)/);
+ assert.match(html,/lines\.push\(\.\.\.insideLossReport\(insideLoss\)\)/);
+});

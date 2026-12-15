@@ -2973,6 +2973,36 @@ const uniqueMin=a=>{if(a.length!==6||!a.every(ok))return -2;const m=Math.min(...
 const gapNames=['0.01秒','0.02秒','0.03秒','0.04秒','0.05秒以上'];
 const adjacentNames=['内側が0.05秒以上早い','内側が0.02〜0.04秒早い','内側が0.01秒早い','同タイム','外側が0.01秒早い','外側が0.02〜0.04秒早い','外側が0.05秒以上早い'];
 const techniques=['逃げ','差し','まくり','まくり差し','抜き','恵まれ'];
+// Descriptive inside-course study; outcomes are labels only.
+const insideLabels=['2コース・3〜6コースとも0.02秒以上先行なし','2コースのみ0.02秒以上先行','3〜6コースのみ0.02秒以上先行','2コース・3〜6コースとも0.02秒以上先行'];
+const insideStat=()=>({n:0,places:[0,0,0,0],tech:Array.from({length:7},()=>[0,0,0])});
+function insideLossMake(){return {total:insideStat(),groups:Array.from({length:4},insideStat),excluded:{history:0,course:0,change:0,result:0}}}
+function insideLossAdd(g,place,tech){g.n++;g.places[Math.min(place,4)-1]++;if(place>1)g.tech[tech===null?6:tech-1][Math.min(place,4)-2]++}
+function insideLossCollect(z,display,results,places,tech){
+ if(display.length!==6||!display.every((v,i)=>v.lane===i+1&&Number.isInteger(v.course)&&v.course>=1&&v.course<=6)||new Set(display.map(v=>v.course)).size!==6){z.excluded.course++;return}
+ if(!display.every(v=>v.method==='履歴推定'&&v.n>=5&&Number.isFinite(v.st)&&v.st>=0&&v.st<=1)){z.excluded.history++;return}
+ if(!Array.isArray(results)||results.length!==6||!Array.isArray(places)||places.length!==6||!places.every(v=>Number.isInteger(v)&&v>=1&&v<=6)||new Set(places).size!==6){z.excluded.result++;return}
+ const actual=results.map(v=>num(v?.course_number));
+ if(!actual.every(v=>Number.isInteger(v)&&v>=1&&v<=6)||new Set(actual).size!==6){z.excluded.result++;return}
+ if(display.some((v,i)=>v.course!==actual[i])){z.excluded.change++;return}
+ const sorted=display.slice().sort((a,b)=>a.course-b.course),t=sorted.map(v=>Math.round(v.st*100)),two=t[0]-t[1]>=2,outer=t.slice(2).some(v=>t[0]-v>=2),index=Number(two)+2*Number(outer),place=places[sorted[0].lane-1],kind=Number.isInteger(tech)&&tech>=1&&tech<=6&&!(tech===1&&place!==1)?tech:null;
+ insideLossAdd(z.total,place,kind);insideLossAdd(z.groups[index],place,kind);
+}
+function insideLossReport(z){
+ const lines=['【イン艇敗戦時の着順 × スリット隊形 × 決まり手】','全6艇の前7日履歴ST推定（各5走以上）が有効で、展示進入と実進入が全艇一致した正常結果のみ。0.02秒は記述集計用の固定区分で、決まり手や因果を予測する閾値ではありません。'];
+ const sum=a=>a.reduce((x,y)=>x+y,0),fmt=(n,d)=>d?(100*n/d).toFixed(1)+'% ('+n+'/'+d+')':'—';
+ if(sum(z.groups.map(g=>g.n))!==z.total.n||[z.total,...z.groups].some(g=>sum(g.places)!==g.n||sum(g.tech.map(sum))!==g.n-g.places[0]))throw Error('イン艇集計の件数不一致');
+ function describe(label,g){
+  const lose=g.n-g.places[0];lines.push(label+'：'+g.n+'R／1着外 '+fmt(lose,g.n)+(g.n<30?'（少数例）':''));
+  lines.push('全体の着順：'+['1着','2着','3着','4着以下'].map((v,i)=>v+' '+fmt(g.places[i],g.n)).join('／'));
+  lines.push('敗戦時のみ：'+['2着','3着','4着以下'].map((v,i)=>v+' '+fmt(g.places[i+1],lose)).join('／'));
+  [...techniques,'不明・不整合'].forEach((v,i)=>{const a=g.tech[i],n=sum(a);if(n)lines.push('  '+v+' '+fmt(n,lose)+'：'+['2着','3着','4着以下'].map((p,j)=>p+' '+fmt(a[j],n)).join('／')+(n<30?'（少数例）':''))});
+ }
+ describe('全対象',z.total);z.groups.forEach((g,i)=>describe(insideLabels[i],g));
+ lines.push('除外：履歴不足 '+z.excluded.history+'R／展示進入不明 '+z.excluded.course+'R／進入変更 '+z.excluded.change+'R／実進入・結果不明 '+z.excluded.result+'R。','決まり手は勝者の公式結果。イン艇の具体的な敗因を証明するものではありません。最終配信展示を使用した事後集計で、締切前予測の実績や利益を示すものではありません。通常予想への自動反映なし。');
+ return lines;
+}
+// End inside-loss descriptive helpers.
 const gapBand=n=>Math.min(5,n)-1;
 const adjacentBand=n=>n<=-5?0:n<=-2?1:n===-1?2:n===0?3:n===1?4:n<=4?5:6;
 const detailStat=()=>({ ...stat(), tech:Array(6).fill(0), techKnown:0, winUnknown:0, baseN:0,baseWin:0 });
@@ -3056,7 +3086,7 @@ e('Run').onclick=async()=>{
  const start=v7date(end,-span),warm=v7date(start,-7),db=await v21db(),keys=(await v23keys(end,warm)).sort(),queue=[];
  const main=stat(),raw=stat(),actual=stat(),history=stat(),fallback=stat(),byLane=Array.from({length:6},stat),byCourse=Array.from({length:6},stat),courseBase=Array.from({length:6},stat),venue=Array.from({length:24},stat),baseline=stat();
  const gaps=Array.from({length:5},detailStat),gapCourse=Array.from({length:6},()=>Array.from({length:5},detailStat)),adjacent=Array.from({length:5},()=>Array.from({length:7},detailStat)),fastAdjacent=Array.from({length:5},()=>Array.from({length:5},detailStat)),ranks=Array.from({length:6},detailStat),rankTies=Array(6).fill(0);
- const cond=condMake();
+ const cond=condMake(),insideLoss=insideLossMake();
  let gapN=0,adjRaceN=0,rankRaceN=0;
  let days=0,scanned=0,invalid=0,missing=0,tied=0,rawTied=0,noCourse=0,actualTie=0,actualMissing=0,modelFallbackDays=0;
  for(const d of keys){
@@ -3087,6 +3117,7 @@ e('Run').onclick=async()=>{
     // Finish and technique are evaluation labels only, never inputs to ST.
     const winner=places.indexOf(1),tc=num(r.result?.technique_number),actualWinnerCourse=num(results[winner]?.course_number);
     const tech=Number.isInteger(tc)&&tc>=1&&tc<=6&&(tc!==1||actualWinnerCourse===1)?tc:null;
+    insideLossCollect(insideLoss,display,results,places,tech);
     const cents=rounded.map(x=>ok(x)?Math.round(x*100):null);
     if(cents.every(Number.isInteger)){
      rankRaceN++;
@@ -3144,6 +3175,7 @@ e('Run').onclick=async()=>{
  fastAdjacent.forEach((a,c)=>{lines.push((c+2)+'コース');a.forEach((g,i)=>lines.push(gapNames[i]+'：'+describe(g)+'／内側艇1着 '+rate(g.baseWin,g.baseN)))});
  lines.push('決まり手の割合は該当選手が1着かつ決まり手判明の勝利が分母。展示コースは本番進入と異なる場合があります。ST順位・ST差の集計は表示上の0.01秒単位。');
  if(cond.races+cond.noCourse!==main.n)throw Error('条件比較件数不一致');
+ lines.push(...insideLossReport(insideLoss));
  lines.push(...condReport(cond));
  lines.push('少数例・欠測・コース構成の影響に注意。過去の記述集計であり、因果や将来の精度・収益は判断しません。');
  e('Report').textContent=lines.join('\n');e('Status').textContent='検証完了／単独最速 '+main.n+'R（現行予想は未変更）';
