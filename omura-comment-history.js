@@ -320,6 +320,77 @@ if(researchRoot){
  setInterval(()=>pairSettle(true),180000);pairDraw();
 }
 
+// Server-only fixed W0 research, never merged into device paired observations.
+function omuraServerPairValid(x){
+ const w=[1.25,.38,.12,.23,.16,.15,.21,.08,.13,.11,.06,-.12,.03,.06,-.05,.03,-.04,.02];
+ if(x?.format!=='sol-omura-pair-server-v1'||!/^[a-f0-9]{64}$/.test(x.protocol)||!day(x.day)||!Number.isInteger(x.race)||x.race<1||x.race>12)return false;
+ const c=v5close({closed_at:x.close}),t=Date.parse(x.time),o=Date.parse(x.commentObserved),s=Date.parse(x.raceObserved);
+ if(![c,t,o,s].every(Number.isFinite)||x.close.slice(0,10)!==x.day||c-t<60000||c-t>420000||Math.max(o,s)>t||t-Math.min(o,s)>120000||[t,o,s].some(v=>jstObserved(new Date(v).toISOString())!==x.day))return false;
+ if(!Array.isArray(x.ids)||x.ids.length!==6||!x.ids.every(v=>v&&/^\d{4}$/.test(v.id)&&Number.isInteger(v.motor)&&v.motor>=1&&v.motor<=199)||new Set(x.ids.map(v=>v.id)).size!==6||!Array.isArray(x.scores)||x.scores.length!==6||!x.scores.every(v=>Number.isInteger(v)&&v>=1&&v<=7))return false;
+ if(!Array.isArray(x.features)||x.features.length!==6||!x.features.every(f=>Array.isArray(f)&&f.length===w.length&&f.every(Number.isFinite))||![x.a,x.b].every(omuraPairVector))return false;
+ const z=x.features.map(f=>f.reduce((a,v,i)=>a+v*w[i],0)),max=Math.max(...z),a=z.map(v=>Math.exp(Math.max(-40,Math.min(0,v-max)))),sum=a.reduce((a,b)=>a+b,0),b=a.map((v,i)=>v*Math.exp((x.scores[i]-4)*.02)),total=b.reduce((a,b)=>a+b,0);
+ return a.every((v,i)=>Math.abs(v/sum-x.a[i])<1e-10&&Math.abs(b[i]/total-x.b[i])<1e-10);
+}
+function omuraServerResultValid(x,o,hash){
+ return o?.format==='sol-omura-pair-server-result-v1'&&o.protocol===x.protocol&&o.day===x.day&&o.race===x.race&&o.predictionHash===hash&&Number.isInteger(o.winner)&&o.winner>=1&&o.winner<=6&&Number.isFinite(Date.parse(o.checked))&&Date.parse(o.checked)>=v5close({closed_at:x.close});
+}
+function omuraServerPairStats(rows){
+ const out={n:0,pending:0,a:{hit:0,loss:0,brier:0},b:{hit:0,loss:0,brier:0}};
+ for(const {x,o} of rows){if(!o){out.pending++;continue}out.n++;const i=o.winner-1;for(const k of ['a','b']){const p=x[k],s=out[k];s.hit+=+(p.indexOf(Math.max(...p))===i);s.loss-=Math.log(Math.max(p[i],1e-15));s.brier+=p.reduce((a,v,j)=>a+(v-+(j===i))**2,0)}}
+ return out;
+}
+// End pure Omura server display helpers.
+if(researchRoot){
+ const panel=document.createElement('details');panel.id='omhServerPairResearch';panel.className='sol-fold';
+ panel.innerHTML='<summary>大村・サーバー自動収集 A/B 比較（独立研究）</summary><p class="muted">固定基礎モデルW0の比較。ブラウザ版とは別集計。サーバーが締切1～7分前に6艇の展示・公式評価を取得できたレースのみ保存します。未取得レースは後から予測を作成しません。5分間隔の実行設定で全レースの取得を保証するものではありません。</p><div class="flex"><label>期間<select id="omhServerPairDays"><option value="3">3日</option><option value="7" selected>7日</option><option value="14">14日</option></select></label><button type="button" id="omhServerPairRead">サーバー研究を集計</button><button type="button" id="omhServerPairStop" disabled>停止</button></div><label>研究方式<select id="omhServerPairProtocol"></select></label><p id="omhServerPairStatus" role="status"></p><p id="omhServerPairSummary" class="note" style="white-space:pre-wrap"></p><div class="tablewrap"><table><thead><tr><th>日付</th><th>開催確認数</th><th>収集数</th><th>取得率</th><th>照合数</th><th>A 1着一致</th><th>B 1着一致</th><th>A 対数損失</th><th>B 対数損失</th><th>A Brier</th><th>B Brier</th><th>未照合</th></tr></thead><tbody id="omhServerPairRows"></tbody></table></div><p class="muted">開催数は取得できた日別レース配信から確認した数（当日は変動）。確認できない日は取得率を表示しません。未照合には異常レースや未確定結果も含みます。収集時のエラー詳細はVercelログで確認してください。</p>';
+ researchRoot.append(panel);
+ const se=id=>document.getElementById('omhServerPair'+id),pattern=/^research-omura-pair-server-v1-([a-f0-9]{64})-(\d{4}-\d{2}-\d{2})-([1-9]|1[0-2])(-result)?\.json\.gz$/;
+ let audit=null,stop=false,busyServer=false;
+ function show(){
+  if(!audit)return;const {days,rows,coverage}=audit,selected=se('Protocol').value,rr=rows.filter(z=>z.x.protocol===selected),g=omuraServerPairStats(rr),fmt=(v,n)=>n?(v/n).toFixed(4):'—',pct=(v,n)=>n?(100*v/n).toFixed(1)+'%':'—';
+  se('Summary').textContent='収集 '+rr.length+'／照合 '+g.n+'／未照合 '+g.pending+'\nA：1着一致 '+pct(g.a.hit,g.n)+'／対数損失 '+fmt(g.a.loss,g.n)+'／Brier '+fmt(g.a.brier,g.n)+'\nB：1着一致 '+pct(g.b.hit,g.n)+'／対数損失 '+fmt(g.b.loss,g.n)+'／Brier '+fmt(g.b.brier,g.n)+'\n少数例では補正の有効性を判断しません。';
+  const tbody=se('Rows');tbody.replaceChildren();
+  for(const d of days){const r=rr.filter(z=>z.x.day===d),g=omuraServerPairStats(r),ids=coverage.get(d),n=ids?.size,matched=ids?r.filter(z=>ids.has(z.x.race)).length:0,tr=document.createElement('tr');
+   for(const v of [d,n??'未確認',r.length,ids&&matched===r.length?pct(matched,n):'—',g.n,pct(g.a.hit,g.n),pct(g.b.hit,g.n),fmt(g.a.loss,g.n),fmt(g.b.loss,g.n),fmt(g.a.brier,g.n),fmt(g.b.brier,g.n),g.pending]){const td=document.createElement('td');td.textContent=v;tr.append(td)}tbody.append(tr)}
+ }
+ async function read(name,session){
+  if(stop||session!==v29session||!canSync())throw Error('停止またはログイン変更');
+  const r=await v29request('/storage/v1/object/authenticated/'+v29bucket+'/'+encodeURIComponent(name),{signal:AbortSignal.timeout(12000)}),reader=r.body.pipeThrough(new DecompressionStream('gzip')).getReader(),parts=[];let n=0;
+  try{for(;;){const x=await reader.read();if(x.done)break;n+=x.value.byteLength;if(n>65536)throw Error('容量超過');parts.push(x.value)}}finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+  const bytes=new Uint8Array(n);let offset=0;for(const p of parts){bytes.set(p,offset);offset+=p.byteLength}
+  const data=JSON.parse(new TextDecoder().decode(bytes));return {data,hash:await v30hash(bytes)};
+ }
+ se('Read').onclick=async()=>{
+  if(busyServer||!canSync()||cloudBusy||v29busy){se('Status').textContent='ログイン・他のクラウド処理終了後に実行してください。';return}
+  busyServer=true;cloudBusy=true;stop=false;se('Read').disabled=true;se('Stop').disabled=false;const session=v29session;
+  try{
+   const today=jst(),days=Array.from({length:Number(se('Days').value)},(_,i)=>v7date(today,-i)),names=new Set(),rows=[],coverage=new Map();let errors=0,coverageErrors=0,capped=false;
+   for(let offset=0;offset<10000;offset+=100){
+    if(stop||session!==v29session)throw Error('停止またはログイン変更');
+    const r=await v29request('/storage/v1/object/list/'+v29bucket,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:'',search:'research-omura-pair-server-v1-',limit:100,offset,sortBy:{column:'name',order:'asc'}}),signal:AbortSignal.timeout(12000)}),a=await r.json();if(!Array.isArray(a))throw Error('一覧形式不一致');
+    for(const f of a){const m=pattern.exec(f.name);if(m&&days.includes(m[2]))names.add(f.name)}if(a.length<100)break;if(offset===9900)capped=true;
+   }
+   const files=[...names].filter(n=>!pattern.exec(n)[4]).sort().reverse();let done=0;
+   for(const name of files){
+    if(stop||session!==v29session)throw Error('停止またはログイン変更');
+    try{const m=pattern.exec(name),{data:x,hash}=await read(name,session);if(!omuraServerPairValid(x)||x.protocol!==m[1]||x.day!==m[2]||x.race!==Number(m[3]))throw Error('予測形式不一致');
+     const resultName=name.replace('.json.gz','-result.json.gz');let o=null;
+     if(names.has(resultName)){try{const z=(await read(resultName,session)).data;if(!omuraServerResultValid(x,z,hash))throw Error('結果形式不一致');o=z}catch(err){errors++}}
+     rows.push({x,o});
+    }catch(err){errors++}
+    se('Status').textContent='サーバー記録照合 '+(++done)+'/'+files.length;
+   }
+   for(const d of days){if(stop||session!==v29session)throw Error('停止またはログイン変更');
+    try{const rs=v7list(await window.get(d));if(!rs.length||!rs.every(r=>r.date===d))throw Error('日別配信不明');const a=rs.filter(r=>Number(r.stadium_number)===24).map(r=>Number(r.race_number));if(a.some(n=>!Number.isInteger(n)||n<1||n>12)||new Set(a).size!==a.length)throw Error('開催数不一致');coverage.set(d,new Set(a))}catch(err){coverageErrors++}
+   }
+   if(stop||session!==v29session)throw Error('停止またはログイン変更');
+   audit={days,rows,coverage};const sel=se('Protocol');sel.replaceChildren();for(const p of [...new Set(rows.map(z=>z.x.protocol))].sort()){const opt=document.createElement('option');opt.value=p;opt.textContent=p.slice(0,12)+'…';sel.append(opt)}show();
+   se('Status').textContent='集計完了：予測 '+rows.length+'／読込・照合失敗 '+errors+'／開催数未確認 '+coverageErrors+'日'+(capped?'／一覧上限1万件（部分集計）':'')+'。'+(!rows.length?'対象期間の有効な保存記録はありません。':'');
+  }catch(err){se('Status').textContent='集計未完了：'+err.message+'（前回集計を保持）'}finally{busyServer=false;cloudBusy=false;se('Read').disabled=false;se('Stop').disabled=true}
+ };
+ se('Stop').onclick=()=>{stop=true};se('Protocol').onchange=show;se('Status').textContent='保存・設定からログイン後にサーバー研究を集計できます。';
+}
+
 // Read-only race view. Match venue, registration, motor, and observed time.
 function raceRows(r, now=Date.now()){
  if(!r||Number(r.stadium_number)!==24||!day(r.date))return [];
