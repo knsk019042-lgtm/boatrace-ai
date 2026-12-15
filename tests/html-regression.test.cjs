@@ -131,3 +131,14 @@ test('Omura outcome audit excludes late observations, other days, mismatched ide
  assert.equal(sandbox.omuraOutcomeRows(h,[r],Date.parse(date+'T19:59:00+09:00')).stats.unconfirmed,1);
  assert.equal(sandbox.omuraOutcomeRows([row(1),row(1,{score:6})],[r],now).lanes.length,0);
 });
+
+
+test('Omura research fetches race results, not the local comment collector',()=>{
+ const src=fs.readFileSync(path.join(__dirname,'..','omura-comment-history.js'),'utf8');
+ assert.match(src,/async function getComments\(auto=false\)/);
+ assert.doesNotMatch(src,/async function get\(/);
+ assert.match(src,/v7list\(await window\.get\(d,null,abort\.signal\)\)/);
+ assert.match(src,/e\('Get'\)\.onclick=\(\)=>getComments\(\)/);
+ assert.match(src,/failed\.push\(d\+'：'\+String\(err/);
+ assert.match(html,/async function get\(d,onProgress=null,signal=null\)/);
+});
