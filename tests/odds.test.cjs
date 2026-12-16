@@ -10,8 +10,12 @@ test('official odds diagnostic and normal odds share a function', async t => {
   const date = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Tokyo'}).format(new Date());
   const query = {date, venue:'1', race:'2', type:'trio', ...Object.fromEntries(target.searchParams)};
   const secret = 'x'.repeat(32);
+  const oldProbe = process.env.ODDS_PROBE_SECRET;
+  delete process.env.ODDS_PROBE_SECRET;
   const previous = process.env.CRON_SECRET;
   t.after(() => {
+    if (oldProbe === undefined) delete process.env.ODDS_PROBE_SECRET;
+    else process.env.ODDS_PROBE_SECRET = oldProbe;
     if (previous === undefined) delete process.env.CRON_SECRET;
     else process.env.CRON_SECRET = previous;
   });
@@ -31,7 +35,15 @@ test('official odds diagnostic and normal odds share a function', async t => {
   }
   delete process.env.CRON_SECRET;
   assert.equal((await request(query,'Bearer undefined')).code,401);
+  process.env.ODDS_PROBE_SECRET = 'short';
+  assert.equal((await request(query,'Bearer short')).code,401);
+  process.env.ODDS_PROBE_SECRET = 'z'.repeat(32);
+  const diagnostic = 'Bearer '+process.env.ODDS_PROBE_SECRET;
+  assert.equal((await request(query,diagnostic,'POST')).code,405);
   process.env.CRON_SECRET = secret;
+  const res = {setHeader(){},status(code){this.code=code;return this},json(){}};
+  await require('../api/cloud-daily.js')({method:'GET',headers:{authorization:diagnostic}},res);
+  assert.equal(res.code,401);
   const auth = 'Bearer '+secret;
   assert.equal((await request(query)).code,401);
   assert.equal((await request(query,'Bearer '+'y'.repeat(32))).code,401);
@@ -43,6 +55,10 @@ test('official odds diagnostic and normal odds share a function', async t => {
   assert.equal(probe.code,200);
   assert.equal(probe.body.available,true);
   assert.equal(probe['Cache-Control'],'private, no-store');
+  delete process.env.CRON_SECRET;
+  assert.equal((await request(query,diagnostic)).body.available,true);
+  delete process.env.ODDS_PROBE_SECRET;
+  assert.equal((await request(query,diagnostic)).code,401);
   const normal = await request({date,venue:'1',race:'2'});
   assert.deepEqual(normal.body.odds,{'1-2-3':12.3});
 });
