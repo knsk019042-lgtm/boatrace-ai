@@ -10,6 +10,7 @@
     }
   ],
   "functions": {
+    "api/odds.js": { "maxDuration": 30 },
     "api/cloud-daily.js": {
       "maxDuration": 60
     },

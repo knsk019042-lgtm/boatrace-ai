@@ -332,3 +332,39 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
     }finally{await browser.close();}
   });
 }
+
+test('mobile odds history uses cloud login and clears on logout',async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    const page=await browser.newPage({viewport:{width:360,height:780}});
+    const cloud='https://abcdefghijklmnopqrst.supabase.co';
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'authorization, apikey, content-type'};
+    const name='odds-check-v1-2026-12-16T01-10-00-000Z.json';
+    const reads=[];
+    await page.route('**/*',route=>{
+      const req=route.request(),url=new URL(req.url());
+      if(req.method()==='OPTIONS')return route.fulfill({headers});
+      if(url.origin===origin&&url.pathname==='/')return route.fulfill({body:html,contentType:'text/html'});
+      if(url.pathname==='/api/cloud-config')return route.fulfill({json:{url:cloud,key:'sb_publishable_test'}});
+      if(url.origin===cloud){
+        if(url.pathname==='/auth/v1/token')return route.fulfill({headers,json:{user:{id:'test'},access_token:'mock',expires_in:3600}});
+        if(url.pathname==='/auth/v1/logout')return route.fulfill({headers,json:{}});
+        if(url.pathname.startsWith('/storage/')){
+          reads.push(req.headers().authorization);
+          if(url.pathname.includes('/list/'))return route.fulfill({headers,json:[{name},{name:'other.json'}]});
+          if(url.pathname.endsWith('/'+name))return route.fulfill({headers,json:{checkedAt:'2026-12-16T01:10:00.000Z',venue:14,race:3,httpStatus:403,available:false}});
+        }
+      }
+      return route.fulfill({status:503,headers,json:{}});
+    });
+    await page.goto(origin+'/#odds-history');
+    await page.locator('#v29email').fill('test@example.invalid',{timeout:5000});
+    assert.equal(reads.length,0);
+    await page.locator('#v29password').fill('test');
+    await page.locator('#v29login').click();
+    await page.locator('#oddsHistory').filter({hasText:'アクセス拒否'}).waitFor({timeout:5000});
+    assert.deepEqual(reads,['Bearer mock','Bearer mock']);
+    await page.locator('#v29logout').click();
+    await page.locator('#oddsHistory').filter({hasText:'ログイン'}).waitFor({timeout:5000});
+  }finally{await browser.close()}
+});
