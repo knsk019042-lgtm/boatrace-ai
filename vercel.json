@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/daily-odds-check",
+      "destination": "/api/odds?mode=official-odds-probe&scheduled=1"
+    },
+    {
       "source": "/api/official-odds-probe",
       "destination": "/api/odds?mode=official-odds-probe"
     }
@@ -51,6 +55,10 @@
     }
   },
   "crons": [
+    {
+      "path": "/api/daily-odds-check",
+      "schedule": "0 1 * * *"
+    },
     {
       "path": "/api/cloud-daily",
       "schedule": "0 21 * * *"
