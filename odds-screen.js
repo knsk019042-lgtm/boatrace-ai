@@ -338,7 +338,7 @@ async function apply(){
     document.getElementById('solOddsType').value='trifecta';
     document.getElementById('oddsmanual').value=text;
     document.getElementById('oddsstatus').textContent='画像読取 120/120 ／ 更新 '+pictures[0].time.value+'（利用者確認）';
-    applied=true;analyze();
+    applied=true;solRememberRace();analyze();
     const pred=last;
     requireOK(pred&&pred.odds===map&&pred.combinations?.length===120&&Date.now()<v5close(r),'新しい予想が成立しないため研究保存できません。');
     const snapshot={race:target,observed,enteredAt:at,close:v5close(r),source:'screenshot-user-confirmed',
