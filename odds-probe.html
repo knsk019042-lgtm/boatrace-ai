@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>公式オッズ接続診断</title>
+<style>
+body{max-width:30rem;margin:3rem auto;padding:0 1.2rem;font:1rem/1.7 system-ui;color:#14364a;background:#f3f8fb}
+h1{font-size:1.45rem}button,input,output{display:block;box-sizing:border-box;width:100%;padding:.8rem;border:1px solid #b4cad8;border-radius:.6rem;font:inherit;background:white;color:inherit;margin:.6rem 0}
+button{font-weight:bold;cursor:pointer}#run{background:#00666b;color:white}output{white-space:pre-line}button:disabled{opacity:.55}
+</style>
+<h1>公式オッズ接続診断</h1>
+<p>当日の1レースの3連単を確認します。予想・学習データは変更しません。</p>
+<label for="key">診断専用キー（ODDS_PROBE_SECRET）</label>
+<input id="key" type="password" autocomplete="off" placeholder="設定済みの方はここに貼り付け">
+<button id="generate">初回のみ ｜ キーを生成してコピー</button>
+<p>初回は Vercel の Production に ODDS_PROBE_SECRET として登録し、再デプロイしてください。このタブは開いたままにしてください。キーは再読み込みで消えます。CRON_SECRET は入力しないでください。</p>
+<button id="run">接続を診断する</button>
+<output id="result" aria-live="polite">診断待ち</output>
+<script src="odds-probe.js"></script>
+</html>
