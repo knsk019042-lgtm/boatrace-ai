@@ -1,13 +1,9 @@
 const {gzipSync}=require('node:zlib');
-const {timingSafeEqual,createHash}=require('node:crypto');
+const {createHash}=require('node:crypto');
+const authorized=require('../lib/authorized.cjs');
 function dayAgo(n,now=new Date()){
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
   return new Date(Date.parse(today)-n*86400000).toISOString().slice(0,10);
-}
-function authorized(header,secret){
-  if(typeof secret!=='string'||secret.length<32||typeof header!=='string')return false;
-  const a=Buffer.from(header),b=Buffer.from('Bearer '+secret);
-  return a.length===b.length&&timingSafeEqual(a,b);
 }
 function inspect(data,day){
   const stadiums=data?.programs?.stadiums;

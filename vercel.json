@@ -1,4 +1,10 @@
 {
+  "rewrites": [
+    {
+      "source": "/api/official-odds-probe",
+      "destination": "/api/odds?mode=official-odds-probe"
+    }
+  ],
   "functions": {
     "api/cloud-daily.js": {
       "maxDuration": 60
