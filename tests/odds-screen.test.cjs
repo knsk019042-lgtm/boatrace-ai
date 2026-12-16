@@ -41,7 +41,7 @@ test('スクショ2枚の順不同、照合、再計算、別DB保存、締切�
   await p.goto('http://localhost:42189/');
   await p.evaluate(()=>{
    const r={date:'2026-12-17',stadium_number:14,race_number:1,closed_at:'2026-12-17 08:35:00',racers:{}};
-   for(let i=1;i<=6;i++)r.racers[i]={number:4000+i,name:'試験'+i};
+   for(let i=1;i<=6;i++)r.racers[i]={number:4000+i,motor_number:10+i,name:'試験'+i};
    races={14:{races:{1:r}}};demo=false;
    $('venue').replaceChildren(new Option('鳴門','14'));$('race').replaceChildren(new Option('1R','1'));
    $('date').value=r.date;render();
@@ -63,6 +63,7 @@ test('スクショ2枚の順不同、照合、再計算、別DB保存、締切�
    console.log('mismatches',wrong.length,wrong.slice(0,7).map(([key,val])=>[key,val,Object.fromEntries(readings)[key]]),heads,await p.textContent('#ocrCount'));
    return {wrong,heads};
   }
+  await p.evaluate(()=>render()); // a refresh of the same race keeps pending OCR corrections
   const {wrong,heads}=await inspect();
   assert.equal(wrong.length,0);
   assert.deepEqual(heads,['1','08:12','08:35','1','08:12','08:35']);
@@ -74,6 +75,8 @@ test('スクショ2枚の順不同、照合、再計算、別DB保存、締切�
   await p.waitForFunction(()=>document.getElementById('ocrStatus').textContent.includes('保存しました'),null,{timeout:3000});
   assert.equal(await p.evaluate(()=>Object.keys(odds).length),120);
   assert.equal(await p.evaluate(()=>last.odds['1-2-3']),11.5);
+  await p.evaluate(()=>render());
+  assert.deepEqual(await p.evaluate(()=>[odds['1-2-3'],last.odds_source,last.odds_time]),[11.5,'画像読取・利用者確認','2026-12-17T08:12:00+09:00']);
   const record=await p.evaluate(async()=>new Promise(resolve=>{
     const req=indexedDB.open('sol-odds-ocr-v1');
     req.onsuccess=()=>{const a=req.result.transaction('snapshots').objectStore('snapshots').getAll();a.onsuccess=()=>resolve(a.result[0])};
