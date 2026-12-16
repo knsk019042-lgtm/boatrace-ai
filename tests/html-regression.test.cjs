@@ -16,6 +16,12 @@ function checkDocument(source){
   assert.equal(scripts.length,(source.match(/<script\b/gi)||[]).length,'script opening count');
   assert.equal(scripts.length,(source.match(/<\/script\s*>/gi)||[]).length,'script closing count');
   for(const [i,s] of scripts.entries()){
+    if(s[1].trim()==='src="/odds-screen.js"'){
+      assert.equal(i,scripts.length-2);
+      assert.equal(s[2].trim(),'');
+      new vm.Script(fs.readFileSync(path.join(__dirname,'..','odds-screen.js'),'utf8'));
+      continue;
+    }
     if(s[1].trim()==='src="/omura-comment-history.js"'){
       assert.equal(s[2].trim(),'','external script must not contain inline code');
       assert.equal(i,scripts.length-1,'archive script must load after application scripts');
