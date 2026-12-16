@@ -62,3 +62,42 @@ test('official odds diagnostic and normal odds share a function', async t => {
   const normal = await request({date,venue:'1',race:'2'});
   assert.deepEqual(normal.body.odds,{'1-2-3':12.3});
 });
+
+test('scheduled check requires cron auth and checks one upcoming race without forwarding secrets', async t => {
+  const path = '/api/daily-odds-check';
+  assert.ok(config.crons.some(c => c.path===path && c.schedule==='0 1 * * *'));
+  const url = new URL(config.rewrites.find(r=>r.source===path).destination,'https://example.org');
+  assert.equal(url.pathname,'/api/odds');
+  const query = Object.fromEntries(url.searchParams);
+  const before = process.env;
+  t.after(()=>{process.env=before});
+  process.env = {...before,CRON_SECRET:'a'.repeat(32),ODDS_PROBE_SECRET:'b'.repeat(32)};
+  const date = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date());
+  t.mock.method(Date,'now',()=>Date.parse(date+'T10:10:00+09:00'));
+  let races = ['11:00','09:00','10:20'].map((time,i)=>({
+    date,closed_at:date+' '+time+':00',stadium_number:14,race_number:i+1
+  }));
+  const fetch = t.mock.method(global,'fetch',async (url,options)=>{
+    assert.equal(options.headers?.Authorization,undefined);
+    if(url.endsWith('today.json'))return Response.json({programs:{stadiums:{14:{races}}}});
+    assert.match(url,/odds3t\?rno=3&jcd=14&hd=/);
+    return new Response('Access denied',{status:403});
+  });
+  const logs = t.mock.method(console,'info',()=>{});
+  async function call(secret) {
+    const res={setHeader(){},status(code){this.code=code;return this},json(data){this.data=data}};
+    await odds({method:'GET',query,headers:{authorization:'Bearer '+secret}},res);
+    return res;
+  }
+  assert.equal((await call('')).code,401);
+  assert.equal((await call(process.env.ODDS_PROBE_SECRET)).code,401);
+  assert.equal(fetch.mock.callCount(),0);
+  const result=await call(process.env.CRON_SECRET);
+  assert.equal(result.data.httpStatus,403);
+  assert.equal(result.data.available,false);
+  assert.equal(fetch.mock.callCount(),2);
+  assert.match(logs.mock.calls[0].arguments.join(' '),/Daily odds check.*403/);
+  races=[];
+  assert.equal((await call(process.env.CRON_SECRET)).data.reason,'no-upcoming-race-data');
+  assert.equal(fetch.mock.callCount(),3);
+});

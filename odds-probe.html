@@ -11,11 +11,17 @@ button{font-weight:bold;cursor:pointer}#run{background:#00666b;color:white}outpu
 </style>
 <h1>公式オッズ接続診断</h1>
 <p>当日の1レースの3連単を確認します。予想・学習データは変更しません。</p>
+<h2>自動診断</h2>
+<p>毎日、日本時間の午前10時台に1回実行します。キーの入力は不要です。</p>
+<p><a href="https://vercel.com/knsk019042-8293/boatrace-ai/logs?query=Daily%20odds%20check" rel="noreferrer">Vercel で診断ログを開く</a></p>
+<p>管理者アカウントでログインし「Daily odds check」を確認してください。ログには保存期限があります。</p>
+<details><summary>手動で診断する場合のみ（キーが必要）</summary>
 <label for="key">診断専用キー（ODDS_PROBE_SECRET）</label>
 <input id="key" type="password" autocomplete="off" placeholder="設定済みの方はここに貼り付け">
 <button id="generate">初回のみ ｜ キーを生成してコピー</button>
 <p>初回は Vercel の Production に ODDS_PROBE_SECRET として登録し、再デプロイしてください。このタブは開いたままにしてください。キーは再読み込みで消えます。CRON_SECRET は入力しないでください。</p>
 <button id="run">接続を診断する</button>
 <output id="result" aria-live="polite">診断待ち</output>
+</details>
 <script src="odds-probe.js"></script>
 </html>
