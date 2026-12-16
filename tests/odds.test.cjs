@@ -71,7 +71,7 @@ test('scheduled check requires cron auth and checks one upcoming race without fo
   const query = Object.fromEntries(url.searchParams);
   const before = process.env;
   t.after(()=>{process.env=before});
-  process.env = {...before,CRON_SECRET:'a'.repeat(32),ODDS_PROBE_SECRET:'b'.repeat(32)};
+  process.env = {...before,SOL_ARCHIVE_EMAIL:'',CRON_SECRET:'a'.repeat(32),ODDS_PROBE_SECRET:'b'.repeat(32)};
   const date = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date());
   t.mock.method(Date,'now',()=>Date.parse(date+'T10:10:00+09:00'));
   let races = ['11:00','09:00','10:20'].map((time,i)=>({
@@ -100,4 +100,27 @@ test('scheduled check requires cron auth and checks one upcoming race without fo
   races=[];
   assert.equal((await call(process.env.CRON_SECRET)).data.reason,'no-upcoming-race-data');
   assert.equal(fetch.mock.callCount(),3);
+});
+
+test('private odds archive stores only summary fields and handles storage errors',async t=>{
+  const save=require('../lib/odds-history.cjs');
+  const original=process.env;
+  t.after(()=>{process.env=original});
+  const url='https://abcdefghijklmnopqrst.supabase.co';
+  process.env={...original,SUPABASE_URL:url,SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',
+    SOL_ARCHIVE_EMAIL:'test@example.invalid',SOL_ARCHIVE_PASSWORD:'test'};
+  const requests=[];
+  t.mock.method(global,'fetch',async (path,options)=>{
+    requests.push({path,options});
+    if(path.includes('/auth/'))return Response.json({access_token:'mock-token'});
+    return new Response('',{status:requests.length===2?200:403});
+  });
+  assert.equal(await save({venue:14,race:3,httpStatus:403,available:false,url:'excluded',error:'excluded'}),true);
+  const {path,options}=requests[1];
+  const {checkedAt,...row}=JSON.parse(options.body);
+  assert.equal(path,url+'/storage/v1/object/sol-boat-backup/odds-check-v1-'+checkedAt.replace(/[:.]/g,'-')+'.json');
+  assert.equal(options.headers.Authorization,'Bearer mock-token');
+  assert.equal(options.headers['x-upsert'],'false');
+  assert.deepEqual(row,{venue:14,race:3,httpStatus:403,available:false});
+  assert.equal(await save({available:false,reason:'no-upcoming-race-data'}),false);
 });
