@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {chromium}=require('playwright');
 const values=fs.readFileSync(path.join(__dirname,'fixtures','odds-120.txt'),'utf8').trim().split('\n').map(l=>l.split(' '));
-async function fixture(page,side,ratio=1,format='image/png',font='Arial',offset=0,splitBar=false){
- const url=await page.evaluate(({side,ratio,format,font,values,offset,splitBar})=>{
+async function fixture(page,side,ratio=1,format='image/png',font='Arial',offset=0,splitBar=false,bordered=false){
+ const url=await page.evaluate(({side,ratio,format,font,values,offset,splitBar,bordered})=>{
    const c=document.createElement('canvas');c.width=576*ratio;c.height=1280*ratio;
    const g=c.getContext('2d');g.scale(ratio,ratio);
    g.fillStyle='white';g.fillRect(0,0,576,1280);
@@ -21,11 +21,12 @@ async function fixture(page,side,ratio=1,format='image/png',font='Arial',offset=
        g.fillStyle='#ddd';g.fillRect(x,top,190,1);
        g.fillStyle=colors[[0,1,2,3,4,5].filter(k=>k!==boat)[Math.floor(j/4)]];g.fillRect(x,top,86,30);
        const val=values[boat*20+j][1];
-       g.fillStyle=+val>=1000?'#bb0000':'#111';g.fillText(val,x+176,top+21);
+       g.fillStyle=+val>=1000?'#bb0000':'#111';g.fillText(val,x+(bordered?156:176),top+21);
+       if(bordered){g.fillStyle='#14529b';g.fillRect(x+169,top,1,30);g.fillStyle=colors[[0,1,2,3,4,5].filter(k=>k!==boat)[Math.floor(j/4)]];g.fillRect(x+170,top,20,30);}
      }
    }
    return c.toDataURL(format,.9);
- },{side,ratio,format,font,values,offset,splitBar});
+ },{side,ratio,format,font,values,offset,splitBar,bordered});
  return {name:side+'.'+format.split('/')[1],mimeType:format,buffer:Buffer.from(url.split(',')[1],'base64')};
 }
 test('スクショ2枚の順不同、照合、再計算、別DB保存、締切・重複ガード', {timeout:60000},async()=>{
@@ -88,6 +89,8 @@ test('スクショ2枚の順不同、照合、再計算、別DB保存、締切�
   const jpeg=await inspect();assert.deepEqual(jpeg.wrong,[]);assert.deepEqual(jpeg.heads,heads);
   assert.match(await upload([await fixture(p,0,1,'image/png','Arial',-25,true),await fixture(p,1,1,'image/png','Arial',1,true)]),/候補/);
   const shifted=await inspect();assert.deepEqual(shifted.wrong,[]);assert.deepEqual(shifted.heads,heads);
+  assert.match(await upload([await fixture(p,0,1,'image/png','Arial',-25,true,true),await fixture(p,1,1,'image/png','Arial',1,true,true)]),/候補/);
+  const bordered=await inspect();assert.deepEqual(bordered.wrong,[]);assert.deepEqual(bordered.heads,heads);
   await p.clock.setFixedTime(new Date('2026-12-17T08:35:00+09:00'));
   await p.evaluate(()=>document.getElementById('ocrConfirm').click());
   assert.ok(await p.isDisabled('#ocrApply'));
