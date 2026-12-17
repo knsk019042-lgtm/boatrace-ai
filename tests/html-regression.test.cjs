@@ -539,3 +539,19 @@ test('ST public baseline audit retains matched denominators and fixed fallback o
  assert.equal(z.eligible,1);assert.equal(z.missingShort.n,1);assert.equal(z.period[0].n,1);assert.ok(z.all.stats.every(g=>g.n===1));
  sandbox.rankSTBaselineCollect(z,p,[null,...avg.slice(1)],a,'2026-12-11','2026-12-10');assert.equal(z.excluded,1);assert.equal(z.all.n,1);
 });
+
+test('mobile workspace retains original control IDs and retires automatic odds requests',()=>{
+ const markup=html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'');
+ const ids=['solRaceInput','solExtraInput','solOddsWorkspace','solCompactPrediction'];
+ const positions=ids.map(id=>markup.indexOf('id="'+id+'"'));
+ assert.ok(positions.every((p,i)=>p>=0&&(!i||p>positions[i-1])));
+ assert.match(markup,/<details id="ocrPanel" open>/);
+ assert.match(markup,/<button id="getodds" type="button" hidden>/);
+ const nav=markup.match(/<nav id="solNav"[\s\S]*?<\/nav>/)[0];
+ assert.equal([...nav.matchAll(/<button\b[^>]*>/g)].filter(m=>! /\bhidden\b/.test(m[0])).length,5);
+ const start=html.indexOf('function solMorningOddsAuto('),end=html.indexOf('function v8payouts(',start);
+ assert.ok(start>=0&&end>start);
+ assert.doesNotMatch(html.slice(start,end),/fetchOdds\s*\(/);
+ const config=JSON.parse(fs.readFileSync(path.join(__dirname,'..','vercel.json'),'utf8'));
+ assert.ok(config.crons.every(c=>c.path!=='/api/daily-odds-check'));
+});
