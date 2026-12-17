@@ -673,3 +673,18 @@ test('attack research separates historical predictors, winning techniques and mi
  assert.equal(ctx.solAttackResearchRace(make('2026-12-02',3,3),'2026-12-03'),null);
  assert.match(html,/for\(const r of batch\)solAttackResearchUpdate\(history,r,cut\)/);
 });
+
+
+test('attack research CSV preserves counts, denominators, missing rates and scope',()=>{
+ const a=html.indexOf('// Attack research CSV helper start'),b=html.indexOf('// Attack research CSV helper end',a);assert.ok(a>=0&&b>a);
+ const ctx=vm.createContext({});vm.runInContext(html.slice(a,b),ctx);
+ const meta={start:'2025-12-18',end:'2026-12-17',days:362,span:365,warmDays:90,eligible:3,excluded:1,dup:0};
+ const g={n:3,known:2,win4:1,win5:0,patterns:[1,0,0]},missing={n:1,known:0,win4:0,win5:0,patterns:[0,0,0]};
+ const csv=ctx.solAttackResearchCsv(meta,new Map([['全対象',g],['条件"不明',missing]]),new Map([['01／全対象',g]]));
+ assert.ok(csv.startsWith('\uFEFF'));assert.equal(csv.trimEnd().split('\r\n').length,4);
+ assert.ok(csv.includes('"条件""不明"'));assert.ok(csv.includes('"場別","01","全対象"'));
+ assert.ok(csv.includes('"3","2","1","50","0","0","1","33.33333333"'));
+ assert.ok(csv.includes('"1","0","0","","0",""'));
+ assert.match(html,/id="solAttackResearchCSV" disabled/);
+ assert.match(html,/solAttackResearchExport=null;\$\('solAttackResearchCSV'\)\.disabled=true/);
+});
