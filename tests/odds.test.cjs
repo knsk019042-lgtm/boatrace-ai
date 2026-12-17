@@ -65,7 +65,7 @@ test('official odds diagnostic and normal odds share a function', async t => {
 
 test('scheduled check requires cron auth and checks one upcoming race without forwarding secrets', async t => {
   const path = '/api/daily-odds-check';
-  assert.ok(config.crons.some(c => c.path===path && c.schedule==='0 1 * * *'));
+  assert.ok(config.crons.every(c => c.path!==path), 'automatic diagnostic schedule is retired');
   const url = new URL(config.rewrites.find(r=>r.source===path).destination,'https://example.org');
   assert.equal(url.pathname,'/api/odds');
   const query = Object.fromEntries(url.searchParams);

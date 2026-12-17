@@ -5,7 +5,7 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const origin='http://localhost:41823';
-const tabs=['review','race','analysis','history','research','storage','players'];
+const tabs=['race','analysis','history','research','storage'];
 for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
   test('isolated browser smoke '+viewport.width+'px', {timeout:60000},async()=>{
     const browser=await chromium.launch({headless:true});
@@ -26,32 +26,51 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
       await page.locator('#solNav').waitFor({state:'visible'});
       assert.match(await page.title(),/SOL BOAT AI/);
       assert.equal(await page.locator('main > section[data-sol-tab="race"]').first().isVisible(),true);
+      const primary=page.locator('#solNav [data-sol-target]:visible');
+      assert.equal(await primary.count(),5);
       for(const tab of tabs){
         const button=page.locator('#solNav [data-sol-target="'+tab+'"]');
         await button.click();
         assert.equal(await button.getAttribute('aria-pressed'),'true');
         assert.equal(await page.locator('#solNav [aria-pressed="true"]').count(),1);
-        const sections=await page.locator('main > section[data-sol-tab]').evaluateAll(nodes=>nodes.map(n=>({tab:n.dataset.solTab,hidden:n.hidden,visible:n.getClientRects().length>0})));
+        const sections=await page.locator('main > section[data-sol-tab]').evaluateAll(nodes=>nodes.map(n=>({id:n.id,tab:n.dataset.solTab,hidden:n.hidden,visible:n.getClientRects().length>0})));
         assert.ok(sections.some(s=>s.tab===tab&&s.visible),'selected section visible: '+tab);
-        for(const s of sections){assert.equal(s.hidden,s.tab!==tab,'hidden state: '+s.tab);assert.equal(s.visible,s.tab===tab,'visibility: '+s.tab);}
+        for(const s of sections){
+          const prediction=['solCompactPrediction','solOddsWorkspace','solPredictionOverview'].includes(s.id);
+          const expected=tab==='race'?(s.tab==='race'||s.tab==='comments'||prediction):s.tab===tab&&!prediction;
+          assert.equal(s.hidden,!expected,'hidden state: '+s.id+'/'+s.tab);
+          assert.equal(s.visible,expected,'visibility: '+s.id+'/'+s.tab);
+        }
       }
-      await page.locator('#solNav [data-sol-target="analysis"]').click();
+      await page.locator('#solNav [data-sol-target="race"]').click();
       assert.equal(await page.locator('#solCompactPrediction').isVisible(),true);
-      assert.equal(await page.locator('#v58slitNote').isVisible(),false,'slit detail is collapsed by default');
-      await page.locator('#solPredictionOverview > details > summary').click();
-      assert.equal(await page.locator('#v58slitNote').isVisible(),true,'slit detail remains accessible');
-      assert.equal(await page.locator('#v58slit').evaluate(el=>el.closest('section').dataset.solTab),'analysis');
-      assert.equal(await page.locator('#solPredictionOverview').isVisible(),true);
+      assert.equal(await page.locator('#v58slitNote').isVisible(),true,'slit is visible by default');
+      assert.equal(await page.locator('#ocrPanel').evaluate(el=>el.open),true);
+      assert.equal(await page.locator('#getodds').isVisible(),false);
+      for(const [button,target] of [['solJumpInput','solRaceInput'],['solJumpExtra','solExtraInput'],['solJumpOdds','solOddsWorkspace'],['solJumpSlit','solPredictionOverview'],['solJumpPrediction','solCompactPrediction']]){
+        await page.locator('#'+button).click();
+        assert.equal(await page.locator('#'+target).isVisible(),true,'prediction shortcut '+button);
+        assert.equal(await page.locator('#solNav [data-sol-target="race"]').getAttribute('aria-pressed'),'true');
+      }
+      assert.equal(await page.locator('#v58slit').count(),1);
       assert.equal(await page.locator('#solNav [data-sol-target="comments"]').count(),0);
       await page.locator('#v58comments').locator('xpath=ancestor::details[1]').evaluate(el=>{el.open=true});
       await page.locator('#v58comments').click();
       assert.equal(await page.locator('#solCommentsBack').isVisible(),true);
-      assert.equal(await page.locator('#solNav [data-sol-target="analysis"]').getAttribute('aria-pressed'),'true');
-      assert.equal(await page.locator('#v58slitNote').isVisible(),false);
-      await page.locator('#solCommentsBack').click();
+      assert.equal(await page.locator('#solNav [data-sol-target="race"]').getAttribute('aria-pressed'),'true');
       assert.equal(await page.locator('#v58slitNote').isVisible(),true);
-      await page.locator('#solNav [data-sol-target="review"]').click();
+      await page.locator('#solCommentsBack').click();
+      assert.equal(await page.locator('#v58slitNote').isVisible(),false);
+      await page.locator('#solOpenPlayers').click();
+      assert.equal(await page.locator('#playerDB').isVisible(),true);
+      assert.equal(await page.locator('#solNav [data-sol-target="analysis"]').getAttribute('aria-pressed'),'true');
+      await page.locator('#solNav [data-sol-target="analysis"]').click();
+      await page.locator('#solAnalysisSlit').click();
+      assert.equal(await page.locator('#v58slitNote').isVisible(),true);
+      await page.locator('#solNav [data-sol-target="history"]').click();
+      await page.locator('#v58record').click();
       assert.equal(await page.locator('#v5purchase').isVisible(),true);
+      assert.equal(await page.locator('#solNav [data-sol-target="history"]').getAttribute('aria-pressed'),'true');
       assert.equal(await page.locator('#v58slitNote').isVisible(),false);
       await page.locator('#solNav [data-sol-target="research"]').click();
       for(const [button,target] of [['solJumpST','slitResearchRun'],['solJumpArchive','v23collect'],['solJumpFull','fullHistTrain']]){
@@ -302,7 +321,12 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
       assert.equal(await page.locator('#venue').inputValue(),'3');
       assert.equal(await page.locator('#race').inputValue(),'12');
       assert.match(await page.locator('#solSelection').textContent(),/江戸川/);
-      await page.locator('#solNav [data-sol-target="analysis"]').click();
+      await page.locator('#solJumpSlit').click();
+      assert.equal(await page.locator('#v58slit').isVisible(),true);
+      assert.equal(await page.locator('#v58slit [data-slit-axis]').count(),6);
+      await page.locator('#solSlitRecalculate').click();
+      assert.equal(await page.locator('#v58slit [data-slit-axis]').count(),6);
+      await page.locator('#solSlitToPrediction').click();
       await page.locator('#solCompactTri .sol-compact-pick').first().waitFor({state:'visible'});
       assert.equal(await page.locator('#solCompactTri .sol-compact-pick').count(),4);
       assert.equal(await page.locator('#solCompactPair .sol-compact-pick').count(),2);

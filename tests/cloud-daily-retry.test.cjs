@@ -33,7 +33,7 @@ test('retry cannot select a replacement with fewer published races or no result 
 });
 test('configured retry preserves existing archive schedules',()=>{
  const cfg=require('../vercel.json');
- assert.deepEqual(cfg.crons,[{path:'/api/daily-odds-check',schedule:'0 1 * * *'},{path:'/api/cloud-daily',schedule:'0 21 * * *'},{path:'/api/cloud-daily',schedule:'0 3 * * *'}]);
+ assert.deepEqual(cfg.crons,[{path:'/api/cloud-daily',schedule:'0 21 * * *'},{path:'/api/cloud-daily',schedule:'0 3 * * *'}]);
  assert.equal(cfg.schedules['research-daily-retry-pilot'].schedule,'0 16 * * *');
  assert.equal(cfg.schedules['research-daily-retry-pilot'].timezone,'Asia/Tokyo');
 });
