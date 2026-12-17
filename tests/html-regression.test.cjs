@@ -615,3 +615,24 @@ test('alternate exhibition source requires six valid unique courses and labels p
  bad.preview.racers[5].start_timing=0;bad.preview.racers[5].course_number=1;assert.equal(sb.solExFallback(bad),null);
  sb.solOfficialExData={rows:[]};sb.solExUnavailable(race,'HTTP 502');assert.match(draws.at(-1).label,/前回取得した公式展示/);
 });
+
+
+test('pattern analysis deduplicates permutations and calculates equal-stake returns',()=>{
+ const start=html.indexOf('// SOL pattern analysis helpers start'),end=html.indexOf('// SOL pattern analysis helpers end',start);
+ assert.ok(start>=0&&end>start);
+ const ctx=vm.createContext({});vm.runInContext(html.slice(start,end),ctx);
+ const keys=['4-56-1456','5-14-1456','3-14-1456'].map(ctx.solPatternKeys);
+ assert.deepEqual(keys.map(x=>x.length),[4,4,6]);assert.equal(new Set(keys.flat()).size,14);
+ const comb=ctx.solPatternKeys('123456-123456-123456').map(key=>({key,p:1/120}));
+ const odds=Object.fromEntries(keys[0].map(k=>[k,120]));
+ const v=ctx.solPatternEstimate(keys[0],comb,odds);
+ assert.ok(Math.abs(v.prob-4/120)<1e-9);assert.equal(v.expected,1);
+ assert.equal(ctx.solPatternEstimate(keys[0],comb,{}).expected,null);
+ assert.equal(ctx.solPatternEstimate(keys[0],comb.slice(1),odds).prob,null);
+ const hit={status:'settled',resultKind:'ordinary',win:'4-5-1',amount:800},miss={...hit,win:'1-2-3'};
+ const r=ctx.solPatternHistory({'2026-12-01/1/1':hit,'2026-12-01/01/01':hit,'2026-12-02/1/2':miss,'2026-12-03/1/1':hit,'2026-12-02/2/1':hit,'2026-12-02/1/3':{...hit,refundNotice:true}},'2026-12-03',1,keys[0]);
+ assert.equal(r.n,2);assert.equal(r.rate,.5);assert.equal(r.roi,1);
+ const rows=Array.from({length:6},(_,i)=>({lane:i+1,course:i+1,method:'履歴推定',n:10,st:i===3?.10:.16}));
+ assert.ok(ctx.solPatternWarnings(rows).some(x=>x.includes('4号艇捲り警戒：試験警報')));
+ assert.ok(ctx.solPatternWarnings(rows.slice(1)).some(x=>x.includes('保留')));
+});
