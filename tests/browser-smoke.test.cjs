@@ -316,7 +316,13 @@ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
       await summary.click();
       assert.equal(await graph.isVisible(),true);
       await page.locator('#solNav [data-sol-target="race"]').click();
+      assert.equal(await page.locator('#demo').isVisible(),false,'sample is absent from the prediction workspace');
+      assert.equal(await page.locator('#load').textContent(),'レース情報取得');
+      await page.locator('#solNav [data-sol-target="research"]').click();
+      await page.locator('#demo').locator('xpath=ancestor::details[1]').locator(':scope > summary').click();
+      assert.equal(await page.locator('#demo').isVisible(),true);
       await page.locator('#demo').click();
+      assert.equal(await page.locator('#solNav [data-sol-target="race"]').getAttribute('aria-pressed'),'true');
       await page.waitForFunction(()=>document.getElementById('status').textContent.includes('架空データ'));
       assert.equal(await page.locator('#venue').inputValue(),'3');
       assert.equal(await page.locator('#race').inputValue(),'12');
