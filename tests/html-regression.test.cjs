@@ -542,7 +542,7 @@ test('ST public baseline audit retains matched denominators and fixed fallback o
 
 test('mobile workspace retains original control IDs and retires automatic odds requests',()=>{
  const markup=html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'');
- const ids=['solRaceInput','solExtraInput','solOddsWorkspace','solCompactPrediction'];
+ const ids=['solRaceInput','solExtraInput','solOddsWorkspace','solPredictionOverview','solCompactPrediction'];
  const positions=ids.map(id=>markup.indexOf('id="'+id+'"'));
  assert.ok(positions.every((p,i)=>p>=0&&(!i||p>positions[i-1])));
  assert.match(markup,/<details id="ocrPanel" open>/);
@@ -554,4 +554,13 @@ test('mobile workspace retains original control IDs and retires automatic odds r
  assert.doesNotMatch(html.slice(start,end),/fetchOdds\s*\(/);
  const config=JSON.parse(fs.readFileSync(path.join(__dirname,'..','vercel.json'),'utf8'));
  assert.ok(config.crons.every(c=>c.path!=='/api/daily-odds-check'));
+});
+
+test('slit diagram is visible in the prediction workspace before picks',()=>{
+ const overview=html.match(/<section data-sol-tab="analysis" id="solPredictionOverview">[\s\S]*?<\/section>/)[0];
+ assert.match(overview,/<div id="v58slit"><\/div>/);
+ assert.match(overview,/<p id="v58summary"/);
+ assert.doesNotMatch(overview,/<summary>スタート・スリット・展開の詳細<\/summary>/);
+ assert.match(html,/\['solJumpSlit','solPredictionOverview'\]/);
+ assert.match(html,/\['solCompactPrediction','solOddsWorkspace','solPredictionOverview'\]\.includes\(s.id\)/);
 });
