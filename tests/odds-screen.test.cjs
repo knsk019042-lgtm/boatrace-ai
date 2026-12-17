@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {chromium}=require('playwright');
 const values=fs.readFileSync(path.join(__dirname,'fixtures','odds-120.txt'),'utf8').trim().split('\n').map(l=>l.split(' '));
-async function fixture(page,side,ratio=1,format='image/png',font='Arial',offset=0,splitBar=false,bordered=false){
- const url=await page.evaluate(({side,ratio,format,font,values,offset,splitBar,bordered})=>{
+async function fixture(page,side,ratio=1,format='image/png',font='Arial',offset=0,splitBar=false,bordered=false,notice=false){
+ const url=await page.evaluate(({side,ratio,format,font,values,offset,splitBar,bordered,notice})=>{
    const c=document.createElement('canvas');c.width=576*ratio;c.height=1280*ratio;
    const g=c.getContext('2d');g.scale(ratio,ratio);
    g.fillStyle='white';g.fillRect(0,0,576,1280);
@@ -11,13 +11,15 @@ async function fixture(page,side,ratio=1,format='image/png',font='Arial',offset=
    if(splitBar){g.fillStyle='white';g.fillRect(14,y+18,548,1);}
    g.font='bold 25px Arial';g.fillStyle='white';g.fillText('1R',33,y+34);g.fillText('08:35',482,y+34);
    g.font='16px '+font;g.fillStyle='black';g.fillText('8:12',384,y-27);
+   const gap=notice?53:0;
+   if(notice){g.fillStyle='#b00';g.font='16px Arial';g.fillText('締切予定時刻が変更されております。',14,y+78);}
    const colors=['#eeeeee','#505050','#ef4040','#418bcd','#f1e857','#58b758'];
    for(let i=0;i<3;i++){
      const x=[-12,179,370][i]+offset,boat=side*3+i;
-     g.fillStyle=colors[boat];g.fillRect(x,y+60,191,45);
+     g.fillStyle=colors[boat];g.fillRect(x,y+60+gap,191,45);
      g.font='16px '+font;g.textAlign='right';
      for(let j=0;j<20;j++){
-       const top=y+106+Math.round(j*30.85);
+       const top=y+106+gap+Math.round(j*30.85);
        g.fillStyle='#ddd';g.fillRect(x,top,190,1);
        g.fillStyle=colors[[0,1,2,3,4,5].filter(k=>k!==boat)[Math.floor(j/4)]];g.fillRect(x,top,86,30);
        const val=values[boat*20+j][1];
@@ -26,7 +28,7 @@ async function fixture(page,side,ratio=1,format='image/png',font='Arial',offset=
      }
    }
    return c.toDataURL(format,.9);
- },{side,ratio,format,font,values,offset,splitBar,bordered});
+ },{side,ratio,format,font,values,offset,splitBar,bordered,notice});
  return {name:side+'.'+format.split('/')[1],mimeType:format,buffer:Buffer.from(url.split(',')[1],'base64')};
 }
 test('スクショ2枚の順不同、照合、再計算、別DB保存、締切・重複ガード', {timeout:60000},async()=>{
@@ -91,6 +93,8 @@ test('スクショ2枚の順不同、照合、再計算、別DB保存、締切�
   const shifted=await inspect();assert.deepEqual(shifted.wrong,[]);assert.deepEqual(shifted.heads,heads);
   assert.match(await upload([await fixture(p,0,1,'image/png','Arial',-25,true,true),await fixture(p,1,1,'image/png','Arial',1,true,true)]),/候補/);
   const bordered=await inspect();assert.deepEqual(bordered.wrong,[]);assert.deepEqual(bordered.heads,heads);
+  assert.match(await upload([await fixture(p,0,1,'image/png','Arial',-12,true,true,true),await fixture(p,1,1,'image/png','Arial',1,true,true,true)]),/候補/);
+  const delayed=await inspect();assert.deepEqual(delayed.wrong,[]);assert.deepEqual(delayed.heads,heads);
   await p.clock.setFixedTime(new Date('2026-12-17T08:35:00+09:00'));
   await p.evaluate(()=>document.getElementById('ocrConfirm').click());
   assert.ok(await p.isDisabled('#ocrApply'));
