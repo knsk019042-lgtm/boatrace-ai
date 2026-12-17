@@ -123,7 +123,7 @@ function clock(hit){
 function locate(ctx){
   const {width:w,height:h}=ctx.canvas,rgba=ctx.getImageData(0,0,w,h).data;
   const pixel=(x,y)=>4*(Math.round(y)*w+Math.round(x));
-  const bars=groups(h,y=>{
+  const fragments=groups(h,y=>{
     let count=0;
     for(let x=40;x<w-40;x+=14){
       const p=pixel(x,y);
@@ -131,6 +131,14 @@ function locate(ctx){
     }
     return count>52;
   });
+  // White lettering and the textured blue background can interrupt a row vote.
+  // Join only very short gaps, keeping the original height and color guards.
+  const bars=[];
+  for(const [start,end] of fragments){
+    const last=bars.at(-1);
+    if(last&&start-last[1]<=4*scale)last[1]=end;
+    else bars.push([start,end]);
+  }
   for(const [y,end] of bars){
     if(end-y<38*scale||end-y>68*scale||y<47*scale||y+722*scale>=h)continue;
     let red=0,green=0,yellow=0,black=0;
@@ -143,7 +151,25 @@ function locate(ctx){
     }
     const side=red>400&&black>400?0:green>400&&yellow>400?1:null;
     if(side===null)continue;
-    return {side,top:y/scale};
+    // Locate the start of the second header by its background color.
+    // The first column may be partly offscreen on mobile, even at the left edge.
+    const headerColor=x=>{
+      let votes=0,total=0;
+      for(let j=65;j<98;j+=2){
+        const p=pixel(x*scale,y+j*scale),r=rgba[p],g=rgba[p+1],b=rgba[p+2];
+        if(side===0?r<120&&g<120&&b<120:r>175&&g>160&&b<165)votes++;
+        total++;
+      }
+      return votes>=total*.6;
+    };
+    let boundary=null;
+    for(let x=125;x<=205;x++){
+      let votes=0;
+      for(let k=0;k<10;k++)if(headerColor(x+k))votes++;
+      if(votes>=9){boundary=x;break}
+    }
+    if(boundary===null)continue;
+    return {side,top:y/scale,offset:boundary-179};
   }
   throw Error('3連単表の位置を特定できません。青い締切欄・艇色の見出し・下端まで入った縦画面を選んでください。');
 }
@@ -163,14 +189,14 @@ function scan(source){
   requireOK(source.width>=360&&height<=6200&&height>=1540,'画像サイズが対象外です');
   const c=canvas(576*scale,height),ctx=context(c);
   ctx.drawImage(source,0,0,c.width,height);
-  const {side,top}=locate(ctx);
+  const {side,top,offset}=locate(ctx);
   const time=clock(read(ctx,352,top-44,100,23,'time'));
   const close=clock(read(ctx,470,top+8,86,35,'close'));
   const race=read(ctx,19,top+7,64,37,'race').text.match(/^(1[012]|[1-9])R?$/)?.[1]||'';
   const rows=[];
   for(let col=0;col<3;col++){
     const first=side*3+col+1,rest=lanes.filter(i=>i!==first);
-    const x=[81,272,462][col];
+    const x=[81,272,462][col]+offset;
     const matching=rest.filter((lane,j)=>stripe(ctx,[24,190,381][col],top+126+j*123.4)===lane);
     requireOK(matching.length>=4,'艇色と行の位置が合いません。横スクロール位置を端まで戻し、3列ずつ撮影してください。');
     let j=0;
