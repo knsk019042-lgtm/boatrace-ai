@@ -7,8 +7,7 @@ function allowedBase(value){
 }
 function monthList(now=new Date()){
  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
- const last=new Date(Date.parse(today)-86400000),first=new Date(last);
- first.setUTCFullYear(first.getUTCFullYear()-5);
+ const last=new Date(Date.parse(today)-86400000),first=new Date('2020-01-01T00:00:00Z');
  const out=[];
  for(let d=new Date(Date.UTC(last.getUTCFullYear(),last.getUTCMonth(),1));d.getTime()>=Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),1);d.setUTCMonth(d.getUTCMonth()-1))out.push(d.toISOString().slice(0,7));
  return out;
