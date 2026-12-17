@@ -17,7 +17,7 @@ jobs:
       - name: Check out the verified research runner revision
         uses: actions/checkout@v6
         with:
-          ref: 489b16cf9ecd79b369931be86c7e1d49b064c3f7
+          ref: 07ce87b6032871f60fec58bf5b79e69bbd671edf
           persist-credentials: false
       - name: Save and verify a bounded batch of missing historical dates
         env:
