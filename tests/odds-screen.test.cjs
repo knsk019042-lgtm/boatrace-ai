@@ -1,18 +1,19 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {chromium}=require('playwright');
 const values=fs.readFileSync(path.join(__dirname,'fixtures','odds-120.txt'),'utf8').trim().split('\n').map(l=>l.split(' '));
-async function fixture(page,side,ratio=1,format='image/png',font='Arial'){
- const url=await page.evaluate(({side,ratio,format,font,values})=>{
+async function fixture(page,side,ratio=1,format='image/png',font='Arial',offset=0,splitBar=false){
+ const url=await page.evaluate(({side,ratio,format,font,values,offset,splitBar})=>{
    const c=document.createElement('canvas');c.width=576*ratio;c.height=1280*ratio;
    const g=c.getContext('2d');g.scale(ratio,ratio);
    g.fillStyle='white';g.fillRect(0,0,576,1280);
    const y=side?355:375;
    g.fillStyle='#1555a5';g.fillRect(14,y,548,53);
+   if(splitBar){g.fillStyle='white';g.fillRect(14,y+18,548,1);}
    g.font='bold 25px Arial';g.fillStyle='white';g.fillText('1R',33,y+34);g.fillText('08:35',482,y+34);
    g.font='16px '+font;g.fillStyle='black';g.fillText('8:12',384,y-27);
    const colors=['#eeeeee','#505050','#ef4040','#418bcd','#f1e857','#58b758'];
    for(let i=0;i<3;i++){
-     const x=[-12,179,370][i],boat=side*3+i;
+     const x=[-12,179,370][i]+offset,boat=side*3+i;
      g.fillStyle=colors[boat];g.fillRect(x,y+60,191,45);
      g.font='16px '+font;g.textAlign='right';
      for(let j=0;j<20;j++){
@@ -24,7 +25,7 @@ async function fixture(page,side,ratio=1,format='image/png',font='Arial'){
      }
    }
    return c.toDataURL(format,.9);
- },{side,ratio,format,font,values});
+ },{side,ratio,format,font,values,offset,splitBar});
  return {name:side+'.'+format.split('/')[1],mimeType:format,buffer:Buffer.from(url.split(',')[1],'base64')};
 }
 test('スクショ2枚の順不同、照合、再計算、別DB保存、締切・重複ガード', {timeout:60000},async()=>{
@@ -45,7 +46,7 @@ test('スクショ2枚の順不同、照合、再計算、別DB保存、締切�
    races={14:{races:{1:r}}};demo=false;
    $('venue').replaceChildren(new Option('鳴門','14'));$('race').replaceChildren(new Option('1R','1'));
    $('date').value=r.date;render();
-   document.querySelector('[data-sol-target="analysis"]').click();
+   document.querySelector('[data-sol-target="race"]').click();
    for(const d of document.querySelectorAll('details'))if(d.contains($('ocrFiles')))d.open=true;
   });
   const left=await fixture(p,0),right=await fixture(p,1);
@@ -85,6 +86,8 @@ test('スクショ2枚の順不同、照合、再計算、別DB保存、締切�
   assert.ok(record.combinations.every(x=>x.ev===x.p*record.odds[x.key]));
   await upload([await fixture(p,0,2,'image/jpeg','system-ui'),await fixture(p,1,2,'image/jpeg','system-ui')]);
   const jpeg=await inspect();assert.deepEqual(jpeg.wrong,[]);assert.deepEqual(jpeg.heads,heads);
+  assert.match(await upload([await fixture(p,0,1,'image/png','Arial',-25,true),await fixture(p,1,1,'image/png','Arial',1,true)]),/候補/);
+  const shifted=await inspect();assert.deepEqual(shifted.wrong,[]);assert.deepEqual(shifted.heads,heads);
   await p.clock.setFixedTime(new Date('2026-12-17T08:35:00+09:00'));
   await p.evaluate(()=>document.getElementById('ocrConfirm').click());
   assert.ok(await p.isDisabled('#ocrApply'));
