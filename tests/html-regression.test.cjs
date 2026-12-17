@@ -636,3 +636,16 @@ test('pattern analysis deduplicates permutations and calculates equal-stake retu
  assert.ok(ctx.solPatternWarnings(rows).some(x=>x.includes('4号艇捲り警戒：試験警報')));
  assert.ok(ctx.solPatternWarnings(rows.slice(1)).some(x=>x.includes('保留')));
 });
+
+
+test('attack factor statistics separate F status and course technique outcomes',()=>{
+ const start=html.indexOf('// Attack factors helpers start'),end=html.indexOf('// Attack factors helpers end',start);
+ assert.ok(start>=0&&end>start);
+ const ctx=vm.createContext({});vm.runInContext(html.slice(start,end),ctx);
+ const make=(tech,winner,f,st)=>({racers:Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{number:100+i,flying_count:i===2?f:0}])),result:{technique_number:tech,racers:Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{number:100+i,course_number:i+1,place_number:i===winner?1:i<winner?i+2:i+1,start_timing:i===2?st:.15}]))}});
+ const s=ctx.solAttackStats([make(3,3,0,.10),make(4,4,1,.20),make(null,0,1,.25)],[102,103,104]);
+ assert.equal(s[0].n,2);assert.equal(s[0].outerMakuri,1);assert.equal(s[0].outerMakurizashi,1);
+ assert.equal(s[0].f0n,1);assert.equal(s[0].f1n,2);assert.ok(Math.abs(s[0].f1sum-.45)<1e-9);
+ assert.equal(s[1].makuri,1);assert.equal(s[2].makurizashi,1);
+ assert.equal(ctx.solAttackNumber(null),null);
+});
