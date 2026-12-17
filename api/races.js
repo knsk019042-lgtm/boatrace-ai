@@ -1,4 +1,6 @@
+const exhibition = require('../lib/official-exhibition.cjs');
 module.exports = async function handler(req, res) {
+  if (req.query?.mode === 'official-exhibition') return exhibition(req, res);
   if (req.method !== 'GET') return res.status(405).json({error:'GET only'});
   const d = req.query.date;
   const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());

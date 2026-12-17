@@ -564,3 +564,39 @@ test('slit diagram is visible in the prediction workspace before picks',()=>{
  assert.match(html,/\['solJumpSlit','solPredictionOverview'\]/);
  assert.match(html,/\['solCompactPrediction','solOddsWorkspace','solPredictionOverview'\]\.includes\(s.id\)/);
 });
+
+ 
+test('official exhibition preserves Tokuyama 5R entry order and signed F times',()=>{
+ const {extract,parseST}=require('../lib/official-exhibition.cjs');
+ // Synthetic HTML reproducing the six values from the supplied 2026-12-17 screenshot.
+ const fixture=[[1,'F.05'],[3,'.01'],[4,'F.02'],[6,'F.16'],[2,'.03'],[5,'.08']];
+ const markup=rows=>rows.map(([lane,st])=>'<div class="table1_boatImage1"><span class="table1_boatImage1Number">'+lane+'</span><span class="table1_boatImage1Time">'+st+'</span></div>').join('');
+ const rows=extract(markup(fixture));
+ assert.deepEqual(rows,[[1,1,-.05],[3,2,.01],[4,3,-.02],[6,4,-.16],[2,5,.03],[5,6,.08]].map(([lane,course,st])=>({lane,course,st})));
+ assert.equal(parseST('.00'),0);assert.equal(parseST('0.08'),.08);assert.equal(parseST(''),null);
+ assert.equal(extract(markup(fixture.slice(0,5))),null);
+ assert.equal(extract(markup([...fixture.slice(0,5),[1,'.08']])),null);
+ assert.equal(extract(markup([...fixture.slice(0,5),[5,'未発表']])),null);
+ const normal=extract(markup([1,2,3,4,5,6].map(i=>[i,'.10'])));
+ assert.deepEqual(normal.map(x=>x.lane),[1,2,3,4,5,6]);
+ const input=Object.fromEntries(rows.map(x=>[x.lane,{course_number:x.course,start_timing:x.st}]));
+ const start=html.indexOf('function v9courses('),end=html.indexOf('function v9courseText(',start);
+ const sb={num:x=>x==null?null:Number(x)};vm.createContext(sb);vm.runInContext(html.slice(start,end),sb);
+ const entry=sb.v9courses({},input);
+ assert.equal(entry.known,6);
+ assert.deepEqual(Object.entries(entry.out).sort((a,b)=>a[1]-b[1]).map(x=>Number(x[0])),[1,3,4,6,2,5]);
+ assert.match(html,/fetch\('\/api\/races\?mode=official-exhibition&'\+params/);
+ assert.match(html,/p\.course_number=a\.course;p\.start_timing=a\.st/);
+});
+
+test('exhibition marker renders negative ST to the right of zero without changing normal axis',()=>{
+ const start=html.indexOf('function v59slitMarker('),end=html.indexOf('function v61conditional(',start);
+ const node=()=>({style:{},dataset:{},setAttribute(){},append(){},namespaceURI:'svg'});
+ const sb={document:{createElementNS:node}};vm.createContext(sb);vm.runInContext(html.slice(start,end),sb);
+ const left=el=>Number(el.style.cssText.match(/left:([^%]+)%/)[1]);
+ const zero=left(sb.v59slitMarker(1,0,.3,-.16));
+ assert.ok(left(sb.v59slitMarker(6,-.16,.3,-.16))>zero);
+ assert.ok(left(sb.v59slitMarker(3,.01,.3,-.16))<zero);
+ assert.equal(sb.v59slitMarker(6,-.16,.3),null);
+ assert.equal(left(sb.v59slitMarker(1,0,.3)),100);
+});
