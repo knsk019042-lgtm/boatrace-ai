@@ -383,7 +383,7 @@ async function solOfficialExRefresh(){
  solOfficialExAt=Date.now();solOfficialExBusy=true;
  try{
   const params=new URLSearchParams({date:r.date,venue:String(Number(r.stadium_number)),race:String(Number(r.race_number))});
-  const response=await fetch('/api/exhibition?'+params,{cache:'no-store',signal:AbortSignal.timeout(10000)});
+  const response=await fetch('/api/races?mode=official-exhibition&'+params,{cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw Error('HTTP '+response.status);
   const d=await response.json();
   if(current!==r||!v5pre(r)||solOfficialExKey!==key)return;
