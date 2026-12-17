@@ -688,3 +688,20 @@ test('attack research CSV preserves counts, denominators, missing rates and scop
  assert.match(html,/id="solAttackResearchCSV" disabled/);
  assert.match(html,/solAttackResearchExport=null;\$\('solAttackResearchCSV'\)\.disabled=true/);
 });
+
+
+test('attack holdout uses only training outcomes and preserves missing technique',()=>{
+ const a=html.indexOf('// Attack holdout helpers start'),b=html.indexOf('// Attack holdout helpers end',a);
+ assert.ok(a>=0&&b>a);
+ const ctx=vm.createContext({});vm.runInContext(html.slice(a,b),ctx);
+ const make=(date,y)=>({date,venue:1,race:1,conditions:['3号艇F保有：あり'],win:'4-5-1',tech:null,y:[y,null,y,0,0]});
+ const rows=[make('2026-09-29',1),make('2026-09-30',0),make('2026-10-01',1)];
+ const r=ctx.solAttackValidation(rows,'2026-10-01');
+ assert.equal(r.train,2);assert.equal(r.test,1);
+ assert.equal(r.predictions[0].ps[0][0],.5);assert.equal(r.predictions[0].ps[0][1],null);
+ const changed=ctx.solAttackValidation([...rows.slice(0,2),make('2026-10-01',0)],'2026-10-01');
+ assert.equal(JSON.stringify(r.predictions[0].ps),JSON.stringify(changed.predictions[0].ps));
+ assert.equal(r.summary.find(s=>s.scope==='全国'&&s.model==='P0'&&s.event==='4捲り勝ち').brier,.25);
+ assert.ok(ctx.solAttackValidationCsv(r,false).includes('2026-10-01'));
+ assert.equal(ctx.solAttackValidation(rows.slice(0,2),'2026-10-01'),null);
+});
