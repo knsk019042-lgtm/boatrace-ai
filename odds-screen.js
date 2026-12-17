@@ -155,22 +155,41 @@ function locate(ctx){
   }
   for(const [y,end] of bars){
     if(end-y<38*scale||end-y>68*scale||y<47*scale||y+722*scale>=h)continue;
-    let red=0,green=0,yellow=0,black=0;
-    for(let j=65;j<98;j+=2)for(let i=0;i<155;i+=3){
-      const p=pixel((391+i)*scale,y+j*scale),q=pixel((200+i)*scale,y+j*scale);
-      if(rgba[p]-rgba[p+1]>70)red++;
-      if(rgba[p+1]-rgba[p]>40)green++;
-      if(rgba[q]>175&&rgba[q+1]>160&&rgba[q+2]<165)yellow++;
-      if(rgba[q]<120&&rgba[q+1]<120&&rgba[q+2]<120)black++;
+    // Find the actual racer header below the blue closing-time strip.
+    // A changed closing time may insert an extra warning paragraph.
+    const sideAt=row=>{
+      let red=0,green=0,yellow=0,black=0,n=0;
+      for(let i=0;i<155;i+=3){
+        const p=pixel((391+i)*scale,row),q=pixel((200+i)*scale,row);
+        if(rgba[p]-rgba[p+1]>70)red++;
+        if(rgba[p+1]-rgba[p]>40)green++;
+        if(rgba[q]>175&&rgba[q+1]>160&&rgba[q+2]<165)yellow++;
+        if(rgba[q]<120&&rgba[q+1]<120&&rgba[q+2]<120)black++;
+        n++;
+      }
+      return red>n*.55&&black>n*.55?0:green>n*.55&&yellow>n*.55?1:null;
+    };
+    let header=null,side=null;
+    const from=Math.ceil(end+2*scale),to=Math.min(h,Math.round(y+190*scale));
+    for(const candidate of [0,1]){
+      const runs=[];
+      for(const [l,r] of groups(Math.max(0,to-from),i=>sideAt(from+i)===candidate)){
+        const prev=runs.at(-1);
+        if(prev&&l-prev[1]<=10*scale)prev[1]=r;
+        else runs.push([l,r]);
+      }
+      const run=runs.find(([l,r])=>r-l>=30*scale&&r-l<=57*scale);
+      if(run){header=from+run[0];side=candidate;break}
     }
-    const side=red>400&&black>400?0:green>400&&yellow>400?1:null;
-    if(side===null)continue;
+    if(header===null)continue;
+    const tableTop=header/scale+46;
+    if((tableTop+20*30.85)*scale>=h)continue;
     // Locate the start of the second header by its background color.
     // The first column may be partly offscreen on mobile, even at the left edge.
     const headerColor=x=>{
       let votes=0,total=0;
-      for(let j=65;j<98;j+=2){
-        const p=pixel(x*scale,y+j*scale),r=rgba[p],g=rgba[p+1],b=rgba[p+2];
+      for(let j=5;j<38;j+=2){
+        const p=pixel(x*scale,header+j*scale),r=rgba[p],g=rgba[p+1],b=rgba[p+2];
         if(side===0?r<120&&g<120&&b<120:r>175&&g>160&&b<165)votes++;
         total++;
       }
@@ -183,7 +202,7 @@ function locate(ctx){
       if(votes>=9){boundary=x;break}
     }
     if(boundary===null)continue;
-    return {side,top:y/scale,offset:boundary-179};
+    return {side,top:y/scale,tableTop,offset:boundary-179};
   }
   throw Error('3連単表の位置を特定できません。青い締切欄・艇色の見出し・下端まで入った縦画面を選んでください。');
 }
@@ -200,11 +219,11 @@ function stripe(ctx,x,y){
 }
 // The official table has a persistent thin blue divider at each cell's right
 // edge. Detect it across many rows, not from an individual coloured cell.
-function oddsCellWidth(ctx,x,top){
+function oddsCellWidth(ctx,x,tableTop){
   const left=Math.max(0,Math.round((x+60)*scale));
   const right=Math.min(ctx.canvas.width,Math.round((x+108)*scale));
   if(right<=left)return 92;
-  const y=Math.round((top+106)*scale),height=Math.round(20*30.85*scale);
+  const y=Math.round(tableTop*scale),height=Math.round(20*30.85*scale);
   if(y<0||y+height>ctx.canvas.height)return 92;
   const w=right-left,a=ctx.getImageData(left,y,w,height).data;
   const votes=new Int16Array(w);let samples=0;
@@ -230,19 +249,19 @@ function scan(source){
   requireOK(source.width>=360&&height<=6200&&height>=1540,'画像サイズが対象外です');
   const c=canvas(576*scale,height),ctx=context(c);
   ctx.drawImage(source,0,0,c.width,height);
-  const {side,top,offset}=locate(ctx);
+  const {side,top,tableTop,offset}=locate(ctx);
   const time=clock(read(ctx,352,top-44,100,23,'time'));
   const close=clock(read(ctx,470,top+8,86,35,'close'));
   const race=read(ctx,19,top+7,64,37,'race').text.match(/^(1[012]|[1-9])R?$/)?.[1]||'';
   const rows=[];
   for(let col=0;col<3;col++){
     const first=side*3+col+1,rest=lanes.filter(i=>i!==first);
-    const x=[81,272,462][col]+offset,width=oddsCellWidth(ctx,x,top);
-    const matching=rest.filter((lane,j)=>stripe(ctx,[24,190,381][col],top+126+j*123.4)===lane);
+    const x=[81,272,462][col]+offset,width=oddsCellWidth(ctx,x,tableTop);
+    const matching=rest.filter((lane,j)=>stripe(ctx,[24,190,381][col],tableTop+20+j*123.4)===lane);
     requireOK(matching.length>=4,'艇色と行の位置が合いません。横スクロール位置を端まで戻し、3列ずつ撮影してください。');
     let j=0;
     for(const second of rest)for(const third of rest.filter(i=>i!==second)){
-      const y=top+106+(j++ + .5)*30.85-11;
+      const y=tableTop+(j++ + .5)*30.85-11;
       const hit=read(ctx,x,y,width,22);
       // Integer long shots in this layout use red ink. Flag a likely lost decimal.
       const colors=ctx.getImageData(x*scale,Math.round(y*scale),width*scale,22*scale).data;
@@ -253,7 +272,7 @@ function scan(source){
     }
   }
   requireOK(rows.filter(r=>valid(r.text)).length>=30,'読み取れた倍率が少なすぎます。表の横位置・拡大率を確認してください。');
-  return {side,top,rows,time,close,race,c};
+  return {side,top,tableTop,rows,time,close,race,c};
 }
 const valid=s=>/^(?:[1-9]\d{0,2}\.\d|[1-9]\d{3,4})$/.test(s);
 const el=id=>document.getElementById('ocr'+id);
