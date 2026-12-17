@@ -9,19 +9,16 @@ function archiveDay(query,now=new Date()){
   const end=dayAgo(1,now);
   if(query===undefined)return end;
   if(typeof query!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(query)||!Number.isFinite(Date.parse(query))||new Date(query).toISOString().slice(0,10)!==query)throw Error('Invalid archive date');
-  const earliestDate=new Date(end+'T00:00:00Z');
-  earliestDate.setUTCFullYear(earliestDate.getUTCFullYear()-5);
-  const earliest=earliestDate.toISOString().slice(0,10);
-  if(query<earliest||query<'2020-01-01'||query>end)throw Error('Archive date outside supported five-year range');
+  if(query<'2020-01-01'||query>end)throw Error('Archive date outside supported range (2020-01-01 through yesterday)');
   return query;
 }
 
 function monthDates(month,now=new Date()){
  if(typeof month!=='string'||!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(month))throw Error('Invalid month');
- const end=dayAgo(1,now),boundary=new Date(end+'T00:00:00Z');boundary.setUTCFullYear(boundary.getUTCFullYear()-5);
+ const end=dayAgo(1,now);
  const first=Date.parse(month+'-01T00:00:00Z'),dates=[];
  if(!Number.isFinite(first))throw Error('Invalid month');
- for(let i=0;i<31;i++){const d=new Date(first+i*86400000).toISOString().slice(0,10);if(!d.startsWith(month+'-'))break;if(d>=boundary.toISOString().slice(0,10)&&d>='2020-01-01'&&d<=end)dates.push(d)}
+ for(let i=0;i<31;i++){const d=new Date(first+i*86400000).toISOString().slice(0,10);if(!d.startsWith(month+'-'))break;if(d>='2020-01-01'&&d<=end)dates.push(d)}
  if(!dates.length)throw Error('Month outside supported range');return dates;
 }
 function inventoryFromNames(dates,names){
