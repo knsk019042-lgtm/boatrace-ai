@@ -600,3 +600,18 @@ test('exhibition marker renders negative ST to the right of zero without changin
  assert.equal(sb.v59slitMarker(6,-.16,.3),null);
  assert.equal(left(sb.v59slitMarker(1,0,.3)),100);
 });
+
+test('alternate exhibition source requires six valid unique courses and labels provenance',()=>{
+ const start=html.indexOf('function solExFallback('),end=html.indexOf('async function solOfficialExRefresh(',start);
+ const draws=[],sb={num:x=>x==null||x===''?null:Number(x),solOfficialExData:null,solOfficialExDraw:(data,label)=>draws.push({data,label})};
+ vm.createContext(sb);vm.runInContext(html.slice(start,end),sb);
+ const entries=[[1,1,-.05],[3,2,.01],[4,3,-.02],[6,4,-.16],[2,5,.03],[5,6,0]];
+ const race={preview:{racers:Object.fromEntries(entries.map(([lane,course,st])=>[lane,{course_number:course,start_timing:st}]))}};
+ const plain=x=>JSON.parse(JSON.stringify(x));
+ assert.deepEqual(plain(sb.solExFallback(race)).rows,entries.map(([lane,course,st])=>({lane,course,st})));
+ sb.solExUnavailable(race,'HTTP 502');assert.match(draws.at(-1).label,/非公式APIの展示/);
+ const bad=structuredClone(race);bad.preview.racers[5].start_timing=null;
+ assert.equal(sb.solExFallback(bad),null);sb.solExUnavailable(bad,'HTTP 502');assert.equal(draws.at(-1).data,null);
+ bad.preview.racers[5].start_timing=0;bad.preview.racers[5].course_number=1;assert.equal(sb.solExFallback(bad),null);
+ sb.solOfficialExData={rows:[]};sb.solExUnavailable(race,'HTTP 502');assert.match(draws.at(-1).label,/前回取得した公式展示/);
+});
