@@ -649,3 +649,27 @@ test('attack factor statistics separate F status and course technique outcomes',
  assert.equal(s[1].makuri,1);assert.equal(s[2].makurizashi,1);
  assert.equal(ctx.solAttackNumber(null),null);
 });
+
+
+test('attack research separates historical predictors, winning techniques and missing observations',()=>{
+ const ctx=vm.createContext({});
+ for(const [start,end] of [['// SOL pattern analysis helpers start','// SOL pattern analysis helpers end'],['// Attack factors helpers start','// Attack factors helpers end'],['// Attack research helpers start','// Attack research helpers end']]){
+  const a=html.indexOf(start),b=html.indexOf(end,a);assert.ok(a>=0&&b>a);vm.runInContext(html.slice(a,b),ctx);
+ }
+ const make=(day,tech,winner)=>({raw:{date:day,stadium_number:1,race_number:1,racers:Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{number:100+i,flying_count:i===2?1:0,average_start_timing:i===2?.18:.13,motor_top_2_percent:i===3?45:30}])),preview:{wind_direction_number:13,wind_speed:4,racers:Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{course_number:i+1,tilt_adjustment:i===3?.5:0,exhibition_time:i===3?6.65:6.75}]))},result:{technique_number:tech,racers:Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{number:100+i,course_number:i+1,place_number:i===winner?1:i<winner?i+2:i+1,start_timing:.14}]))}}});
+ const r=ctx.solAttackResearchRace(make('2026-12-02',3,3),'2026-12-02');
+ assert.equal(r.winner,3);assert.equal(r.tech,3);
+ const h=new Map(),groups=ctx.solAttackResearchGroups(r,h,'2026-09-03');
+ assert.ok(groups.includes('3号艇F保有：あり'));assert.ok(groups.includes('4号艇チルト＋0.5以上：あり'));assert.ok(groups.includes('風向：向かい風'));
+ assert.ok(groups.includes('3号艇F時ST遅化0.03秒以上：不明'));
+ assert.ok(groups.includes('複合 F・平均ST差・チルト：111'));
+ assert.equal(h.size,0);
+ ctx.solAttackResearchUpdate(h,r,'2026-09-03');assert.equal(h.size,6);
+ assert.equal(ctx.solAttackResearchPrior(h,'103','2026-09-03',4).n,1);
+ assert.equal(ctx.solAttackResearchPrior(h,'103','2026-12-03',4).n,0);
+ const m=new Map();ctx.solAttackResearchAdd(m,'all',r);
+ ctx.solAttackResearchAdd(m,'all',ctx.solAttackResearchRace(make('2026-12-03',null,4),'2026-12-03'));
+ assert.equal(m.get('all').n,2);assert.equal(m.get('all').known,1);assert.equal(m.get('all').win4,1);assert.equal(m.get('all').win5,0);
+ assert.equal(ctx.solAttackResearchRace(make('2026-12-02',3,3),'2026-12-03'),null);
+ assert.match(html,/for\(const r of batch\)solAttackResearchUpdate\(history,r,cut\)/);
+});
