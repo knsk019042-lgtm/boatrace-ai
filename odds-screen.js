@@ -37,12 +37,18 @@ function glyph(data,w,left,right){
   }
   return {a,ratio:span/h,h};
 }
-function mask(ctx,x,y,w,h,invert=false){
+function mask(ctx,x,y,w,h,invert=false,oddsOnly=false){
   const rgba=ctx.getImageData(x,y,w,h).data,ink=new Float32Array(w*h);
   for(let i=0;i<ink.length;i++){
     const t=i*4;
     // Red long-shot odds are dark in the green channel too.
-    const v=invert?rgba[t]:255-rgba[t+1];
+    const r=rgba[t],g=rgba[t+1],b=rgba[t+2];
+    if(oddsOnly){
+      const dark=Math.max(r,g,b)<170&&Math.max(r,g,b)-Math.min(r,g,b)<45;
+      const red=r>g+40&&r>b+35&&g<140&&b<140;
+      if(!dark&&!red)continue;
+    }
+    const v=invert?r:255-g;
     ink[i]=Math.max(0,Math.min(1,(v-60)/130));
   }
   return ink;
@@ -82,7 +88,15 @@ function classify(g,race){
 }
 function read(ctx,x,y,width,height,mode='odds'){
   const w=width*scale,h=height*scale;
-  const a=mask(ctx,x*scale,Math.round(y*scale),w,h,mode==='close'||mode==='race');
+  const a=mask(ctx,x*scale,Math.round(y*scale),w,h,mode==='close'||mode==='race',mode==='odds');
+  if(mode==='odds'){
+    // A full-height stripe is a cell border/background, not a numeral.
+    // Remove it before measuring glyph height or recognising decimal points.
+    for(let col=0;col<w;col++){
+      let n=0;for(let row=0;row<h;row++)if(a[row*w+col]>.5)n++;
+      if(n>=h*.86)for(let row=0;row<h;row++)a[row*w+col]=0;
+    }
+  }
   const parts=spans(a,w),all=bounds(a,w,0,w);
   let text='',uncertain=false;
   if(all.h<12)return {text,uncertain:true};
@@ -184,6 +198,33 @@ function stripe(ctx,x,y){
   }
   return votes.indexOf(Math.max(...votes));
 }
+// The official table has a persistent thin blue divider at each cell's right
+// edge. Detect it across many rows, not from an individual coloured cell.
+function oddsCellWidth(ctx,x,top){
+  const left=Math.max(0,Math.round((x+60)*scale));
+  const right=Math.min(ctx.canvas.width,Math.round((x+108)*scale));
+  if(right<=left)return 92;
+  const y=Math.round((top+106)*scale),height=Math.round(20*30.85*scale);
+  if(y<0||y+height>ctx.canvas.height)return 92;
+  const w=right-left,a=ctx.getImageData(left,y,w,height).data;
+  const votes=new Int16Array(w);let samples=0;
+  for(let j=0;j<20;j++)for(const dy of [-5,0,5]){
+    const row=Math.round(((j+.5)*30.85+dy)*scale);
+    if(row>=height)continue;
+    samples++;
+    for(let col=0;col<w;col++){
+      const i=(row*w+col)*4,r=a[i],g=a[i+1],b=a[i+2];
+      if(b>r+45&&b>g+12&&b>85)votes[col]++;
+    }
+  }
+  const runs=groups(w,k=>votes[k]>=samples*.8);
+  for(const [l,r] of runs){
+    if(r-l>8*scale)continue;
+    const width=Math.floor((left+l)/scale-x)-1;
+    if(width>=58&&width<=105)return width;
+  }
+  return Math.min(92,576-x);
+}
 function scan(source){
   const height=Math.round(source.height*576*scale/source.width);
   requireOK(source.width>=360&&height<=6200&&height>=1540,'画像サイズが対象外です');
@@ -196,19 +237,19 @@ function scan(source){
   const rows=[];
   for(let col=0;col<3;col++){
     const first=side*3+col+1,rest=lanes.filter(i=>i!==first);
-    const x=[81,272,462][col]+offset;
+    const x=[81,272,462][col]+offset,width=oddsCellWidth(ctx,x,top);
     const matching=rest.filter((lane,j)=>stripe(ctx,[24,190,381][col],top+126+j*123.4)===lane);
     requireOK(matching.length>=4,'艇色と行の位置が合いません。横スクロール位置を端まで戻し、3列ずつ撮影してください。');
     let j=0;
     for(const second of rest)for(const third of rest.filter(i=>i!==second)){
       const y=top+106+(j++ + .5)*30.85-11;
-      const hit=read(ctx,x,y,92,22);
+      const hit=read(ctx,x,y,width,22);
       // Integer long shots in this layout use red ink. Flag a likely lost decimal.
-      const colors=ctx.getImageData(x*scale,Math.round(y*scale),92*scale,22*scale).data;
+      const colors=ctx.getImageData(x*scale,Math.round(y*scale),width*scale,22*scale).data;
       let red=0;
       for(let i=0;i<colors.length;i+=4)if(colors[i]-colors[i+1]>65)red++;
       if((red>12)!==(+hit.text>=1000))hit.uncertain=true;
-      rows.push({key:[first,second,third].join('-'),...hit,x,y});
+      rows.push({key:[first,second,third].join('-'),...hit,x,y,width});
     }
   }
   requireOK(rows.filter(r=>valid(r.text)).length>=30,'読み取れた倍率が少なすぎます。表の横位置・拡大率を確認してください。');
@@ -285,7 +326,7 @@ function show(){
     for(const row of p.rows){
       const line=add(el('List'),'div','');line.className='ocrRow';
       add(line,'strong',row.key);
-      const img=crop(p.c,row.x,row.y,92,22);img.style.width='100%';line.append(img);
+      const img=crop(p.c,row.x,row.y,row.width,22);img.style.width='100%';line.append(img);
       const input=add(line,'input','');input.value=row.text;input.inputMode='decimal';
       input.setAttribute('aria-label',row.key+'の倍率');
       const checked=add(line,'input','');checked.type='checkbox';checked.setAttribute('aria-label',row.key+'照合済み');
