@@ -4,12 +4,12 @@ const assert=require('node:assert/strict');
 const {yesterday,monthList,execute,missingDates}=require('../scripts/course-backfill');
 const base='https://boatrace-ai-git-course-research-v31-knsk019042-8293.vercel.app';
 const now=Date.parse('2026-12-18T00:00:00Z');
-function mock({recent=['2026-12-17'],old=['2020-01-04','2020-01-02','2020-01-03'],failDate,failStatus=429,partialDate}={}){
+function mock({recent=['2026-12-17'],old=['2020-01-04','2020-01-02','2020-01-03'],failDate,failStatus=429,partialDate,blocked=[]}={}){
  const calls=[];
  const request=async url=>{
   const q=new URL(url).searchParams,month=q.get('month'),day=q.get('date');
-  if(month){calls.push('inventory:'+month);return {ok:true,json:async()=>({ok:true,mode:'inventory',month,missing:month==='2026-12'?recent:month==='2020-01'?old:[]})}}
-  calls.push(day);
+  if(month){assert.equal(q.get('mode'),'inventory-both');calls.push('inventory:'+month);return {ok:true,json:async()=>({ok:true,mode:'inventory-both',month,missing:month==='2026-12'?recent:month==='2020-01'?old:[],blocked:month==='2020-01'?blocked:[]})}}
+  assert.equal(q.get('mode'),'fill-missing');calls.push(day);
   if(day===failDate)return {ok:false,status:failStatus};
   return {ok:true,json:async()=>({ok:true,day,rawSaved:true,research:{verified:true,complete:day!==partialDate}})};
  };
@@ -34,8 +34,16 @@ test('authorization/rate limit stops additional requests',async()=>{
  assert.deepEqual(calls,['inventory:2026-12','inventory:2020-01','2020-01-02']);assert.ok(r.halted);assert.equal(r.verified,0);
 });
 test('invalid and duplicate missing dates rejected',()=>{
- for(const missing of [['2020-01-02','2020-01-02'],['2020-02-01'],['2020-01-32']])assert.throws(()=>missingDates({ok:true,mode:'inventory',month:'2020-01',missing},'2020-01'));
+ for(const missing of [['2020-01-02','2020-01-02'],['2020-02-01'],['2020-01-32']])assert.throws(()=>missingDates({ok:true,mode:'inventory-both',month:'2020-01',blocked:[],missing},'2020-01'));
 });
 test('future date in inventory prevents collection',async()=>{
  const {calls,options}=mock({recent:['2026-12-18']});const r=await execute(options);assert.ok(r.halted);assert.deepEqual(calls,['inventory:2026-12']);
+});
+
+test('multiple versions are recorded and not requested',async()=>{
+ const {calls,options}=mock({recent:[],blocked:['2020-01-01']});const r=await execute(options);
+ assert.deepEqual(r.blocked,['2020-01-01']);assert.ok(!calls.includes('2020-01-01'));assert.equal(r.verified,3);
+});
+test('overlap with blocked dates is rejected',()=>{
+ assert.throws(()=>missingDates({ok:true,mode:'inventory-both',month:'2020-01',missing:['2020-01-02'],blocked:['2020-01-02']},'2020-01'));
 });
