@@ -586,7 +586,19 @@ test('official exhibition preserves Tokuyama 5R entry order and signed F times',
  assert.equal(entry.known,6);
  assert.deepEqual(Object.entries(entry.out).sort((a,b)=>a[1]-b[1]).map(x=>Number(x[0])),[1,3,4,6,2,5]);
  assert.match(html,/fetch\('\/api\/races\?mode=official-exhibition&'\+params/);
- assert.match(html,/p\.course_number=a\.course;p\.start_timing=a\.st/);
+ const applyStart=html.indexOf('function solExKey(r)'),applyEnd=html.indexOf('function solOfficialExDraw(',applyStart);
+ assert.ok(applyStart>0&&applyEnd>applyStart);
+ const fields=new Map(),race={preview:{racers:{}}};let recalcs=0;
+ const app={solManualFields:()=>({}),$:id=>{if(!fields.has(id))fields.set(id,{value:''});return fields.get(id)},v9render:()=>{},v14draw:()=>{},analyze:()=>{recalcs++}};
+ vm.createContext(app);vm.runInContext(html.slice(applyStart,applyEnd),app);
+ assert.equal(app.solExApplyOfficial(race,{rows}),true);
+ for(const a of rows){
+  assert.equal(race.preview.racers[a.lane].course_number,a.course);
+  assert.equal(race.preview.racers[a.lane].start_timing,a.st);
+  assert.equal(fields.get('course'+a.lane).value,String(a.course));
+  assert.equal(fields.get('st'+a.lane).value,String(a.st));
+ }
+ assert.equal(recalcs,1);
 });
 
 test('exhibition marker renders negative ST to the right of zero without changing normal axis',()=>{
@@ -704,4 +716,31 @@ test('attack holdout uses only training outcomes and preserves missing technique
  assert.equal(r.summary.find(s=>s.scope==='全国'&&s.model==='P0'&&s.event==='4捲り勝ち').brier,.25);
  assert.ok(ctx.solAttackValidationCsv(r,false).includes('2026-10-01'));
  assert.equal(ctx.solAttackValidation(rows.slice(0,2),'2026-10-01'),null);
+});
+
+
+test('live exhibition refresh preserves official ST, manual fields and rejects other race identities',()=>{
+ const start=html.indexOf("function solExKey(r)"),end=html.indexOf("function solOfficialExDraw(",start);
+ assert.ok(start>0&&end>start);
+ const rows=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{course_number:i+1,start_timing:.18,exhibition_time:6.8,tilt_adjustment:0}]));
+ const r={date:'2026-12-19',key:'24/1',identity:'same',close:100,preview:{racers:{}}};
+ const fresh={...r,preview:{racers:rows}};
+ const inputs=new Map(),manual={ex1:'6.91'};let recalcs=0;
+ const sandbox={current:r,demo:false,jst:()=>r.date,v5pre:()=>true,v5key:x=>x.key,v5close:x=>x.close,solManualIdentity:x=>x.identity,solManualFields:()=>manual,$:id=>{if(!inputs.has(id))inputs.set(id,{value:'',textContent:''});return inputs.get(id)},v9render:()=>{},v14draw:()=>{},analyze:()=>{recalcs++},solExUnavailable:()=>{},solOfficialExKey:'',solOfficialExData:null};
+ vm.createContext(sandbox);vm.runInContext(html.slice(start,end),sandbox);
+ sandbox.$('ex1').value='6.91';
+ assert.equal(sandbox.solExPublicUpdate([{...fresh,identity:'other'}]),false);
+ assert.equal(sandbox.solExPublicUpdate([fresh]),true);
+ assert.equal(sandbox.$('ex1').value,'6.91');
+ assert.equal(sandbox.$('ex2').value,'6.8');
+ assert.equal(sandbox.$('st2').value,'0.18');
+ assert.equal(recalcs,1);
+ const official={rows:Array.from({length:6},(_,i)=>({lane:i+1,course:i+1,st:.11}))};
+ sandbox.solOfficialExKey=sandbox.solExKey(r);sandbox.solOfficialExData=official;
+ sandbox.solExApplyOfficial(r,official);
+ assert.equal(sandbox.$('st2').value,'0.11');
+ sandbox.solExPublicUpdate([fresh]);
+ assert.equal(sandbox.$('st2').value,'0.11');
+ assert.equal(sandbox.solExPublicUpdate([{...fresh,preview:{racers:{}}}]),false);
+ assert.equal(sandbox.$('ex2').value,'6.8');
 });
