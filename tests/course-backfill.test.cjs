@@ -47,3 +47,24 @@ test('multiple versions are recorded and not requested',async()=>{
 test('overlap with blocked dates is rejected',()=>{
  assert.throws(()=>missingDates({ok:true,mode:'inventory-both',month:'2020-01',missing:['2020-01-02'],blocked:['2020-01-02']},'2020-01'));
 });
+
+test('targeted range requests only selected dates; no default yesterday or older months',async()=>{
+ const {calls,options}=mock({recent:['2026-12-17','2026-12-10','2026-12-11']});
+ const r=await execute({...options,from:'2026-12-10',to:'2026-12-11'});
+ assert.deepEqual(calls,['inventory:2026-12','2026-12-10','2026-12-11']);
+ assert.equal(r.verified,2);
+ assert.deepEqual(r.target,{from:'2026-12-10',to:'2026-12-11'});
+});
+test('invalid targeted range is rejected before requests',async()=>{
+ for(const [from,to] of [['2026-12-10',''],['2026-12-10','2026-12-18'],['2025-01-01','2026-12-17'],['2026-11-31','2026-12-17']]){
+  const {calls,options}=mock();await assert.rejects(execute({...options,from,to}));assert.deepEqual(calls,[]);
+ }
+});
+test('targeted range retains request limit and fatal error handling',async()=>{
+ const {calls,options}=mock({recent:['2026-12-10','2026-12-11','2026-12-12','2026-12-13']});
+ const r=await execute({...options,from:'2026-12-10',to:'2026-12-17',limit:2});
+ assert.deepEqual(calls,['inventory:2026-12','2026-12-10','2026-12-11']);assert.equal(r.verified,2);
+ const f=mock({recent:['2026-12-10','2026-12-11'],failDate:'2026-12-10'});
+ const z=await execute({...f.options,from:'2026-12-10',to:'2026-12-17'});
+ assert.ok(z.halted);assert.deepEqual(f.calls,['inventory:2026-12','2026-12-10']);
+});
