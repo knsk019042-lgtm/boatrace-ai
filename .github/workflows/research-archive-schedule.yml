@@ -41,7 +41,7 @@ jobs:
             const base=allowedBase(process.env.SOL_ARCHIVE_BASE_URL);
             const secret=process.env.SOL_ARCHIVE_CRON_SECRET,bypass=process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
             if(typeof secret!=='string'||secret.length<32||typeof bypass!=='string'||bypass.length!==32)throw Error('Archive authorization is not configured');
-            const response=await fetch(base+'/api/cloud-daily?date='+day,{method:'GET',headers:{Authorization:'Bearer '+secret,'x-vercel-protection-bypass':bypass,Accept:'application/json'},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(75000)});
+            const response=await fetch(base+'/api/cloud-daily?mode=fill-missing&date='+day,{method:'GET',headers:{Authorization:'Bearer '+secret,'x-vercel-protection-bypass':bypass,Accept:'application/json'},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(75000)});
             if(!response.ok){console.error('2020 test HTTP '+response.status);throw Error('Historical request failed')}
             const r=await response.json();
             if(r?.ok!==true||r.day!==day||r.rawSaved!==true||r.research?.verified!==true)throw Error('Verification not confirmed');
