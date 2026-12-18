@@ -9,6 +9,16 @@ on:
         type: boolean
         required: false
         default: false
+      from_date:
+        description: 'Optional targeted start date (YYYY-MM-DD)'
+        type: string
+        required: false
+        default: ''
+      to_date:
+        description: 'Optional targeted end date (YYYY-MM-DD, max 366 days)'
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -30,6 +40,8 @@ jobs:
       - name: Save and verify a bounded batch of missing historical dates
         env:
           SOL_ARCHIVE_TEST_2020: ${{ inputs.test_2020 }}
+          SOL_ARCHIVE_FROM_DATE: ${{ inputs.from_date }}
+          SOL_ARCHIVE_TO_DATE: ${{ inputs.to_date }}
           SOL_ARCHIVE_BASE_URL: https://boatrace-ai-git-course-research-v31-knsk019042-8293.vercel.app
           SOL_ARCHIVE_CRON_SECRET: ${{ secrets.SOL_ARCHIVE_CRON_SECRET }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
@@ -48,7 +60,9 @@ jobs:
             console.log(JSON.stringify({day,races:r.races,withResult:r.withResult,rawSaved:true,researchVerified:true,researchComplete:r.research.complete===true,rawBytes:r.bytes}));
             return {halted:null,failed:[]};
           }
-          const run=process.env.SOL_ARCHIVE_TEST_2020==='true'?probe2020():execute({base:process.env.SOL_ARCHIVE_BASE_URL,secret:process.env.SOL_ARCHIVE_CRON_SECRET,bypass:process.env.VERCEL_AUTOMATION_BYPASS_SECRET,limit:24,minutes:10});
+          const from=process.env.SOL_ARCHIVE_FROM_DATE||'',to=process.env.SOL_ARCHIVE_TO_DATE||'';
+          if(process.env.SOL_ARCHIVE_TEST_2020==='true'&&(from||to))throw Error('Select either historical probe or targeted range');
+          const run=process.env.SOL_ARCHIVE_TEST_2020==='true'?probe2020():execute({base:process.env.SOL_ARCHIVE_BASE_URL,secret:process.env.SOL_ARCHIVE_CRON_SECRET,bypass:process.env.VERCEL_AUTOMATION_BYPASS_SECRET,limit:24,minutes:10,from,to});
           run.then(s=>{console.log(JSON.stringify(s));if(s.halted||s.failed.length)process.exitCode=1})
             .catch(()=>{console.error('Archive job stopped');process.exitCode=1});
           NODE

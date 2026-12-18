@@ -21,12 +21,20 @@ function missingDates(body,month){
  if(new Set(d).size!==d.length||d.some(x=>typeof x!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(x)||!x.startsWith(month+"-")||!Number.isFinite(Date.parse(x))||new Date(x).toISOString().slice(0,10)!==x))throw Error("Invalid missing dates");
  return d.slice().sort();
 }
-async function execute({base,secret,bypass,limit=12,minutes=18,request=fetch,clock=()=>Date.now(),pause=ms=>new Promise(r=>setTimeout(r,ms)),log=console.log}){
+function targetedWindow(from,to,latest){
+ if(!from&&!to)return null;
+ const valid=d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+ if(!valid(from)||!valid(to)||from<'2020-01-01'||from>to||to>latest||Date.parse(to)-Date.parse(from)>365*86400000)throw Error("Invalid targeted archive range (maximum 366 days, through yesterday)");
+ return {from,to};
+}
+async function execute({base,secret,bypass,limit=12,minutes=18,from="",to="",request=fetch,clock=()=>Date.now(),pause=ms=>new Promise(r=>setTimeout(r,ms)),log=console.log}){
  base=allowedBase(base);
  if(typeof secret!=="string"||secret.length<32)throw Error("Archive authorization is not configured");
  if(typeof bypass!=="string"||bypass.length!==32)throw Error("Preview automation authorization is not configured");
  if(!Number.isInteger(limit)||limit<1||limit>24||!Number.isInteger(minutes)||minutes<2||minutes>20)throw Error("Invalid batch limits");
  const start=clock(),deadline=start+minutes*60000,months=monthList(new Date(start)),latest=yesterday(new Date(start)),summary={attempted:0,verified:0,failed:[],unresolved:0,monthsScanned:0,blocked:[],halted:null};
+ const target=targetedWindow(from,to,latest);
+ if(target)summary.target=target;
  const expired=()=>clock()+75000>deadline;
  async function call(params){
   const query=Object.entries(params).map(([k,v])=>encodeURIComponent(k)+"="+encodeURIComponent(v)).join("&");
@@ -59,6 +67,20 @@ async function execute({base,secret,bypass,limit=12,minutes=18,request=fetch,clo
    await pause(1000);
  }
  if(!months.length||expired())return summary;
+ if(target){
+  outer:for(const month of months.filter(m=>m>=target.from.slice(0,7)&&m<=target.to.slice(0,7))){
+   if(expired()||summary.attempted>=limit)break;
+   let missing;
+   try{missing=await inventory(month)}
+   catch(e){summary.halted="Inventory unavailable: "+month;break}
+   for(const day of missing.filter(d=>d>=target.from&&d<=target.to)){
+    if(expired()||summary.attempted>=limit)break outer;
+    await save(day);
+    if(summary.halted)break outer;
+   }
+  }
+  return summary;
+ }
  // Preserve yesterday first, then backfill the oldest missing date.
  const latestMonth=latest.slice(0,7);
  let recent;
@@ -87,4 +109,4 @@ if(require.main===module){
  .then(x=>{console.log(JSON.stringify(x));if(x.halted||x.failed.length)process.exitCode=1})
  .catch(()=>{console.error("Backfill stopped: check configured origin, credentials, and limits.");process.exitCode=1});
 }
-module.exports={allowedBase,yesterday,monthList,missingDates,execute};
+module.exports={allowedBase,yesterday,monthList,missingDates,targetedWindow,execute};
