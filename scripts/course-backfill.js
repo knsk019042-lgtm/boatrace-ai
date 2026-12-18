@@ -15,8 +15,9 @@ function monthList(now=new Date()){
  return out;
 }
 function missingDates(body,month){
- if(body?.ok!==true||body.mode!=="inventory"||body.month!==month||!Array.isArray(body.missing)||body.missing.length>31)throw Error("Invalid inventory response");
+ if(body?.ok!==true||body.mode!=="inventory-both"||body.month!==month||!Array.isArray(body.missing)||body.missing.length>31)throw Error("Invalid inventory response");
  const d=body.missing;
+ if(!Array.isArray(body.blocked)||body.blocked.some(x=>d.includes(x)))throw Error("Invalid blocked dates");
  if(new Set(d).size!==d.length||d.some(x=>typeof x!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(x)||!x.startsWith(month+"-")||!Number.isFinite(Date.parse(x))||new Date(x).toISOString().slice(0,10)!==x))throw Error("Invalid missing dates");
  return d.slice().sort();
 }
@@ -25,7 +26,7 @@ async function execute({base,secret,bypass,limit=12,minutes=18,request=fetch,clo
  if(typeof secret!=="string"||secret.length<32)throw Error("Archive authorization is not configured");
  if(typeof bypass!=="string"||bypass.length!==32)throw Error("Preview automation authorization is not configured");
  if(!Number.isInteger(limit)||limit<1||limit>24||!Number.isInteger(minutes)||minutes<2||minutes>20)throw Error("Invalid batch limits");
- const start=clock(),deadline=start+minutes*60000,months=monthList(new Date(start)),latest=yesterday(new Date(start)),summary={attempted:0,verified:0,failed:[],unresolved:0,monthsScanned:0,halted:null};
+ const start=clock(),deadline=start+minutes*60000,months=monthList(new Date(start)),latest=yesterday(new Date(start)),summary={attempted:0,verified:0,failed:[],unresolved:0,monthsScanned:0,blocked:[],halted:null};
  const expired=()=>clock()+75000>deadline;
  async function call(params){
   const query=Object.entries(params).map(([k,v])=>encodeURIComponent(k)+"="+encodeURIComponent(v)).join("&");
@@ -37,7 +38,8 @@ async function execute({base,secret,bypass,limit=12,minutes=18,request=fetch,clo
  const inventories=new Map();
  async function inventory(month){
   if(!inventories.has(month)){
-   const dates=missingDates(await call({mode:"inventory",month}),month);
+   const body=await call({mode:"inventory-both",month}),dates=missingDates(body,month);
+   summary.blocked.push(...body.blocked);
    if(dates.some(d=>d>latest||d<'2020-01-01'))throw Error("Date outside archive window");
    inventories.set(month,dates);summary.monthsScanned++;
   }
@@ -46,7 +48,7 @@ async function execute({base,secret,bypass,limit=12,minutes=18,request=fetch,clo
  async function save(day){
    summary.attempted++;
    try{
-    const r=await call({date:day});
+    const r=await call({mode:"fill-missing",date:day});
     if(r?.ok!==true||r.day!==day||r.rawSaved!==true||r.research?.verified!==true)throw Error("Verification not confirmed");
     summary.verified++;if(r.research.complete!==true)summary.unresolved++;
     log(day+" verified; research completeness: "+(r.research.complete===true?"complete":"partial"));
