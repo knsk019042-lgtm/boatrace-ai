@@ -586,7 +586,19 @@ test('official exhibition preserves Tokuyama 5R entry order and signed F times',
  assert.equal(entry.known,6);
  assert.deepEqual(Object.entries(entry.out).sort((a,b)=>a[1]-b[1]).map(x=>Number(x[0])),[1,3,4,6,2,5]);
  assert.match(html,/fetch\('\/api\/races\?mode=official-exhibition&'\+params/);
- assert.match(html,/p\.course_number=a\.course;p\.start_timing=a\.st/);
+ const applyStart=html.indexOf('function solExKey(r)'),applyEnd=html.indexOf('function solOfficialExDraw(',applyStart);
+ assert.ok(applyStart>0&&applyEnd>applyStart);
+ const fields=new Map(),race={preview:{racers:{}}};let recalcs=0;
+ const app={solManualFields:()=>({}),$:id=>{if(!fields.has(id))fields.set(id,{value:''});return fields.get(id)},v9render:()=>{},v14draw:()=>{},analyze:()=>{recalcs++}};
+ vm.createContext(app);vm.runInContext(html.slice(applyStart,applyEnd),app);
+ assert.equal(app.solExApplyOfficial(race,{rows}),true);
+ for(const a of rows){
+  assert.equal(race.preview.racers[a.lane].course_number,a.course);
+  assert.equal(race.preview.racers[a.lane].start_timing,a.st);
+  assert.equal(fields.get('course'+a.lane).value,String(a.course));
+  assert.equal(fields.get('st'+a.lane).value,String(a.st));
+ }
+ assert.equal(recalcs,1);
 });
 
 test('exhibition marker renders negative ST to the right of zero without changing normal axis',()=>{
