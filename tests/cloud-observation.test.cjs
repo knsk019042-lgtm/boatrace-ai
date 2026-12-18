@@ -48,3 +48,20 @@ test('diagnostic record remains separate from observation archive',()=>{
   const failed=diagnosticRecord(day,observed.toISOString(),null,[],{status:'source_unavailable',races:0});
   assert.equal(failed.selection,null);
 });
+
+test('acquisition and archive timestamps preserve chronological order',()=>{
+ const {acquisitionRecord,archiveTiming,observationWindow}=require('../lib/cloud-observation.cjs');
+ const a=observed,b=new Date(+a+100),c=new Date(+a+200);
+ assert.equal(acquisitionRecord('/api/v1/today.json',a,b,c).bodyCompletedAt,c.toISOString());
+ assert.equal(archiveTiming(a,b,c).hashVerifiedAt,c.toISOString());
+ assert.equal(archiveTiming(a,b,null).hashVerifiedAt,null);
+ assert.throws(()=>archiveTiming(b,a,c));
+ assert.throws(()=>acquisitionRecord('/api/v1/today.json',b,a,c));
+ assert.equal(observationWindow('2027-01-17'),true);
+ assert.equal(observationWindow('2027-01-18'),false);
+});
+test('research observation includes whitelisted entry and preview fields only',()=>{
+ const r=race();Object.assign(r.racers[1],{flying_count:0,national_win_rate:6.2,motor_number:15,motor_top_2_percent:45,average_start_timing:.14,unrelated:'discard'});r.preview.racers[1].weight=52;
+ const b=snapshot(input(r),day,observed).rows[0].boats[0];
+ assert.equal(b.entry.flyingCount,0);assert.equal(b.entry.motorTop2Percent,45);assert.equal(b.entry.motorTop3Percent,null);assert.equal(b.preview.weight,52);assert.equal(b.entry.unrelated,undefined);assert.equal(b.result,undefined);
+});
