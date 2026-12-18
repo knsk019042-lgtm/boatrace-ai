@@ -28,16 +28,50 @@ function inventoryFromNames(dates,names){
  for(const [day,files] of counts){if(!files.size)missing.push(day);else{present.push(day);if(files.size>1)multiple.push({day,versions:files.size})}}
  return {days:dates.length,present,missing,multiple};
 }
-async function listMonth({url,headers,month,request=fetch}){
+async function listMonth({url,headers,month,prefix='course-research-v31-',request=fetch}){
+ if(!['course-research-v31-','daily-source-'].includes(prefix))throw Error('Invalid storage prefix');
  const names=[],seen=new Set(),limit=100;
  for(let offset=0;offset<1000;offset+=limit){
-  const r=await request(url+'/storage/v1/object/list/sol-boat-backup',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({prefix:'',search:'course-research-v31-'+month+'-',limit,offset,sortBy:{column:'name',order:'asc'}}),redirect:'error',signal:AbortSignal.timeout(2500)});
+  const r=await request(url+'/storage/v1/object/list/sol-boat-backup',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({prefix:'',search:prefix+month+'-',limit,offset,sortBy:{column:'name',order:'asc'}}),redirect:'error',signal:AbortSignal.timeout(2500)});
   if(!r.ok)throw Error('Storage listing failed');
   const page=await r.json();if(!Array.isArray(page)||page.length>limit)throw Error('Storage listing malformed');
   for(const x of page){if(typeof x?.name!=='string'||seen.has(x.name))throw Error('Storage listing inconsistent');seen.add(x.name);names.push(x.name)}
   if(page.length<limit)return names;
  }
  throw Error('Storage listing limit exceeded');
+}
+
+
+function dualInventory(dates,rawNames,researchNames){
+ const entries=new Map(dates.map(day=>[day,{day,raw:new Set(),research:new Set()}]));
+ for(const [names,key,pattern] of [[rawNames,"raw",/^daily-source-(\d{4}-\d{2}-\d{2})-[a-f0-9]{64}\.json\.gz$/],[researchNames,"research",/^course-research-v31-(\d{4}-\d{2}-\d{2})-[a-f0-9]{64}\.json$/]]){
+  for(const name of names){const m=typeof name==="string"&&name.match(pattern);if(m&&entries.has(m[1]))entries.get(m[1])[key].add(name)}
+ }
+ const rows=[...entries.values()].map(x=>({day:x.day,raw:[...x.raw].sort(),research:[...x.research].sort()}));
+ const blocked=rows.filter(r=>r.raw.length>1||r.research.length>1).map(r=>r.day);
+ const missing=rows.filter(r=>r.raw.length<=1&&r.research.length<=1&&(!r.raw.length||!r.research.length)).map(r=>r.day);
+ return {rows,days:dates.length,missing,blocked,rawMissing:rows.filter(r=>!r.raw.length).map(r=>r.day),researchMissing:rows.filter(r=>!r.research.length).map(r=>r.day),present:rows.filter(r=>r.raw.length===1&&r.research.length===1).map(r=>r.day)};
+}
+async function listDual({url,headers,month,dates,request=fetch}){
+ const [raw,research]=await Promise.all([listMonth({url,headers,month,prefix:'daily-source-',request}),listMonth({url,headers,month,request})]);
+ return dualInventory(dates,raw,research);
+}
+async function readExisting({url,headers,name,raw,request=fetch}){
+ const r=await request(url+'/storage/v1/object/authenticated/sol-boat-backup/'+encodeURIComponent(name),{headers,redirect:'error',signal:AbortSignal.timeout(7000)});
+ if(!r.ok)throw Error('Existing archive read failed');
+ const max=raw?10*1024*1024:2*1024*1024;
+ const declared=Number(r.headers?.get('content-length'));
+ if(declared>max)throw Error('Existing archive too large');
+ const body=Buffer.from(await r.arrayBuffer());if(body.length>max)throw Error('Existing archive too large');
+ const bytes=raw?require('node:zlib').gunzipSync(body,{maxOutputLength:50*1024*1024}):body;
+ const hash=createHash('sha256').update(bytes).digest('hex');
+ if(!name.endsWith('-'+hash+(raw?'.json.gz':'.json')))throw Error('Existing archive checksum mismatch');
+ return {data:JSON.parse(bytes.toString('utf8')),bytes:body.length};
+}
+function existingResearch(x,day,name){
+ const d=x?.data;
+ if(x?.format!=='sol-course-day'||x.version!==1||d?.day!==day||!Array.isArray(d.rows)||!d.rows.some(r=>r.t!==null)||d.rows.length>288||!Number.isInteger(d.sourceCount)||d.sourceCount<d.rows.length||d.sourceCount>288||typeof d.complete!=='boolean')throw Error('Existing research format invalid');
+ return {file:name,existing:true,verified:true,complete:d.complete,sourceCount:d.sourceCount,eligible:d.rows.length,known:d.rows.filter(r=>r.t!==null).length,excluded:d.excluded,unresolved:Array.isArray(d.issues)?d.issues.length:null};
 }
 
 function authorized(header,secret){
@@ -88,14 +122,24 @@ module.exports=async function handler(req,res){
   const url=(process.env.SUPABASE_URL||'').trim().replace(/\/$/,''),key=(process.env.SUPABASE_PUBLISHABLE_KEY||'').trim(),email=process.env.SOL_ARCHIVE_EMAIL,password=process.env.SOL_ARCHIVE_PASSWORD;
   if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)||!email||!password)return res.status(503).json({error:'Archive credentials not configured'});
   try{
-    let day,headers,inventory;
+    let day,headers,inventory,selected=null;
     const mode=req.query?.mode;
-    if(mode!==undefined&&mode!=='inventory'&&mode!=='backfill')return res.status(400).json({error:'Invalid mode'});
-    if(mode){
+    if(mode!==undefined&&!['inventory','backfill','inventory-both','fill-missing'].includes(mode))return res.status(400).json({error:'Invalid mode'});
+    if(mode==='fill-missing'){
+      if(req.query?.month!==undefined)return res.status(400).json({error:'Specify date only'});
+      try{day=archiveDay(req.query?.date);if(req.query?.date===undefined)throw Error('Date required')}catch(e){return res.status(400).json({error:e.message})}
+      headers=await loginArchive({url,key,email,password});
+      const d=await listDual({url,headers,month:day.slice(0,7),dates:[day]});selected=d.rows[0];
+      if(d.blocked.length)return res.status(409).json({error:'Multiple archive versions; manual review required',day});
+    }else if(mode){
       if(req.query?.date!==undefined)return res.status(400).json({error:'Specify month only'});
       let dates;
       try{dates=monthDates(req.query?.month)}catch(e){return res.status(400).json({error:e.message})}
       headers=await loginArchive({url,key,email,password});
+      if(mode==='inventory-both'){
+        const x=await listDual({url,headers,month:req.query.month,dates});
+        const {rows,...summary}=x;return res.status(200).json({ok:true,mode,month:req.query.month,...summary,verifiedContents:false});
+      }
       inventory=inventoryFromNames(dates,await listMonth({url,headers,month:req.query.month}));
       if(mode==='inventory'||!inventory.missing.length)return res.status(200).json({ok:true,mode,month:req.query.month,...inventory,verifiedContents:false});
       day=inventory.missing[0];
@@ -103,9 +147,17 @@ module.exports=async function handler(req,res){
       try{day=archiveDay(req.query?.date)}catch(e){return res.status(400).json({error:e.message})}
     }
     const dated='/v1/'+day.slice(0,4)+'/'+day.replaceAll('-','')+'.json';
-    let data,stats;
+    let data,stats,existingRaw=null,research=null;
+    if(selected?.research.length){
+      const name=selected.research[0],x=await readExisting({url,headers,name,raw:false});
+      research=existingResearch(x.data,day,name);
+    }
+    if(selected?.raw.length){
+      const name=selected.raw[0],x=await readExisting({url,headers,name,raw:true});
+      data=x.data;stats=inspect(data,day);existingRaw={file:name,bytes:x.bytes};
+    }
     const paths=Number(day.slice(0,4))<Number(dayAgo(0).slice(0,4))-1?['/api-archive'+dated,'/api'+dated,'/api-mirror'+dated]:['/api'+dated,'/api-archive'+dated,'/api-mirror'+dated];
-    for(const path of paths){
+    if(!existingRaw)for(const path of paths){
       try{
         const r=await fetch('https://boatraceopenapi.github.io'+path,{redirect:'error',signal:AbortSignal.timeout(5000)});
         if(!r.ok)continue;
@@ -117,6 +169,10 @@ module.exports=async function handler(req,res){
     if(!data)return res.status(502).json({error:'Requested-day source unavailable',day});
     if(!stats.withResult)return res.status(502).json({error:'No results available',day,...stats});
     if(!headers)headers=await loginArchive({url,key,email,password});
+    let raw;
+    if(existingRaw){
+      raw={day,...stats,completeResults:stats.withResult===stats.races,existing:true,...existingRaw};
+    }else{
     const bytes=Buffer.from(JSON.stringify(data)),hash=createHash('sha256').update(bytes).digest('hex');
     const name='daily-source-'+day+'-'+hash+'.json.gz',body=gzipSync(bytes);
     if(body.length>10*1024*1024)return res.status(502).json({error:'Archive too large'});
@@ -129,10 +185,10 @@ module.exports=async function handler(req,res){
     const actual=createHash('sha256').update(require('node:zlib').gunzipSync(received,{maxOutputLength:50*1024*1024})).digest('hex');
     if(actual!==hash)return res.status(502).json({error:'Archive checksum mismatch'});
     // Preserve the verified raw archive, even if the additional research write fails.
-    const raw={day,...stats,completeResults:stats.withResult===stats.races,existing:!upload.ok,file:name,bytes:body.length};
-    let research;
+    raw={day,...stats,completeResults:stats.withResult===stats.races,existing:!upload.ok,file:name,bytes:body.length};
+    }
     try{
-      research=await archiveResearch({data,day,url,headers});
+      if(!research)research=await archiveResearch({data,day,url,headers});
     }catch(e){
       console.error('Daily research archive failed',e?.name||'Error');
       return res.status(502).json({ok:false,rawSaved:true,...raw,error:'Research archive not verified'});
@@ -147,3 +203,5 @@ module.exports.archiveDay=archiveDay;
 module.exports.monthDates=monthDates;
 module.exports.inventoryFromNames=inventoryFromNames;
 module.exports.listMonth=listMonth;
+module.exports.dualInventory=dualInventory;
+module.exports.existingResearch=existingResearch;
