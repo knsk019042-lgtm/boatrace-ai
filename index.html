@@ -792,9 +792,39 @@ async function foDraw(){
  }
  host.replaceChildren(frag);
 }
+function foPendingReason(rec,r,now,close,kind){
+ if(now<Date.parse(rec.close))return '締切前';
+ if(!r)return '配信データにレースなし';
+ if(!Number.isFinite(close))return '配信側の締切時刻不明';
+ if(now<close)return '配信側の締切前';
+ if(kind!=='settled'&&kind!=='excluded')return '結果・払戻未確定（配信データ）';
+ for(const a of rec.rows){
+  const p=r.racers?.[a.lane],b=r.result?.racers?.[a.lane],label=a.lane+'号艇：';
+  if(!p||p.number==null)return label+'出走登録番号なし';
+  if(!b)return label+'本番結果なし';
+  if(b.number==null)return label+'結果登録番号なし';
+  if(!foValid(num(b.start_timing)))return label+'実測STなし・範囲外';
+  if(!foInt(num(b.course_number),1,6))return label+'本番進入コースなし・範囲外';
+  if(!foInt(num(b.place_number),1,6))return label+'着順なし・範囲外';
+ }
+ return '照合条件・保存状態を確認中';
+}
 async function foTick(force=false){
  if(foBusy||(!force&&document.hidden))return;foBusy=true;try{const pending=await foRead(true),days=[...new Set(pending.map(a=>a.date))].filter(d=>d<=jst()).sort();let scan=days;if(!force&&days.length>2){const i=(foCursor||0)%days.length;scan=[days[i],days[(i+1)%days.length]];foCursor=i+2}
- let failed=0;for(const d of scan){try{await foSettle(v7list(await get(d)))}catch(e){failed++}}await foDraw();foStatus('結果照合 '+scan.length+'日／取得失敗 '+failed+'日。未確定・照合情報不足は結果待ち。')
+ foStatus('結果データ取得・照合中…');
+ let failed=0;const reasons=new Map();
+ for(const d of scan){
+  const targets=pending.filter(a=>a.date===d);
+  try{
+   const rs=v7list(await get(d)),byKey=new Map(rs.map(r=>[v5key(r),r]));
+   await foSettle(rs);
+   for(const a of targets){const r=byKey.get(a.key);reasons.set(a.key,foPendingReason(a,r,Date.now(),r?v5close(r):null,r?v5result(r).status:null))}
+  }catch(e){failed++;for(const a of targets)reasons.set(a.key,'データ取得・照合失敗：'+(e?.message||String(e)))}
+ }
+ const remaining=await foRead(true),still=new Set(remaining.map(a=>a.key));
+ const details=[...reasons].filter(([key])=>still.has(key));
+ const counts=new Map();for(const [,reason] of details)counts.set(reason,(counts.get(reason)||0)+1);
+ await foDraw();foStatus(['結果照合 '+scan.length+'日／取得・照合失敗 '+failed+'日／全結果待ち '+remaining.length+'レース','最終確認 '+new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}),...Array.from(counts,([reason,n])=>reason+'：'+n+'レース'),...details.slice(0,8).map(([key,reason])=>key+' '+reason),...(details.length>8?['ほか '+(details.length-8)+'レース']:[])].join('\n'))
  }catch(e){foStatus('結果照合失敗：'+e.message)}finally{foBusy=false}
 }
 async function foExport(){try{const rows=await foRead(),url=URL.createObjectURL(new Blob([JSON.stringify({version:'sol-f-st-observations-v1',rows})],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='SOL_F_ST_OBSERVATIONS_'+jst()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){foStatus('出力失敗：'+e.message)}}
