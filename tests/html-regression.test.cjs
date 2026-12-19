@@ -760,3 +760,21 @@ test('warning history separates levels, missing payouts and scope',()=>{
  ctx.solWarningHistoryAdd(map,'24',rows.slice(1),r,pay);assert.equal(map.get('24|4|判定保留').n,1);
  assert.equal(map.get('全国|3|警報なし').n,2);
 });
+
+
+test('warning payout backfill checks date, race, all six entrants, result and duplicate keys',()=>{
+ const i=html.indexOf('// Warning history helpers start'),j=html.indexOf('// Warning history helpers end',i);assert.ok(i>=0&&j>i);
+ const ctx=vm.createContext({v5result:x=>x.pay});vm.runInContext(html.slice(i,j),ctx);
+ const r={date:'2026-12-18',venue:24,race:1,win:'4-5-1',boats:Array.from({length:6},(_,i)=>({id:String(100+i)}))};
+ const pay={status:'settled',resultKind:'ordinary',win:r.win,amount:800};
+ const raw={date:r.date,stadium_number:24,race_number:1,racers:Object.fromEntries(r.boats.map((b,i)=>[i+1,{number:+b.id}])),pay};
+ assert.equal(ctx.solWarningMatchPayout(r,raw),pay);assert.equal(ctx.solWarningPayoutValid(pay,r.win),true);
+ assert.equal(ctx.solWarningMatchPayout(r,{...raw,race_number:2}),null);
+ assert.equal(ctx.solWarningMatchPayout(r,{...raw,pay:{...pay,win:'1-2-3'}}),null);
+ assert.equal(ctx.solWarningMatchPayout(r,{...raw,racers:{...raw.racers,1:{number:999}}}),null);
+ assert.equal(ctx.solWarningPayoutValid({...pay,refundNotice:true},r.win),false);
+ assert.equal(ctx.solWarningPayoutMap([raw,raw],r.date).size,0);
+ assert.equal(ctx.solWarningPayoutMap([raw],r.date).get('24/1'),raw);
+ assert.match(html,/id="solWarningHistoryPayout"/);assert.match(html,/id="solWarningHistoryStop" disabled/);
+ assert.match(html,/payouts:\{trifecta:r\.result\?\.payouts\?\.trifecta\}/);
+});
