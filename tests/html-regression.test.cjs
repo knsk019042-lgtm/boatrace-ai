@@ -746,3 +746,17 @@ test('live exhibition refresh preserves official ST, manual fields and rejects o
  assert.equal(sandbox.solExPublicUpdate([{...fresh,preview:{racers:{}}}]),false);
  assert.equal(sandbox.$('ex2').value,'6.8');
 });
+
+test('warning history separates levels, missing payouts and scope',()=>{
+ const ctx=vm.createContext({});
+ for(const [a,b] of [['// SOL pattern analysis helpers start','// SOL pattern analysis helpers end'],['// Warning history helpers start','// Warning history helpers end']]){
+  const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>=0&&j>i);vm.runInContext(html.slice(i,j),ctx);
+ }
+ const rows=Array.from({length:6},(_,i)=>({lane:i+1,course:i+1,method:'履歴推定',n:10,st:i===3?.09:.16}));
+ const map=new Map(),r={win:'4-5-1',winner:3,tech:3},pay={status:'settled',resultKind:'ordinary',win:r.win,amount:800};
+ ctx.solWarningHistoryAdd(map,'全国',rows,r,pay);
+ ctx.solWarningHistoryAdd(map,'全国',rows,{win:'1-2-3',winner:0,tech:1},null);
+ const g=map.get('全国|4|強警報');assert.equal(g.n,2);assert.equal(g.hit,1);assert.equal(g.attack,1);assert.equal(g.payN,1);assert.equal(g.stake,400);assert.equal(g.paid,800);
+ ctx.solWarningHistoryAdd(map,'24',rows.slice(1),r,pay);assert.equal(map.get('24|4|判定保留').n,1);
+ assert.equal(map.get('全国|3|警報なし').n,2);
+});
