@@ -854,3 +854,30 @@ test('E trial uses only prior archive days and compares separately from fixed mo
  assert.ok(row.e<row.a&&row.e>.01);
  assert.match(html,/if\(q&&current&&!demo\)solWarningEPanel\(warn\)/);
 });
+
+
+test('E/F strata compare common pairs and preserve unknown F and truth',()=>{
+ const ctx=vm.createContext({});
+ for(const [a,b] of [['// SOL pattern analysis helpers start','// SOL pattern analysis helpers end'],['// Warning F strata helpers start','// Warning F strata helpers end']]){
+  const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>=0&&j>i);vm.runInContext(html.slice(i,j),ctx);
+ }
+ const r={venue:24,boats:[{f:0},{f:0},{f:1},{f:0},{f:2},{f:null}]};
+ assert.equal(ctx.solWarningFGroup(r,3),'外側のみFあり');
+ assert.equal(ctx.solWarningFGroup(r,4),'内側のみFあり');
+ assert.equal(ctx.solWarningFGroup(r,5),'外側のみFあり');
+ assert.equal(ctx.solWarningFGroup(r,6),'F情報不明');
+ assert.equal(ctx.solWarningFGroup({boats:[{f:0},{f:0},{f:0}]},3),'両艇Fなし');
+ assert.equal(ctx.solWarningFGroup({boats:[{f:0},{f:1},{f:2}]},3),'両艇Fあり');
+ const map=new Map();
+ ctx.solWarningFPair(map,r,4,null,.04,{actual:.03,attack:true});assert.equal(map.size,0);
+ ctx.solWarningFPair(map,r,4,.05,.02,{actual:.03,attack:true});
+ ctx.solWarningFPair(map,r,4,.05,.02,{actual:null,attack:null});
+ const a=map.get('全国|4|内側のみFあり|A:7日|全段階'),e=map.get('全国|4|内側のみFあり|E:7日重視＋60日|全段階');
+ assert.equal(a.n,2);assert.equal(e.n,2);assert.equal(a.stN,1);assert.equal(a.attackN,1);assert.equal(a.lead,1);
+ assert.ok(Math.abs(e.abs-.01)<1e-9);assert.ok(Math.abs(a.abs-.02)<1e-9);
+ assert.equal(map.get('24|4|内側のみFあり|A:7日|強警報').n,2);
+ assert.equal(map.get('24|4|内側のみFあり|E:7日重視＋60日|注意').n,2);
+ assert.equal(ctx.solWarningFValues(a).length,8);
+ assert.match(html,/solWarningFPair\(fMap,r,lane,gaps\[0\],gaps\[4\],truth\)/);
+ assert.match(html,/SOL_warning_e_f_strata_/);
+});
