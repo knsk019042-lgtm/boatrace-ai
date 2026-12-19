@@ -881,3 +881,20 @@ test('E/F strata compare common pairs and preserve unknown F and truth',()=>{
  assert.match(html,/solWarningFPair\(fMap,r,lane,gaps\[0\],gaps\[4\],truth\)/);
  assert.match(html,/SOL_warning_e_f_strata_/);
 });
+
+
+test('racer F research separates course, F count, period and missing identity',()=>{
+ const ctx=vm.createContext({solWarningWindowGood:x=>!!x&&x.n>=5});
+ const a=html.indexOf('// Warning racer F helpers start'),b=html.indexOf('// Warning racer F helpers end',a);assert.ok(a>=0&&b>a);vm.runInContext(html.slice(a,b),ctx);
+ const map=new Map(),r={boats:[{id:'1001',resultId:1001,course:3,entry:3,st:.15,f:0},{id:'1002',resultId:1002,course:4,entry:4,st:.10,f:2},{id:'1003',course:5,entry:5,st:.2,f:1}]};
+ const e=[{lane:1,course:3,n:5,st:.14}];
+ for(let i=0;i<10;i++)ctx.solWarningRacerFAdd(map,r,e,false);
+ for(let i=0;i<10;i++)ctx.solWarningRacerFAdd(map,{boats:[{...r.boats[0],f:1,st:.19},...r.boats.slice(1)]},e,true);
+ assert.equal(map.has('365日|1003|5|1'),false);
+ assert.equal(map.get('365日|1002|4|2').n,20);
+ assert.equal(map.has('直近60日|1001|3|0'),false);
+ const g=map.get('365日|1001|3|1'),base=map.get('365日|1001|3|0'),v=ctx.solWarningRacerFValues(g,base,1);
+ assert.equal(g.n,10);assert.equal(g.outerLead,10);assert.ok(Math.abs(v[9]-.04)<1e-9);assert.ok(Math.abs(v[5]+.05)<1e-9);
+ assert.equal(ctx.solWarningRacerFValues(g,null,1)[9],null);
+ assert.match(html,/id="solWarningRacerFCSV"/);assert.match(html,/SOL_warning_racer_f_st_/);
+});
