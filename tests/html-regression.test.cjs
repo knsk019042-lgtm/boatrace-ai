@@ -918,3 +918,27 @@ test('racer F residual trial fixes training coefficients before holdout and comp
  assert.match(html,/if\(racerCorrections===null\)racerCorrections=solRacerFTrialFit\(racerFMap\)/);
  assert.ok(html.indexOf('if(d>=racerCut)solRacerFTrialAdd')<html.indexOf('    solWarningRacerFAdd(racerFMap'));
 });
+
+test('pooled racer F research matches courses and shrinks frozen residuals',()=>{
+ const ctx=vm.createContext({});
+ const a=html.indexOf('// Racer F pooled helpers start'),b=html.indexOf('// Racer F pooled helpers end',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(html.slice(a,b),ctx);
+ const m=new Map();
+ for(const c of [1,2]){
+  m.set('365日|1001|'+c+'|0',{n:20,sum:c===1?2:4});
+  m.set('365日|1001|'+c+'|1',{n:20,sum:c===1?2.4:4.4,eN:20,eBias:-.8});
+  m.set('365日|1002|'+c+'|1',{n:40,sum:8,eN:40,eBias:0});
+ }
+ m.set('365日|1001|3|1',{n:50,sum:50,eN:50,eBias:50});
+ const g=ctx.solRacerFPooledGroups(m).get('365日|1001|1');
+ assert.equal(g.courses,2);assert.equal(g.n0,40);assert.equal(g.nf,40);
+ assert.ok(Math.abs(ctx.solRacerFPooledValues(g)[3]-.02)<1e-9);
+ assert.equal(ctx.solRacerFPooledEligible(g),true);
+ const fixed=ctx.solRacerFPooledFit(m),v=fixed.get('1001|1|1');
+ assert.ok(v>0&&v<=.03);assert.equal(fixed.has('1001|1|0'),false);
+ m.get('365日|1001|1|1').eBias=100;
+ assert.equal(fixed.get('1001|1|1'),v);
+ assert.match(html,/if\(pooledCorrections===null\)pooledCorrections=solRacerFPooledFit\(racerFMap\)/);
+ assert.ok(html.indexOf('if(d>=racerCut)solRacerFTrialAdd(pooledTrialMap')<html.indexOf('    solWarningRacerFAdd(racerFMap'));
+ assert.match(html,/id="solRacerFPooledCSV"/);assert.match(html,/SOL_warning_racer_f_pooled_trial_/);
+});
