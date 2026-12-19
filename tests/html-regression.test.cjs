@@ -802,3 +802,32 @@ test('warning diagnostics classifies holds and expires prior history',()=>{
  assert.match(html,/id="solWarningDiagRun"/);
  assert.match(html,/SOL_warning_diagnostics_/);
 });
+
+
+test('warning ST window comparison blends histories, separates missing truth and confusion counts',()=>{
+ const ctx=vm.createContext({});
+ for(const [a,b] of [['// SOL pattern analysis helpers start','// SOL pattern analysis helpers end'],['// Warning window validation helpers start','// Warning window validation helpers end']]){
+  const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>=0&&j>i);vm.runInContext(html.slice(i,j),ctx);
+ }
+ const rows=Array.from({length:6},(_,i)=>({lane:i+1,course:i+1,n:5,method:'履歴推定',st:i===3?.10:.15}));
+ const long=rows.map(x=>({...x,n:20,st:x.lane===4?.14:x.st}));
+ const blend=ctx.solWarningWindowBlend(rows,long);
+ assert.ok(Math.abs(ctx.solWarningWindowGap(blend,4)-.03)<1e-9);
+ const short=rows.map(x=>x.lane===4?{...x,n:4}:x);
+ assert.ok(Math.abs(ctx.solWarningWindowGap(ctx.solWarningWindowBlend(short,long),4)-.01)<1e-9);
+ assert.equal(ctx.solWarningWindowGap(short,4),null);
+ const boats=rows.map(x=>({st:x.st,entry:x.course,course:x.course}));
+ const truth=ctx.solWarningWindowTruth({boats,winner:3,tech:3},4);
+ assert.ok(Math.abs(truth.actual-.05)<1e-9);assert.equal(truth.attack,true);
+ assert.equal(ctx.solWarningWindowTruth({boats:boats.map((b,i)=>i===3?{...b,entry:5}:b),winner:3,tech:null},4).actual,null);
+ const map=new Map();
+ ctx.solWarningWindowAdd(map,'x',.04,truth);
+ ctx.solWarningWindowAdd(map,'x',null,truth);
+ ctx.solWarningWindowAdd(map,'x',.04,{actual:null,attack:null});
+ ctx.solWarningWindowAdd(map,'x',.04,{actual:0,attack:false});
+ const g=map.get('x');assert.equal(g.total,4);assert.equal(g.valid,3);assert.equal(g.stN,2);assert.equal(g.lead.tp,1);assert.equal(g.lead.fp,1);assert.equal(g.attack.tp,1);assert.equal(g.attack.fp,1);assert.equal(ctx.solWarningWindowValues(g).length,26);
+ assert.equal(ctx.solWarningWindowProfile([{races:100,prof:{players:new Map()}}]),null);
+ const p=ctx.solWarningWindowProfile([{races:25,prof:{players:new Map([['1',[{c:1,p:1,st:.1}]]])}},{races:25,prof:{players:new Map([['1',[{c:1,p:4,st:.2}]]])}}]);
+ assert.equal(p.players.get('1').length,2);assert.equal(p.base[1],.5);
+ assert.match(html,/id="solWarningWindowRun"/);assert.match(html,/x\.date<d\)/);assert.match(html,/SOL_warning_st_windows_/);
+});
