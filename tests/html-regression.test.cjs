@@ -898,3 +898,23 @@ test('racer F research separates course, F count, period and missing identity',(
  assert.equal(ctx.solWarningRacerFValues(g,null,1)[9],null);
  assert.match(html,/id="solWarningRacerFCSV"/);assert.match(html,/SOL_warning_racer_f_st_/);
 });
+
+test('racer F residual trial fixes training coefficients before holdout and compares identical observations',()=>{
+ const ctx=vm.createContext({solWarningWindowGood:x=>!!x&&x.n>=5});
+ const a=html.indexOf('// Racer F trial helpers start'),b=html.indexOf('// Racer F trial helpers end',a);
+ assert.ok(a>=0&&b>a);vm.runInContext(html.slice(a,b),ctx);
+ const train=new Map([['365日|1001|3|0',{n:20}],['365日|1001|3|1',{n:30,eN:30,eBias:-1.8}],['365日|1001|3|2',{n:19,eN:19,eBias:-1}],['365日|1002|3|1',{n:40,eN:40,eBias:2}]]);
+ const fixed=ctx.solRacerFTrialFit(train);
+ assert.equal(fixed.size,1);assert.equal(fixed.get('1001|3|1'),.03);
+ train.get('365日|1001|3|1').eBias=100;
+ assert.equal(fixed.get('1001|3|1'),.03);
+ const r={boats:[{id:'1001',resultId:1001,course:3,entry:3,st:.20,f:1},{id:'1002',resultId:1002,course:4,entry:4,st:.18,f:0},{id:'1003',resultId:999,course:5,entry:5,st:.2,f:1}]};
+ const e=[{lane:1,course:3,n:10,st:.15},{lane:2,course:4,n:10,st:.16},{lane:3,course:5,n:10,st:.15}];
+ const map=new Map();ctx.solRacerFTrialAdd(map,fixed,r,e);
+ assert.equal(map.get('全対象').n,2);assert.equal(map.get('全対象').applied,1);
+ assert.equal(map.get('F0').applied,0);assert.equal(map.get('F0').eAbs,map.get('F0').tAbs);
+ assert.ok(Math.abs(ctx.solRacerFTrialValues(map.get('補正対象のみ'))[4]-.03)<1e-9);
+ assert.equal(e[0].st,.15);
+ assert.match(html,/if\(racerCorrections===null\)racerCorrections=solRacerFTrialFit\(racerFMap\)/);
+ assert.ok(html.indexOf('if(d>=racerCut)solRacerFTrialAdd')<html.indexOf('    solWarningRacerFAdd(racerFMap'));
+});
