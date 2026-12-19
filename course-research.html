@@ -3344,6 +3344,22 @@ function fmRender(q,p,add){
  add("p","A～Eは既存5方式と同一。比較対象は正常完走・前日までの同一選手×コースF0基準10走以上のF1/F2以上。評価期間の結果はその区間の係数に混ぜない。本番進入コース使用・番組情報取得時刻未確認・欠損のため、事後検証です。すでに閲覧済み期間による探索的検証であり、独立将来検証ではありません。級別情報の照合は未実施。季節別は実施期間の構成に依存します。固定モデル、予想、保存データ変更なし。");
 }
 
+
+function ftSnapshot(q,p){
+ if(p.venue||p.course||p.id||!p.split||!q.fv||!q.events||q.expected!==365||q.verified!==q.expected||q.events.observed!==q.expected||q.events.lastDay!==p.b||q.fv.trainDays!==q.temporal.expectedTrain||q.fv.testDays!==q.temporal.expectedTest||q.fv.trainF.some(n=>n<30)||q.fv.train+q.fv.trainMissing+q.fv.test+q.fv.testMissing!==q.all[1].n+q.all[2].n) return null;
+ const base=[...q.events.baseline].filter(([k,c])=>c.n>=10).map(([k,c])=>[k,c.n,c.sum/c.n]);
+ const events=[...q.events.last].filter(([id,c])=>c.fDay).map(([id,c])=>[id,c.fDay]);
+ const coef=[...q.fv.coef].filter(([k])=>/^B\/[01]$|^C\/0\/[0-6]$/.test(k)).map(([k,c])=>[k,c.n,c.sum]);
+ return {version:"sol-f-st-trial-v1",from:p.a,asOf:p.b,split:p.split,days:q.expected,trainF:q.fv.trainF.slice(),unknownResult:q.events.unknownResult,base,events,coef};
+}
+function ftExport(q,p,add){
+ const z=ftSnapshot(q,p);if(!z)return;
+ add("h3","試験版STモデルを通常アプリへ移す");
+ add("p","学習係数は評価開始日より前のものを固定。F1はC方式、F2以上はB方式（簡素な候補）。F0は同一選手×コースのF0基準。履歴は終了日までの確定原本。基準 "+z.base.length+"組／F発生記録 "+z.events.length+"選手。正常完走限定・F記録欠損あり。通常アプリの固定モデルとは独立。");
+ const button=add("button","試験版STモデルJSONを保存");button.type="button";
+ button.onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(z)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="SOL_F_ST_TRIAL_"+z.asOf+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+}
+
 function wfRender(q,p,complete){
  const host=$("wfOutput");host.replaceChildren();const add=(tag,t,parent=host)=>{const e=document.createElement(tag);e.textContent=t;parent.append(e);return e};
  add("h3",(p.venue?"場 "+p.venue:"全国")+"／"+(p.course?p.course+"コース":"全コース")+"／"+(p.id?"登録番号 "+p.id:"全選手"));
@@ -3361,6 +3377,7 @@ function wfRender(q,p,complete){
  wfExtraRender(q,p,pairs,add);
  feRender(q,p,add);
  fvRender(q,p,add);
+ ftExport(q,p,add);
  fmRender(q,p,add);
  if(!pairs.length){add("p","比較可能な組がありません。期間を広げてください。");return}
  const box=add("details","");box.open=!!p.id;add("summary","選手・コース別の内訳（"+pairs.length+"組）",box);
