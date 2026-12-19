@@ -778,3 +778,27 @@ test('warning payout backfill checks date, race, all six entrants, result and du
  assert.match(html,/id="solWarningHistoryPayout"/);assert.match(html,/id="solWarningHistoryStop" disabled/);
  assert.match(html,/payouts:\{trifecta:r\.result\?\.payouts\?\.trifecta\}/);
 });
+
+
+test('warning diagnostics classifies holds and expires prior history',()=>{
+ const i=html.indexOf('// Warning diagnostics helpers start'),j=html.indexOf('// Warning diagnostics helpers end',i);assert.ok(i>=0&&j>i);
+ const ctx=vm.createContext({});vm.runInContext(html.slice(i,j),ctx);
+ const rows=Array.from({length:6},(_,i)=>({lane:i+1,course:i+1,n:5,method:'履歴推定',st:.15}));
+ assert.equal(ctx.solWarningDiagReason(rows,4,true),'判定可能');
+ assert.equal(ctx.solWarningDiagReason(rows.slice(1),4,true),'展示進入不完全');
+ assert.equal(ctx.solWarningDiagReason(rows,4,false),'共通履歴不足');
+ assert.equal(ctx.solWarningDiagReason(rows.map(x=>x.lane===4?{...x,n:4}:x),4,true),'対象艇のST履歴不足');
+ assert.equal(ctx.solWarningDiagReason(rows.map(x=>x.lane===3?{...x,n:4}:x),4,true),'内側艇のST履歴不足');
+ assert.equal(ctx.solWarningDiagReason(rows.map(x=>[3,4].includes(x.lane)?{...x,n:4}:x),4,true),'両艇のST履歴不足');
+ assert.equal(ctx.solWarningDiagReason(rows.map(x=>x.lane===4?{...x,method:'公表平均'}:x),4,true),'履歴推定不可');
+ assert.equal(ctx.solWarningDiagReason(rows.map(x=>({...x,course:x.lane===4?5:x.lane===5?4:x.course})),4,true),'比較対象の進入が非隣接');
+ const w=ctx.solWarningDiagWindow(14),boats=rows.map(x=>({id:String(x.lane)}));
+ ctx.solWarningDiagPush(w,{date:'2026-12-01',races:25,counts:new Map([['3',3],['4',3]])});
+ assert.equal(ctx.solWarningDiagCandidate(w,rows,4,boats),false);
+ ctx.solWarningDiagPush(w,{date:'2026-12-02',races:25,counts:new Map([['3',2],['4',2]])});
+ assert.equal(ctx.solWarningDiagCandidate(w,rows,4,boats),true);
+ ctx.solWarningDiagTrim(w,'2026-12-02');
+ assert.equal(ctx.solWarningDiagCandidate(w,rows,4,boats),false);
+ assert.match(html,/id="solWarningDiagRun"/);
+ assert.match(html,/SOL_warning_diagnostics_/);
+});
