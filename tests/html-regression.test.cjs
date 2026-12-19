@@ -645,7 +645,9 @@ test('pattern analysis deduplicates permutations and calculates equal-stake retu
  const r=ctx.solPatternHistory({'2026-12-01/1/1':hit,'2026-12-01/01/01':hit,'2026-12-02/1/2':miss,'2026-12-03/1/1':hit,'2026-12-02/2/1':hit,'2026-12-02/1/3':{...hit,refundNotice:true}},'2026-12-03',1,keys[0]);
  assert.equal(r.n,2);assert.equal(r.rate,.5);assert.equal(r.roi,1);
  const rows=Array.from({length:6},(_,i)=>({lane:i+1,course:i+1,method:'履歴推定',n:10,st:i===3?.10:.16}));
- assert.ok(ctx.solPatternWarnings(rows).some(x=>x.includes('4号艇捲り警戒：試験警報')));
+ assert.ok(ctx.solPatternWarnings(rows).some(x=>x.includes('4号艇捲り警戒：強警報')));
+ for(const [gap,level] of [[.05,'強警報'],[.049,'警報'],[.03,'警報'],[.029,'注意'],[.02,'注意'],[.019,'警報なし'],[-.014,'警報なし'],[NaN,'判定保留']])assert.equal(ctx.solPatternWarningLevel(gap),level);
+ assert.ok(ctx.solPatternWarnings(rows.map(x=>x.lane===4?{...x,n:4}:x)).some(x=>x.includes('4号艇捲り警戒：履歴不足')));
  assert.ok(ctx.solPatternWarnings(rows.slice(1)).some(x=>x.includes('保留')));
 });
 
