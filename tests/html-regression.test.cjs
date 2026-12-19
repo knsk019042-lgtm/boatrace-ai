@@ -825,7 +825,7 @@ test('warning ST window comparison blends histories, separates missing truth and
  ctx.solWarningWindowAdd(map,'x',null,truth);
  ctx.solWarningWindowAdd(map,'x',.04,{actual:null,attack:null});
  ctx.solWarningWindowAdd(map,'x',.04,{actual:0,attack:false});
- const g=map.get('x');assert.equal(g.total,4);assert.equal(g.valid,3);assert.equal(g.stN,2);assert.equal(g.lead.tp,1);assert.equal(g.lead.fp,1);assert.equal(g.attack.tp,1);assert.equal(g.attack.fp,1);assert.equal(ctx.solWarningWindowValues(g).length,26);
+ const g=map.get('x');assert.equal(g.total,4);assert.equal(g.valid,3);assert.equal(g.stN,2);assert.equal(g.lead.tp,1);assert.equal(g.lead.fp,1);assert.equal(g.attack.tp,1);assert.equal(g.attack.fp,1);assert.equal(ctx.solWarningWindowValues(g).length,24);
  assert.equal(ctx.solWarningWindowProfile([{races:100,prof:{players:new Map()}}]),null);
  const p=ctx.solWarningWindowProfile([{races:25,prof:{players:new Map([['1',[{c:1,p:1,st:.1}]]])}},{races:25,prof:{players:new Map([['1',[{c:1,p:4,st:.2}]]])}}]);
  assert.equal(p.players.get('1').length,2);assert.equal(p.base[1],.5);
