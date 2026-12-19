@@ -2188,6 +2188,23 @@ function sixInteractionRender(host,q){
  add("small","未調整の記述統計です。同一選手・レースの反復、場・選手構成、時期などの交絡を考慮していません。差の差は因果効果・統計的有意性・事前予測性能ではありません。");
 }
 
+
+function egCell(){return {n:0,valid:0,sum:0,abs:0,sq:0,bands:[0,0,0,0,0],exsum:0,stsum:0}}
+function egInit(){return {all:egCell(),course:Array.from({length:6},egCell),speed:Array.from({length:5},egCell),entry:Array.from({length:3},egCell),f:Array.from({length:4},egCell),missing:0}}
+function egBand(d){return d<=-.05+1e-10?0:d<=-.02+1e-10?1:d>=.05-1e-10?4:d>=.02-1e-10?3:2}
+function egAdd(c,b){c.n++;if(!svValid(b))return;const d=b.st-b.ex;c.valid++;c.sum+=d;c.abs+=Math.abs(d);c.sq+=d*d;c.exsum+=b.ex;c.stsum+=b.st;c.bands[egBand(d)]++}
+function egDay(q,obs){for(const b of obs){egAdd(q.all,b);egAdd(q.course[b.course-1],b);egAdd(q.f[b.f===0?0:b.f===1?1:b.f>=2?2:3],b);egAdd(q.entry[b.exCourse===null?2:b.exCourse===b.course?0:1],b);if(svValid(b))egAdd(q.speed[b.ex<.05?0:b.ex<.10?1:b.ex<.15?2:b.ex<.20?3:4],b);else q.missing++}}
+function egRender(host,q){const add=(tag,t,parent=host)=>{const e=document.createElement(tag);e.textContent=t;parent.append(e);return e};add("h3","スタート展示と本番STの乖離（事後統計）");
+ const n=q.all.valid,check=a=>a.reduce((s,c)=>s+c.valid,0)===n;
+ if(![q.course,q.speed,q.entry,q.f].every(check)||q.missing+n!==q.all.n||q.all.bands.reduce((a,b)=>a+b,0)!==n){add("p","件数照合不一致：表示停止");return}
+ add("p","対象 "+q.all.n+"走／展示・本番比較有効 "+n+"走／比較不可 "+q.missing+"走。負値・欠損・展示進入不明などは比較不可に含む。件数照合一致。");
+ const labels=["本番が0.05秒以上早い","本番が0.02～0.05秒未満早い","絶対差0.02秒未満","本番が0.02～0.05秒未満遅い","本番が0.05秒以上遅い"];
+ const fmt=x=>x.toFixed(3);function render(title,c,parent=host){add("h4",title+"（"+c.valid+"走／対象 "+c.n+"走）"+(c.valid<30?"（参考）":""),parent);if(!c.valid)return;const d=c.valid;add("p","展示平均 "+fmt(c.exsum/d)+"秒／本番平均 "+fmt(c.stsum/d)+"秒／本番−展示 "+fmt(c.sum/d)+"秒／絶対差平均 "+fmt(c.abs/d)+"秒／RMSE "+fmt(Math.sqrt(c.sq/d))+"秒",parent);add("p",labels.map((l,i)=>l+"："+c.bands[i]+"走（"+(100*c.bands[i]/d).toFixed(1)+"%）").join("／"),parent)}
+ render("全体",q.all);
+ for(const [title,rows,names] of [["本番コース別",q.course,Array.from({length:6},(_,i)=>(i+1)+"コース")],["展示ST別",q.speed,["0.05秒未満","0.05～0.10秒未満","0.10～0.15秒未満","0.15～0.20秒未満","0.20秒以上"]],["展示と本番の進入一致別",q.entry,["同一選手のコース一致","同一選手のコース不一致","展示進入不明"]],["番組F保有別",q.f,["F0","F1","F2以上","不明"]]]){const det=add("details","");add("summary",title,det);rows.forEach((c,i)=>render(names[i],c,det))}
+ add("p","正常完走・登録番号照合済みの走を対象。展示STと本番STが0～1秒、展示進入が1～6の走のみ比較。展示の負値は既存原本処理で除外され、欠損と区別できません。展示番号が原本にない場合は艇枠による対応を含みます。進入一致は選手単位で、6艇全体の隊形一致ではありません。原本照合日数は上部表示を参照。事後記述統計であり、事前予測や因果効果の検証ではありません。固定モデル・予想・保存データ変更なし。");
+}
+
 function sixRender(q,p){
  const host=$("sixOutput");host.replaceChildren();const add=t=>{const el=document.createElement("p");el.textContent=t;host.append(el)};
  add(p.a+" ～ "+p.b+"／"+(p.venue?"場 "+p.venue:"全国")+"／"+(p.id?"登録番号 "+p.id:"全選手"));
@@ -2199,7 +2216,7 @@ function sixRender(q,p){
  row(["コース","対象走数","ST有効","平均ST","標準偏差","展示比較数","本番−展示","絶対差平均","隣接比較数","隣接ST差"],"th");
  for(let i=0;i<6;i++){const a=stats[i],v=sixValues(a);row([String(i+1),a.n+(a.n<30?"（参考）":""),a.stN,fmt(v.mean),fmt(v.sd),a.exN,fmt(v.diff),fmt(v.mae),a.adjN,fmt(v.adj)],"td")}
  wrap.append(table);host.append(wrap)}
- add("STと差の単位：秒。隣接差は自艇−内隣（1コースは2コース）。負値は本番STが比較対象より早いことを示します。");if(q.interaction)sixInteractionRender(host,q.interaction);
+ add("STと差の単位：秒。隣接差は自艇−内隣（1コースは2コース）。負値は本番STが比較対象より早いことを示します。");if(q.interaction)sixInteractionRender(host,q.interaction);if(q.eg)egRender(host,q.eg);
 }
 $("sixFrom").max=$("sixTo").max=dayAgo(1);$("sixFrom").value=dayAgo(30);$("sixTo").value=dayAgo(1);
 $("sixStop").onclick=()=>{stop=true;$("sixStop").disabled=true};
@@ -2208,13 +2225,13 @@ $("sixStart").onclick=()=>cloudRun(async()=>{
  const p={a:$("sixFrom").value,b:$("sixTo").value,venue:Number($("sixVenue").value||0),id:$("sixId").value.trim(),group:$("sixGroup").value};
  if(!cloudValidDate(p.a)||!cloudValidDate(p.b)||p.a>p.b||Date.parse(p.b)-Date.parse(p.a)>365*86400000||!Number.isInteger(p.venue)||p.venue<0||p.venue>24||p.id&&!/^\d{4}$/.test(p.id)||!["all","f","wind","speed","tilt","motor","fxwind","fxspeed","fxskill","tiltxmotor","coursexwind"].includes(p.group)){status.textContent="条件不正：2020年以降、前日まで最大366日、場番号1～24・登録番号4桁";return}
  const ds=days(p.a,p.b),months=new Map();for(const d of ds){const m=d.slice(0,7);if(!months.has(m))months.set(m,[]);months.get(m).push(d)}
- const q={expected:ds.length,verified:0,missing:0,multiple:0,invalid:0,total:0,excluded:0,invalidId:0,groups:new Map([["全体",Array.from({length:6},sixEmpty)]]),interaction:sixInteractionInit(p.group)};
+ const q={expected:ds.length,verified:0,missing:0,multiple:0,invalid:0,total:0,excluded:0,invalidId:0,groups:new Map([["全体",Array.from({length:6},sixEmpty)]]),interaction:sixInteractionInit(p.group),eg:egInit()};
  $("sixStop").disabled=false;let failure="";
  try{for(const [m,dates] of months){status.textContent=m+" 保存一覧を確認中";const map=await fStMonthNames(m,dates);
  for(const [d,names] of map){if(stop)throw Error("停止しました");if(!names.length){q.missing++;continue}if(names.length!==1){q.multiple++;continue}
  status.textContent=d+" 原本照合中";let x;try{x=await rawAuditRead(names[0])}catch(e){if(e.status||e.name==="AbortError"||e.name==="TimeoutError"||e instanceof TypeError||/ログイン|未対応|ストリーム/.test(e.message))throw e;q.invalid++;continue}
  if(stop)throw Error("停止しました");let r;try{r=sixDay(x,d,p)}catch(e){q.invalid++;continue}
- q.verified++;q.total+=r.total;q.excluded+=r.excluded;q.invalidId+=r.invalidId;
+ q.verified++;q.total+=r.total;q.excluded+=r.excluded;q.invalidId+=r.invalidId;egDay(q.eg,r.obs);
  for(const b of r.obs){sixAdd(q.groups.get("全体")[b.course-1],b);if(q.interaction)sixInteractionAdd(q.interaction,b);else if(p.group!=="all"){const k=sixGroup(b,p.group);if(!q.groups.has(k))q.groups.set(k,Array.from({length:6},sixEmpty));sixAdd(q.groups.get(k)[b.course-1],b)}}
  }sixRender(q,p)}
  }catch(e){failure=e.message}finally{$("sixStop").disabled=true;sixRender(q,p);status.textContent=failure?"一部集計："+failure:"集計完了（事後統計）"}
