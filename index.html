@@ -1683,6 +1683,60 @@ $('solWarningDiagCSV').onclick=()=>{
  a.href=url;a.download='SOL_warning_diagnostics_'+end+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 };
 
+// E-window trial: read-only archive, separate from live and frozen models.
+// Warning E trial helpers start
+async function solWarningEProfiles(day,progress=()=>{}){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day>jst())throw Error('対象日を確認してください');
+ const cut=v7date(day,-60),shortCut=v7date(day,-7),db=await v21db();
+ const dates=[...new Set(await v23keys(day,cut))].filter(d=>d>=cut&&d<day).sort(),prior=[];
+ for(const d of dates){
+  const seen=new Set(),batch=[];
+  for(const row of await v24day(db,d)){
+   if(!v24valid(row,d))continue;
+   const r=solAttackResearchRace(row,d),raw=row.raw;
+   if(!r||!v7eligible(raw))continue;
+   const key=r.venue+'/'+r.race;if(seen.has(key))continue;seen.add(key);batch.push(raw);
+  }
+  prior.push({date:d,races:batch.length,prof:v18profiles(batch)});
+  progress(prior.length,dates.length);
+  await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ const recent=prior.filter(x=>x.date>=shortCut);
+ return {short:solWarningWindowProfile(recent),long:solWarningWindowProfile(prior),shortDays:recent.length,longDays:prior.length};
+}
+function solWarningECompare(r,preview,profiles){
+ const a=v58rows(r,preview,profiles.short,null),long=v58rows(r,preview,profiles.long,null),e=solWarningWindowBlend(a,long);
+ return [3,4,5].map(lane=>({lane,a:solWarningWindowGap(a,lane),e:solWarningWindowGap(e,lane)}));
+}
+// Warning E trial helpers end
+function solWarningEPanel(parent){
+ if(!current||!last||demo)return;
+ const r=current,preview=last.preview||{},day=r.date;
+ const panel=document.createElement('details'),summary=document.createElement('summary');
+ summary.textContent='ST先行差：E方式（研究用・現行と分離）';panel.append(summary);parent.append(panel);
+ const note=document.createElement('p');note.className='muted';
+ note.textContent='対象日前7日・60日の端末保存履歴のみを使用。Aは同一履歴での7日比較、Eは直近7日重視＋60日。ST先行差は捲り成功確率ではありません。買い目・予想確率・固定モデルには反映しません。';panel.append(note);
+ const btn=document.createElement('button');btn.type='button';btn.textContent='E方式のST差を試験表示';panel.append(btn);
+ const status=document.createElement('p');status.className='muted';status.setAttribute('aria-live','polite');panel.append(status);
+ const out=document.createElement('div');panel.append(out);
+ btn.onclick=async()=>{
+  if(btn.disabled||!panel.isConnected||current!==r||last?.preview!==preview)return;
+  btn.disabled=true;out.replaceChildren();status.textContent='過去60日の保存履歴を確認中';
+  const active=()=>panel.isConnected&&current===r&&last?.preview===preview;
+  try{
+   const profiles=await solWarningEProfiles(day,(n,total)=>{if(active())status.textContent='履歴読込 '+n+'/'+total+'日'});
+   if(!active())return;
+   const fmt=x=>x===null?'判定保留':(x>=0?'+':'')+x.toFixed(3)+'秒 ／ '+solPatternWarningLevel(x);
+   const rows=solWarningECompare(r,preview,profiles);
+   status.textContent='保存日数：7日窓 '+profiles.shortDays+'/7日 ／ 60日窓 '+profiles.longDays+'/60日（対象日を除外）';
+   for(const x of rows){
+    const p=document.createElement('p');p.textContent=x.lane+'号艇 対 '+(x.lane-1)+'号艇｜A：'+fmt(x.a)+'｜E：'+fmt(x.e);out.append(p);
+   }
+   const p=document.createElement('p');p.className='muted';p.textContent='捲り成功判定：未採用（ST以外の要因の独立検証が必要）。判定保留は先行しないという意味ではありません。';out.append(p);
+  }catch(e){if(active())status.textContent='試験表示できません：'+e.message}
+  finally{if(panel.isConnected)btn.disabled=false}
+ };
+}
 function solPatternDraw(q,market){
  solAttackDraw();
  const el=$('solPatternCards'),warn=$('solPatternWarnings');if(!el||!warn)return;
@@ -1690,6 +1744,7 @@ function solPatternDraw(q,market){
  const add=(parent,tag,txt,cls)=>{const node=document.createElement(tag);node.textContent=txt;if(cls)node.className=cls;parent.append(node);return node;};
  if(!q||!current){add(warn,'p','レースを選択して分析してください。','muted')}
  else{try{const model=demo?null:v7models.get(current.date),rows=v58rows(current,last.preview,model?.habit?.prof,model?.context?.players);for(const msg of solPatternWarnings(rows)){const level=msg.includes('：強警報')?'strong':msg.includes('：警報なし')?'none':msg.includes('：警報（')?'warning':msg.includes('：注意')||msg.includes('：試験警戒')?'caution':'hold';const node=add(warn,'p',msg,level==='hold'?'muted':'note');const palette={strong:['#b91c1c','#fef2f2'],warning:['#c2410c','#fff7ed'],caution:['#a16207','#fefce8'],none:['#64748b','#f1f5f9']};if(palette[level]){node.style.borderLeftColor=palette[level][0];node.style.backgroundColor=palette[level][1];node.style.color='#172b3a'}}}catch(e){add(warn,'p','警報判定保留','muted')}}
+ if(q&&current&&!demo)solWarningEPanel(warn);
  for(const label of solPatternLabels){
   const ks=solPatternKeys(label),v=solPatternEstimate(ks,q?.comb,market?.trifecta?.odds),h=q&&current&&!demo?solPatternHistory(v5db.results,current.date,current.stadium_number,ks):null;
   const card=add(el,'div','','sol-compact-card');add(card,'h3',label+'（'+ks.length+'点）');

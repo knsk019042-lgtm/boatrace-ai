@@ -831,3 +831,26 @@ test('warning ST window comparison blends histories, separates missing truth and
  assert.equal(p.players.get('1').length,2);assert.equal(p.base[1],.5);
  assert.match(html,/id="solWarningWindowRun"/);assert.match(html,/x\.date<d\)/);assert.match(html,/SOL_warning_st_windows_/);
 });
+
+test('E trial uses only prior archive days and compares separately from fixed models',async()=>{
+ const days=['2026-10-19','2026-10-20','2026-12-12','2026-12-18','2026-12-19','2026-12-20'];
+ const read=[],ctx=vm.createContext({
+  jst:()=> '2026-12-19',v7date:(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10),
+  v21db:async()=>({}),v23keys:async()=>days,
+  v24day:async(db,d)=>{read.push(d);return Array.from({length:25},(_,i)=>({raw:{venue:1,race:i}}))},
+  v24valid:()=>true,solAttackResearchRace:row=>row.raw,v7eligible:()=>true,
+  v18profiles:batch=>({players:new Map([['1',batch.map(()=>({c:1,p:1,st:.15}))]])}),
+  v58rows:(r,p,prof)=>Array.from({length:6},(_,i)=>({lane:i+1,course:i+1,n:prof?.players.get('1').length||0,method:prof?'履歴推定':'未取得',st:i===3?(prof?.players.get('1').length===50?.10:.14):.15})),
+  setTimeout
+ });
+ for(const [a,b] of [['// Warning window validation helpers start','// Warning window validation helpers end'],['// Warning E trial helpers start','// Warning E trial helpers end']]){
+  const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>=0&&j>i);vm.runInContext(html.slice(i,j),ctx);
+ }
+ const p=await ctx.solWarningEProfiles('2026-12-19');
+ assert.deepEqual(read,['2026-10-20','2026-12-12','2026-12-18']);
+ assert.equal(p.shortDays,2);assert.equal(p.longDays,3);
+ const row=ctx.solWarningECompare({}, {},p).find(x=>x.lane===4);
+ assert.ok(Math.abs(row.a-.05)<1e-9);
+ assert.ok(row.e<row.a&&row.e>.01);
+ assert.match(html,/if\(q&&current&&!demo\)solWarningEPanel\(warn\)/);
+});
