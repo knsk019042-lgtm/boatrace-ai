@@ -3228,6 +3228,61 @@ function fmDay(z,history,recent,x,day,p){
   }
  }
 }
+
+const fmDirectPairs=[["B対C：F経過日数",1,2],["B対D：出走空白後",1,3],["C対D：出走空白後とF経過日数",2,3],["C対E：複合方式（直近ST含む）",2,4]];
+function fmDirect(g,ref,j){
+ const n=g.metrics[ref].n,k=g.players?.size||0;
+ if(!n||g.metrics[j].n!==n)return null;
+ const a=g.metrics[ref],b=g.metrics[j],d=(b.sq-a.sq)/n;
+ const rmse=Math.sqrt(b.sq/n)-Math.sqrt(a.sq/n),mae=(b.abs-a.abs)/n;
+ let ci=null,adj=null;
+ if(n>=30&&k>=30){
+  let v=0,nn=0,dd=0;
+  for(const c of g.players.values()){
+   const delta=(j?c.d[j-1]:0)-(ref?c.d[ref-1]:0);
+   nn+=c.n;dd+=delta;v+=(delta-c.n*d)**2;
+  }
+  if(nn!==n||Math.abs(dd-(b.sq-a.sq))>1e-7*Math.max(1,Math.abs(dd)))throw Error("直接比較クラスタ件数・誤差照合不一致");
+  const se=Math.sqrt(k/(k-1)*v)/n;
+  ci=[d-1.96*se,d+1.96*se];
+  // Two-sided normal Bonferroni critical value rounded conservatively upward:
+  // alpha=.05/12, 4 prelisted contrasts x 3 strata.
+  adj=[d-2.866*se,d+2.866*se];
+ }
+ return {n,k,d,rmse,mae,ci,adj};
+}
+function fmDirectRender(z,add){
+ add("h3","補正方式同士の直接比較（重複しない90日区間の合算）");
+ add("p","差は後者−前者。同じ評価走のMSE・RMSE・MAEを比較します。負なら後者の誤差が小さく、正なら前者の誤差が小さい。C対Eは基準STと補正構造も異なり、直近ST単独の効果ではありません。");
+ const fmt=x=>(x>0?"+":"")+x.toFixed(6);
+ const interval=ci=>ci?fmt(ci[0])+" ～ "+fmt(ci[1]):"—";
+ for(let i=0;i<3;i++){
+  const g=z.total[i],n=g.metrics[0].n;
+  add("h4",fmNames[i]+"（"+n+"走／"+g.players.size+"選手）");
+  if(!n)continue;
+  for(const [name,ref,j] of fmDirectPairs){
+   const r=fmDirect(g,ref,j);if(!r)continue;
+   const box=add("div","");box.style.cssText="border:1px solid #dce6ee;border-radius:10px;padding:10px;margin:8px 0";
+   add("h4",name,box);
+   add("p","MSE差 "+fmt(r.d)+" 秒²／RMSE差 "+fmt(r.rmse)+" 秒／MAE差 "+fmt(r.mae)+" 秒",box);
+   add("p","参考95%区間： "+interval(r.ci)+" 秒²",box);
+   add("p","多重比較調整後の参考区間： "+interval(r.adj)+" 秒²",box);
+   const verdict=!r.adj?"標本不足：判断保留":r.adj[1]<0?"後者の二乗誤差減少を支持":r.adj[0]>0?"前者の二乗誤差減少を支持":"差を明確に確認できず";
+   add("p",verdict,box);
+  }
+ }
+ add("p","選手内の反復を考慮した対応二乗誤差差のクラスタ頑健正規近似。30走かつ30選手以上。多重比較は全体・F1・F2以上の4対×3区分＝12比較をBonferroni調整（参考同時95%区間、臨界値2.866）。レース内の選手間相関・時期相関・探索的な方式選択は未調整。区間が0を含むことは同等性の証明ではありません。過去の実測進入コースを使った事後評価で、固定モデルや事前予測との比較ではありません。");
+ const details=add("details","");add("summary","90日区間別の直接比較（参考）",details);
+ for(const f of z.folds){
+  add("h4",f.start+" ～ "+f.end,details);
+  add("p","学習F1 "+f.trainF[0]+"走／F2以上 "+f.trainF[1]+"走（30走未満の状態は補正不足に注意）",details);
+  for(let i=0;i<3;i++){
+   const g=f.h[2][i],n=g.metrics[0].n;add("p",fmNames[i]+"："+n+"走",details);
+   for(const [name,ref,j] of fmDirectPairs){const r=fmDirect(g,ref,j);if(r)add("p",name+"／RMSE差 "+fmt(r.rmse)+"秒／MSE差 "+fmt(r.d)+"秒²",details)}
+  }
+ }
+}
+
 function fmRender(q,p,add){
  const z=q.fm;if(!z)return;
  add("h3","複数期間の再現性：5方式・30/60/90日");
@@ -3264,6 +3319,7 @@ function fmRender(q,p,add){
   }));
   add("p","選手クラスタ数 "+g.players.size+"。参考区間はAとの対応する二乗誤差差の選手単位クラスタ頑健近似。30走・30選手未満は非表示。多重比較・レース内の選手間相関・時期相関は未調整。");
  }
+ fmDirectRender(z,add);
  for(const [title,groups,names] of [["本番コース別",z.course,["1","2","3","4","5","6"].map(x=>x+"コース")],["季節別（評価日基準）",z.season,fmSeasonNames],["全国勝率別（級別の代用ではない）",z.skill,["5未満","5以上6未満","6以上","欠損"]]]){
   const det=add("details","");add("summary",title+"のRMSE内訳",det);
   table(det,head,groups.flatMap((set,i)=>set.map((g,j)=>rmRow(names[i]+"・"+fmNames[j]+(g.metrics[0].n<30?"（参考）":""),g))));
