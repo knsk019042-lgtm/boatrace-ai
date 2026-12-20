@@ -1015,3 +1015,22 @@ test('warning hole audit uses only pre-close fixed snapshots and ordinary settle
  assert.equal(a.all.races,2);assert.equal(a.all.hits,1);assert.equal(a.all.cost,800);assert.equal(a.all.paid,1600);
  assert.equal(a.by['4号艇捲り警報'].races,2);
 });
+
+
+test('Suminoe QC cohort research separates roster-only races and player course records',()=>{
+ const start=html.indexOf('// QC roster research helpers start'),end=html.indexOf('// QC roster research helpers end',start);
+ assert.ok(start>=0&&end>start);const ctx=vm.createContext({});vm.runInContext(html.slice(start,end),ctx);
+ assert.equal(vm.runInContext('solQCRoster.size',ctx),59);assert.equal(vm.runInContext('solQCTop12.size',ctx),12);
+ const ids=[4502,4433,4482,4050,4456,4961];
+ const boats=ids.map((id,i)=>({id:String(id),course:i+1,place:i+1,st:.15,entry:i+1}));
+ const raw={preview:{racers:Object.fromEntries(ids.map((id,i)=>[i+1,{start_timing:i===0?.10:.16}]))}};
+ const map=new Map();ctx.solQCResearchAdd(map,{venue:12,boats,tech:1},raw);
+ assert.equal(map.get('住之江QC名簿女子戦|1').win,1);assert.equal(map.get('全国QC名簿女子戦|2').top3,1);
+ assert.ok(Math.abs(map.get('選手 遠藤エミ|1').gapSum-.05)<1e-9);
+ ctx.solQCResearchAdd(map,{venue:12,boats:boats.map((b,i)=>i===5?{...b,id:'9999'}:b),tech:3},raw);
+ assert.equal(map.get('住之江全対象|1').n,2);assert.equal(map.get('住之江QC名簿女子戦|1').n,1);
+ ctx.solQCResearchAdd(map,{venue:24,boats,tech:1},raw);
+ assert.equal(map.get('全国QC名簿女子戦|1').n,2);assert.equal(map.get('選手 遠藤エミ|1').n,2);
+ const bad=boats.map((b,i)=>i===0?{...b,entry:2}:b);ctx.solQCResearchAdd(map,{venue:12,boats:bad,tech:null},raw);
+ assert.equal(map.get('住之江QC名簿女子戦|1').gapN,1);assert.equal(map.get('住之江QC名簿女子戦|1').techN,1);
+});
