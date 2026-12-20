@@ -1088,3 +1088,15 @@ test('women E trial compares shared pairs and freezes tuning-only selection',()=
  const best=ctx.solWomenESelect(groups);assert.equal(best.id,'E固定');assert.ok([.25,.5,.75].includes(best.w));assert.ok([.02,.025,.03,.035,.04].includes(best.t));
  const runner=html.slice(html.indexOf('async function solWomenSTRun()'),html.indexOf('function solWomenERender('));assert.ok(runner.indexOf('chosen=solWomenESelect(tune)')<runner.indexOf("solWomenEAccumulate(getE('全国')"));assert.ok(runner.includes('if(tuning)solWomenEAccumulate(tune'));
 });
+
+
+test('fixed women D/E forward snapshots reject late and out-of-period observations',()=>{
+ const a=html.indexOf('// Women-only chronological ST helpers start'),b=html.indexOf('// Women-only chronological ST helpers end',a),c=html.indexOf('// Women forward frozen helpers start'),d=html.indexOf('// Women forward frozen helpers end',c);
+ const ctx=vm.createContext({solWarningWindowGood:x=>!!x&&x.method==='履歴推定'&&x.n>=5&&Number.isFinite(x.st)&&x.st>=0&&x.st<=1});vm.runInContext(html.slice(a,b)+'\n'+html.slice(c,d),ctx);
+ const ids=Array.from({length:6},(_,i)=>String(4000+i)),courses=[1,2,3,4,5,6],base=courses.map(lane=>({lane,course:lane,st:.16,n:10,method:'履歴推定'})),pred=courses.map(c=>[.15,.15,c===3?.10:.16]);
+ const snap=(day,now,close)=>ctx.solWomenForwardSnapshot(day,12,1,now,close,ids,courses,base,pred);
+ assert.equal(snap('2026-12-20',100000,200000),null);assert.equal(snap('2027-01-20',100000,200000),null);assert.equal(snap('2026-12-21',200000,200000),null);assert.equal(snap('2026-12-21',100000,600000),null);
+ const r=snap('2026-12-21',100000,200000);assert.ok(r);assert.equal(ctx.solWomenForwardEval({r}).pending,1);
+ r.result={ids,courses,st:[.16,.16,.10,.16,.16,.16]};const out=ctx.solWomenForwardEval({r});assert.equal(out.settled,1);assert.equal(out.groups[0].n,6);assert.equal(out.groups[0].pairs,3);assert.equal(out.groups[1].tp,1);assert.equal(out.groups[2].t,.02);assert.equal(out.groups[2].w,.25);
+ assert.equal(ctx.solWomenForwardEval({r:{...r,result:{excluded:true}}}).excluded,1);
+});
