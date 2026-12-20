@@ -1128,3 +1128,10 @@ test('racer form research classifies prior ST speed and stability without target
  const m=new Map(),day=new Map([['4502',{n:2,st:.3,exN:2,ex:.2}]]);ctx.solFormMerge(m,day,1);assert.equal(m.get('4502').n,2);ctx.solFormMerge(m,day,-1);assert.equal(m.size,0);
  const run=html.slice(html.indexOf('async function solFormRun()'),html.indexOf("$('solFormRun').onclick"));assert.ok(run.indexOf('solFormState(prior,last)')<run.indexOf('solFormMerge(totals,dayMap,1)'));assert.ok(run.includes('x.date<d'));assert.ok(run.includes('v7date(d,-30)'));
 });
+
+
+test('ST form archive accepts valid result rows without payout but rejects refund and excluded rows',()=>{
+ const a=html.indexOf('// Racer form exhibition research helpers start'),b=html.indexOf('// Racer form exhibition research helpers end',a),ctx=vm.createContext({});vm.runInContext(html.slice(a,b),ctx);
+ assert.equal(ctx.solFormArchiveEligible({status:'waiting',refundNotice:false}),true);assert.equal(ctx.solFormArchiveEligible({status:'settled',refundNotice:false}),true);assert.equal(ctx.solFormArchiveEligible({status:'waiting',refundNotice:true}),false);assert.equal(ctx.solFormArchiveEligible({status:'excluded',refundNotice:false}),false);
+ const run=html.slice(html.indexOf('async function solFormRun()'),html.indexOf("$('solFormRun').onclick"));assert.ok(run.includes('solAttackResearchRace(row,d)'));assert.ok(run.includes('solFormArchiveEligible(pay)'));assert.ok(run.includes('有効なST集計対象がありません'));assert.ok(run.includes('audit.withoutPayout++'));
+});
