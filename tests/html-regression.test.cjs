@@ -980,3 +980,18 @@ test('personal ST learns individual exhibition baseline and response without for
  assert.match(html,/solPersonalSTRows\(raw,preview,rows\[0\],personal\)/);
  assert.match(html,/solInsideDraw\(r,e,w,adj,q,rows,model\)/);
 });
+
+
+test('slit warning hole display is capped at four and never fills without active warnings',()=>{
+ const start=html.indexOf('// SOL pattern analysis helpers start'),end=html.indexOf('// SOL pattern analysis helpers end',start);
+ const ctx=vm.createContext({});vm.runInContext(html.slice(start,end),ctx);
+ const rows=Array.from({length:6},(_,i)=>({lane:i+1,course:i+1,method:'履歴推定',n:10,st:i===3?.10:.16}));
+ const q={comb:ctx.solPatternKeys('123456-123456-123456').map((key,i)=>({key,p:(i+1)/7260}))};
+ const picks=ctx.solWarningHolePicks(q,1,new Set(),rows);
+ assert.equal(picks.length,4);assert.ok(picks.every(x=>ctx.solPatternKeys('4-56-1456').includes(x.key)&&x.warningReason));
+ assert.equal(ctx.solWarningHolePicks(q,1,new Set([picks[0].key]),rows).length,3);
+ assert.equal(ctx.solWarningHolePicks(q,1,new Set(),rows.map(x=>({...x,st:.15}))).length,0);
+ assert.equal(ctx.solWarningHolePicks(q,1,new Set(),rows.slice(1)).length,0);
+ const multi=rows.map(x=>({...x,st:[.2,.2,.15,.10,.09,.15][x.lane-1]}));
+ assert.equal(ctx.solWarningHolePicks(q,1,new Set(),multi).length,4);
+});
