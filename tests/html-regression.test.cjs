@@ -948,10 +948,10 @@ test('long ST comparison uses common cohorts, registered identity and actual adj
  const i=html.indexOf('// Long ST validation helpers start'),j=html.indexOf('// Long ST validation helpers end',i);
  assert.ok(i>=0&&j>i);vm.runInContext(html.slice(i,j),ctx);
  const m=ctx.solLongSTMetrics();
- assert.equal(m.length,9);
+ assert.equal(m.length,10);
  const boats=Array.from({length:6},(_,i)=>({id:String(i+1),resultId:i+1,course:i+1,entry:i+1,st:.15}));
  const base=boats.map((b,i)=>({lane:i+1,course:b.course,st:.15,n:0,method:'公表平均'}));
- const rows=Array.from({length:9},(_,i)=>base.map(b=>({...b,st:i===7&&b.lane===3?.10:.15,n:i?20:0,method:i?'履歴推定':'公表平均'})));
+ const rows=Array.from({length:10},(_,i)=>base.map(b=>({...b,st:i===7&&b.lane===3?.10:.15,n:i?20:0,method:i?'履歴推定':'公表平均'})));
  ctx.solLongSTAccumulate(m,rows,boats);
  assert.equal(m[0].n,6);assert.equal(m[0].pairs,5);assert.equal(m[0].h,0);assert.equal(m[7].h,6);
  assert.ok(Math.abs(m[7].abs-.05)<1e-9);assert.ok(Math.abs(m[7].pairAbs-.10)<1e-9);
@@ -961,4 +961,22 @@ test('long ST comparison uses common cohorts, registered identity and actual adj
  assert.equal(m[0].n,15);assert.equal(m[0].pairs,10);
  assert.match(html,/const start=v7date\(end,-60\),warm=v7date\(start,-365\)/);
  assert.match(html,/id="solLongSTResearch"/);
+});
+
+test('personal ST learns individual exhibition baseline and response without forcing one-to-one movement',()=>{
+ const ctx=vm.createContext({});
+ const i=html.indexOf('// Personal exhibition ST helpers start'),j=html.indexOf('// Personal exhibition ST helpers end',i);
+ assert.ok(i>=0&&j>i);vm.runInContext(html.slice(i,j),ctx);
+ const make=(mx,my,slope)=>Array.from({length:80},(_,i)=>{const d=(i%5-2)*.04;return {ex:mx+d,st:my+slope*d,f:0}});
+ const slow=ctx.solPersonalSTFitGroup(make(.20,.13,0)),fast=ctx.solPersonalSTFitGroup(make(.05,.15,.6));
+ assert.ok(Math.abs(slow.mx-.20)<1e-9&&Math.abs(slow.my-.13)<1e-9);
+ assert.ok(Math.abs(slow.slope)<1e-9&&fast.slope>.2&&fast.slope<.6);
+ const a=ctx.solPersonalSTEstimate({all:slow,groups:[null,null,null]},.18,0);
+ const b=ctx.solPersonalSTEstimate({all:fast,groups:[null,null,null]},.18,0);
+ assert.ok(Math.abs(a.st-.13)<1e-9&&b.st>a.st);
+ assert.equal(ctx.solPersonalSTEstimate({all:slow,groups:[]},null,0),null);
+ assert.equal(ctx.solPersonalSTFitGroup(make(.2,.13,0).slice(0,19)),null);
+ assert.equal(ctx.solPersonalSTF(3),2);
+ assert.match(html,/solPersonalSTRows\(raw,preview,rows\[0\],personal\)/);
+ assert.match(html,/solInsideDraw\(r,e,w,adj,q,rows,model\)/);
 });
