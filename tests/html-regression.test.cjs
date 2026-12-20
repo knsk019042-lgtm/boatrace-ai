@@ -1109,3 +1109,12 @@ test('women forward model saves through IndexedDB and preserves build errors',()
  const build=html.slice(html.indexOf('async function solWomenForwardBuild('),html.indexOf('function solWomenForwardSettleRaw('));assert.match(build,/await solWomenForwardSave/);assert.match(build,/別の研究・履歴取得が実行中/);assert.match(build,/固定できません/);
  assert.ok(html.includes('await solWomenForwardCapture(day,rs,m)'));
 });
+
+
+test('racer ST error research computes distribution and prior-only exhibition bands',()=>{
+ const a=html.indexOf('// Racer ST error distribution helpers start'),b=html.indexOf('// Racer ST error distribution helpers end',a),ctx=vm.createContext({solWomenSTValid:x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1});assert.ok(a>=0&&b>a);vm.runInContext(html.slice(a,b),ctx);
+ assert.equal(ctx.solRacerErrorExBand(.1,{n:19,sum:3.8}),'不明');assert.equal(ctx.solRacerErrorExBand(.17,{n:20,sum:4}),'早い');assert.equal(ctx.solRacerErrorExBand(.23,{n:20,sum:4}),'遅い');assert.equal(ctx.solRacerErrorExBand(.2,{n:20,sum:4}),'通常');
+ const g=ctx.solRacerErrorGroup();ctx.solRacerErrorAdd(g,.1,.2,.12);ctx.solRacerErrorAdd(g,.25,.2,.19);const v=ctx.solRacerErrorValues(g);assert.equal(v[0],2);assert.ok(Math.abs(v[3]-.075)<1e-9);assert.ok(Math.abs(v[4]+.025)<1e-9);assert.equal(v[7],.1);assert.equal(v[8],1);assert.equal(v[9],.5);assert.equal(v[10],.5);assert.equal(v[11],.5);
+ const m=new Map(),d=new Map([['4502',{n:20,sum:4}]]);ctx.solRacerErrorMergeEx(m,d,1);assert.equal(m.get('4502').n,20);ctx.solRacerErrorMergeEx(m,d,-1);assert.equal(m.size,0);
+ const run=html.slice(html.indexOf('async function solRacerErrorRun()'),html.indexOf("$('solRacerErrorRun').onclick"));assert.ok(run.indexOf('solRacerErrorExBand(ex,exTotals.get(b.id))')<run.indexOf('solRacerErrorMergeEx(exTotals,daily,1)'));assert.match(run,/v7date\(d,-365\)/);assert.match(run,/v7date\(d,-7\)/);
+});
