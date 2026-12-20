@@ -1075,3 +1075,16 @@ test('women ST trial requires prior samples, learns F and venue with shrinkage a
  const partial=ctx.solWomenSTMetrics();ctx.solWomenSTAccumulate(partial,boats,base,pred.map((p,i)=>i===2?null:p));assert.equal(partial[0].n,5);assert.equal(partial[0].pairs,1);assert.equal(partial[3].pairs,1);
  const runner=html.slice(html.indexOf('async function solWomenSTRun()'),html.indexOf("$('solWomenSTRun').onclick="));assert.ok(runner.indexOf('solWomenSTAccumulate(')<runner.indexOf('solWomenSTUpdate(fit,'));assert.match(runner,/v7date\(d,-7\)/);
 });
+
+
+test('women E trial compares shared pairs and freezes tuning-only selection',()=>{
+ const start=html.indexOf('// Women-only chronological ST helpers start'),end=html.indexOf('// Women-only chronological ST helpers end',start);
+ const ctx=vm.createContext({solWarningWindowGood:x=>!!x&&x.method==='履歴推定'&&x.n>=5&&Number.isFinite(x.st)&&x.st>=0&&x.st<=1});vm.runInContext(html.slice(start,end),ctx);
+ const groups=ctx.solWomenEConfigs().map(ctx.solWomenEGroup);assert.equal(groups.length,21);assert.equal(ctx.solWomenESelect(groups),null);
+ const boats=Array.from({length:6},(_,i)=>({id:String(4000+i),resultId:4000+i,course:i+1,entry:i+1,st:i===2?.10:.16}));
+ const base=boats.map((b,i)=>({lane:i+1,course:i+1,st:i===2?.12:.16,n:10,method:'履歴推定'})),pred=boats.map(b=>[b.st,b.st,b.st]);
+ for(let i=0;i<100;i++)ctx.solWomenEAccumulate(groups,boats,base,pred);
+ assert.ok(groups.every(g=>g.n===600&&g.pairs===300));assert.equal(groups[0].tp,100);assert.equal(groups[1].tp,100);
+ const best=ctx.solWomenESelect(groups);assert.equal(best.id,'E固定');assert.ok([.25,.5,.75].includes(best.w));assert.ok([.02,.025,.03,.035,.04].includes(best.t));
+ const runner=html.slice(html.indexOf('async function solWomenSTRun()'),html.indexOf('function solWomenERender('));assert.ok(runner.indexOf('chosen=solWomenESelect(tune)')<runner.indexOf("solWomenEAccumulate(getE('全国')"));assert.ok(runner.includes('if(tuning)solWomenEAccumulate(tune'));
+});
