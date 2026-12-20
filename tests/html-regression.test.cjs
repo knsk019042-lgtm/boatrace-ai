@@ -995,3 +995,23 @@ test('slit warning hole display is capped at four and never fills without active
  const multi=rows.map(x=>({...x,st:[.2,.2,.15,.10,.09,.15][x.lane-1]}));
  assert.equal(ctx.solWarningHolePicks(q,1,new Set(),multi).length,4);
 });
+
+
+test('warning hole audit uses only pre-close fixed snapshots and ordinary settled results',()=>{
+ const start=html.indexOf('// SOL pattern analysis helpers start'),end=html.indexOf('// SOL pattern analysis helpers end',start);
+ const ctx=vm.createContext({});vm.runInContext(html.slice(start,end),ctx);
+ const rows=Array.from({length:6},(_,i)=>({lane:i+1,course:i+1,method:'履歴推定',n:10,st:i===3?.10:.16}));
+ const q={comb:ctx.solPatternKeys('123456-123456-123456').map(key=>({key,p:1/120}))};
+ const snap=ctx.solWarningHoleSnapshot(q,1,new Set(),rows,100000,200000);
+ assert.equal(snap.picks.length,4);
+ assert.equal(ctx.solWarningHoleSnapshot(q,1,new Set(),rows,200000,200000),null);
+ assert.equal(ctx.solWarningHoleSnapshot(q,1,new Set(),rows,100000,600000),null);
+ const hit={status:'settled',resultKind:'ordinary',win:snap.picks[0].key,amount:1600};
+ const miss={...hit,win:'1-2-3'};
+ const p={warningHoleAudit:snap};
+ const empty={warningHoleAudit:ctx.solWarningHoleSnapshot(q,1,new Set(),rows.map(x=>({...x,st:.15})),100000,200000)};
+ const a=ctx.solWarningHoleAudit({a:p,b:p,c:p,d:p,e:empty,f:{},g:{warningHoleAudit:{...snap,time:snap.close}}},{a:hit,b:miss,d:{...hit,refundNotice:true}});
+ assert.equal(a.observed,5);assert.equal(a.empty,1);assert.equal(a.pending,1);assert.equal(a.excluded,1);
+ assert.equal(a.all.races,2);assert.equal(a.all.hits,1);assert.equal(a.all.cost,800);assert.equal(a.all.paid,1600);
+ assert.equal(a.by['4号艇捲り警報'].races,2);
+});
