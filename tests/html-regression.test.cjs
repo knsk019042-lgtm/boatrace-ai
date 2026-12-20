@@ -1046,3 +1046,16 @@ test('fan2510 gender cohort counts and F-specific female statistics',()=>{
  const map=new Map();ctx.solQCResearchAdd(map,{venue:12,boats,tech:1},{preview:{racers:{1:{start_timing:.1}}}});
  assert.equal(map.get('住之江 女子6艇|1').win,1);assert.equal(map.get('住之江 女子個艇 女子6艇 Fあり|1').n,1);assert.equal(map.get('全国 女子個艇 Fなし|2').n,1);
 });
+
+
+test('women-only history accepts added historical roster, excludes mixed races, groups venue and year',()=>{
+ const start=html.indexOf('// QC roster research helpers start'),end=html.indexOf('// QC roster research helpers end',start);const ctx=vm.createContext({});vm.runInContext(html.slice(start,end),ctx);
+ const lines=Array.from({length:100},(_,i)=>{const a=Array(416).fill(' ');String(6000+i).split('').forEach((x,j)=>a[j]=x);a[48]='2';return a.join('')});
+ const bytes=new Uint8Array(Buffer.from(lines.join('\r\n')+'\r\n','ascii'));const roster=ctx.solQCRosterParse(bytes);assert.equal(roster.size,100);assert.equal(roster.get(6000),2);
+ assert.throws(()=>ctx.solQCRosterParse(new Uint8Array(Buffer.from(lines[0]))));
+ const boats=Array.from({length:6},(_,i)=>({id:String(6000+i),course:i+1,place:i+1,st:.16,entry:i+1,f:i===0?1:0}));
+ const lookup=id=>roster.get(Number(id))||ctx.solGender2510(id),map=new Map(),raw={preview:{racers:{1:{start_timing:.10}}}};
+ ctx.solQCResearchAdd(map,{date:'2020-01-02',venue:3,boats,tech:1},raw,{womenOnly:true,lookup});
+ assert.equal(map.get('全国 女子6艇|1').win,1);assert.equal(map.get('03場 女子6艇 Fあり|1').n,1);assert.equal(map.get('年別 2020 女子6艇|1').n,1);
+ ctx.solQCResearchAdd(map,{date:'2020-01-03',venue:3,boats:boats.map((b,i)=>i===0?{...b,id:'2538'}:b),tech:1},raw,{womenOnly:true,lookup});assert.equal(map.get('全国 女子6艇|1').n,1);
+});
