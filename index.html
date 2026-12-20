@@ -1538,19 +1538,40 @@ function solWomenForwardEval(records){
  }return {groups,pending,excluded,settled};
 }
 // Women forward frozen helpers end
+// Women forward durable storage helpers start
 const solWomenForwardKey='sol-women-de-forward-v1';
-let solWomenForwardState=null,solWomenForwardBusy=false,solWomenForwardReadError=false;
-try{const raw=localStorage.getItem(solWomenForwardKey);if(raw){const x=JSON.parse(raw);if(x?.version!=='women-de-forward-1'||x.cut!==solWomenForwardStart||!Array.isArray(x.fit)||!Array.isArray(x.roster)||!x.records||typeof x.records!=='object')throw Error('形式');solWomenForwardState=x}}catch(e){solWomenForwardReadError=true}
-function solWomenForwardSave(x){localStorage.setItem(solWomenForwardKey,JSON.stringify(x));solWomenForwardState=x}
-function solWomenForwardDraw(msg=''){
+let solWomenForwardState=null,solWomenForwardBusy=false,solWomenForwardReadError=false,solWomenForwardLoading=true,solWomenForwardMessage='',solWomenForwardDBPromise=null;
+function solWomenForwardValidate(x){if(x?.version!=='women-de-forward-1'||x.cut!==solWomenForwardStart||!Array.isArray(x.fit)||!Array.isArray(x.roster)||!x.records||typeof x.records!=='object')throw Error('固定記録の形式不正');return x}
+function solWomenForwardDB(){
+ if(!solWomenForwardDBPromise)solWomenForwardDBPromise=new Promise((resolve,reject)=>{const q=indexedDB.open('sol-women-de-forward-storage',1);q.onupgradeneeded=()=>q.result.createObjectStore('state');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error||Error('保存DBを開けません'));q.onblocked=()=>reject(Error('別のタブが保存DBを使用中'))}).catch(e=>{solWomenForwardDBPromise=null;throw e});return solWomenForwardDBPromise;
+}
+async function solWomenForwardSave(x){
+ solWomenForwardValidate(x);const db=await solWomenForwardDB();
+ await new Promise((resolve,reject)=>{const tx=db.transaction('state','readwrite');tx.objectStore('state').put(x,solWomenForwardKey);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('保存DB書込み失敗'));tx.onabort=()=>reject(tx.error||Error('保存DB書込み中断'))});
+ solWomenForwardState=x;
+}
+async function solWomenForwardLoad(){
+ solWomenForwardLoading=true;solWomenForwardReadError=false;solWomenForwardDraw('固定記録を確認中');
+ try{
+  const db=await solWomenForwardDB(),saved=await new Promise((resolve,reject)=>{const q=db.transaction('state').objectStore('state').get(solWomenForwardKey);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error||Error('保存DB読込み失敗'))});
+  if(saved!==undefined)solWomenForwardState=solWomenForwardValidate(saved);
+  else{const legacy=localStorage.getItem(solWomenForwardKey);if(legacy)await solWomenForwardSave(solWomenForwardValidate(JSON.parse(legacy)))}
+  solWomenForwardMessage=solWomenForwardState?'固定記録の読込み完了':'';
+ }catch(e){solWomenForwardReadError=true;solWomenForwardMessage='固定記録を確認できません：'+(e.message||e.name||String(e))+'。既存記録は上書きしません。再読み込みしてください。'}
+ finally{solWomenForwardLoading=false;solWomenForwardDraw()}
+}
+// Women forward durable storage helpers end
+function solWomenForwardDraw(msg){
+ if(msg!==undefined)solWomenForwardMessage=msg;msg=solWomenForwardMessage;
  const el=$('solWomenForwardStatus');if(!el)return;const x=solWomenForwardState;
- $('solWomenForwardBuild').disabled=!!x||solWomenForwardBusy||solWomenForwardReadError;$('solWomenForwardSettle').disabled=!x||solWomenForwardBusy;$('solWomenForwardCSV').disabled=!x||solWomenForwardBusy;
+ $('solWomenForwardBuild').disabled=!!x||solWomenForwardBusy||solWomenForwardReadError||solWomenForwardLoading;$('solWomenForwardSettle').disabled=!x||solWomenForwardBusy;$('solWomenForwardCSV').disabled=!x||solWomenForwardBusy;
  if(!x){el.textContent=msg||(solWomenForwardReadError?'固定記録を読み込めません。上書きしません。':'初回固定モデル未作成');return}
  const a=solWomenForwardEval(x.records),fmt=v=>v===null?'—':v5pct(v);
  el.textContent=['D固定：学習保存 '+x.days+'日／女子戦 '+x.races+'R／作成 '+x.created,'観測 '+Object.keys(x.records).length+'R／照合 '+a.settled+'R／未照合 '+a.pending+'R／除外 '+a.excluded+'R',...a.groups.map(g=>{const r=solWomenERate(g);return g.id+'：共通艇 '+g.n+'／ST MAE '+(g.n?(g.abs/g.n).toFixed(5):'—')+'／共通ペア '+g.pairs+'／適合 '+fmt(r.precision)+'／再現 '+fmt(r.recall)+'／F1 '+fmt(r.f1)}),msg].filter(Boolean).join('\n');
 }
 async function solWomenForwardBuild(){
- if(solWomenForwardState||solWomenForwardReadError||solWomenForwardBusy||solWomenSTBusy||solQCResearchBusy||v21busy)return;
+ if(solWomenForwardState||solWomenForwardReadError||solWomenForwardBusy||solWomenForwardLoading)return;
+ if(solWomenSTBusy||solQCResearchBusy||v21busy){solWomenForwardDraw('別の研究・履歴取得が実行中です。その処理の終了後にもう一度押してください。');return}
  solWomenForwardBusy=true;solWomenForwardDraw('固定学習中');
  try{
   const fit=new Map(),extra=new Map(solQCExtra),lookup=id=>solGender2510(id)||extra.get(Number(id))||0,db=await v21db(),dates=(await v23keys(solWomenForwardStart,v23min)).sort();let days=0,races=0;
@@ -1560,9 +1581,9 @@ async function solWomenForwardBuild(){
    }days++;solWomenForwardDraw('固定学習 '+day+'／女子戦 '+races+'R');await new Promise(resolve=>setTimeout(resolve,0));
   }
   if(days<365||races<1000||[1,2,3,4,5,6].some(c=>(fit.get('c/'+c)?.n||0)<100))throw Error('学習履歴不足：最低365保存日、女子戦1000R、各コース100走が必要です');
-  solWomenForwardSave({version:'women-de-forward-1',cut:solWomenForwardStart,created:new Date().toISOString(),days,races,fit:[...fit],roster:[...extra],records:{}});
+  await solWomenForwardSave({version:'women-de-forward-1',cut:solWomenForwardStart,created:new Date().toISOString(),days,races,fit:[...fit],roster:[...extra],records:{}});
   solWomenForwardDraw('固定完了。次回の当日取得から観測します。');
- }catch(e){solWomenForwardDraw('固定できません：'+e.message)}finally{solWomenForwardBusy=false;solWomenForwardDraw()}
+ }catch(e){solWomenForwardDraw('固定できません：'+(e.message||e.name||String(e)))}finally{solWomenForwardBusy=false;solWomenForwardDraw()}
 }
 function solWomenForwardSettleRaw(records,rs){
  let changed=false;
@@ -1573,8 +1594,8 @@ function solWomenForwardSettleRaw(records,rs){
   records[key]={...rec,result:{ids:r.boats.map(b=>b.id),courses:r.boats.map(b=>b.course),st:r.boats.map(b=>b.st)}};changed=true;
  }return changed;
 }
-function solWomenForwardCapture(day,rs,m){
- const x=solWomenForwardState;if(!x||solWomenForwardBusy||solWomenForwardReadError)return;
+async function solWomenForwardCapture(day,rs,m){
+ const x=solWomenForwardState;if(!x||solWomenForwardBusy||solWomenForwardReadError||solWomenForwardLoading)return;
  const records={...x.records},fit=new Map(x.fit),extra=new Map(x.roster),lookup=id=>solGender2510(id)||extra.get(Number(id))||0;
  let changed=solWomenForwardSettleRaw(records,rs);
  if(day===jst()&&day>=solWomenForwardStart&&day<=solWomenForwardEnd&&m?.habit?.prof)for(const raw of rs){
@@ -1587,19 +1608,19 @@ function solWomenForwardCapture(day,rs,m){
   const rec=solWomenForwardSnapshot(day,Number(raw.stadium_number),Number(raw.race_number),Date.now(),v5close(raw),ids,courses,base,pred);
   if(rec&&v5pre(raw)){records[key]=rec;changed=true}
  }
- if(changed)solWomenForwardSave({...x,records});solWomenForwardDraw(Object.keys(records).length>=1500?'記録上限到達。追加記録停止。':'');
+ if(changed){solWomenForwardBusy=true;try{await solWomenForwardSave({...x,records})}finally{solWomenForwardBusy=false;solWomenForwardDraw()}}solWomenForwardDraw(Object.keys(records).length>=1500?'記録上限到達。追加記録停止。':'');
 }
 async function solWomenForwardSettle(){
  const x=solWomenForwardState;if(!x||solWomenForwardBusy)return;
  solWomenForwardBusy=true;solWomenForwardDraw('結果照合中');
  try{const records={...x.records},dates=[...new Set(Object.values(records).filter(r=>!r.result).map(r=>r.day))];let failures=0;
   for(const d of dates){try{solWomenForwardSettleRaw(records,v7list(await get(d)))}catch(e){failures++}}
-  solWomenForwardSave({...x,records});solWomenForwardBusy=false;solWomenForwardDraw('取得失敗 '+failures+'日。未照合は残しています。');
+  await solWomenForwardSave({...x,records});solWomenForwardBusy=false;solWomenForwardDraw('取得失敗 '+failures+'日。未照合は残しています。');
  }catch(e){solWomenForwardBusy=false;solWomenForwardDraw('照合できません：'+e.message)}
 }
 $('solWomenForwardBuild').onclick=solWomenForwardBuild;$('solWomenForwardSettle').onclick=solWomenForwardSettle;
 $('solWomenForwardCSV').onclick=()=>{const x=solWomenForwardState;if(!x)return;const a=solWomenForwardEval(x.records),rows=[['学習終了','固定作成','学習保存日数','学習女子R','観測R','照合R','未照合R','除外R','方式','D比率','閾値','共通艇数','ST MAE秒','共通ペア数','ST差MAE秒','TP','FP','FN','TN','適合率','再現率','F1'],...a.groups.map(g=>{const m=solWomenERate(g);return ['2026-12-20',x.created,x.days,x.races,Object.keys(x.records).length,a.settled,a.pending,a.excluded,g.id,g.w,g.t,g.n,g.n?g.abs/g.n:null,g.pairs,g.pairs?g.pairAbs/g.pairs:null,g.tp,g.fp,g.fn,g.tn,m.precision,m.recall,m.f1]})],cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"',csv='\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),el=document.createElement('a');el.href=url;el.download='SOL_WOMEN_DE_FORWARD_'+jst()+'.csv';el.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-solWomenForwardDraw();
+solWomenForwardLoad();
 
 // Attack research CSV helper start
 function solAttackResearchCsv(meta,groups,venues){
@@ -2573,7 +2594,7 @@ function v67draw(){
 $('v67refresh').onclick=v67draw;
 v67log('open',document.hidden?'非表示':'表示中');
 document.addEventListener('visibilitychange',()=>v67log(document.hidden?'hidden':'visible','表示状態が変化'));
-async function v7process(day,rs){if(!rs.length)return;if(v7busy){v7pending={day,rs};v67log('queued',day);return}v7busy=true;let phase='learn';try{v67log('learnStart',day+' 対象 '+rs.length+'件');let m=await v7model(day);try{await foAutoCapture(day,rs,m)}catch(e){foAutoStatus('全場自動観測エラー：'+e.message)}try{solWomenForwardCapture(day,rs,m)}catch(e){solWomenForwardDraw('自動観測保存失敗：'+e.message)}v67log('learnOk',day+' 学習 '+m.n+'件・取得失敗 '+m.fail+'日（既存モデル含む）');phase='process';try{await v27ready;if(v27active){await v27capture(rs,m);await v27settleRows(rs);await v27draw()}}catch(e){$('v27status').textContent='並行検証記録エラー：'+e.message}let done=0,live=0,unavailable=0,skipped=0;for(let r of rs){if(r.date!==day||!v7eligible(r)){unavailable++;continue}let k=v5key(r),result=v5result(r),ms=v5close(r)-Date.now(),market={};if(result.status==='settled'){if(!v5db.back[k]||v5db.back[k].source!==v7source||v5db.back[k].skipped){if(v5db.back[k]&&v5db.back[k].source!==v7source)(v5db.legacyBack??={})[k]=v5db.back[k];let q=v9predict(r,m.w);v5db.back[k]=v8snapshot(r,q,m,v7source,market)}if(v5db.back[k].skipped)skipped++;else done++;}else if(day===jst()&&v5pre(r)&&ms>0&&ms<=420000&&!v5db.pred[k]){let q=v9predict(r,m.w),p=v8snapshot(r,q,m,'v19 全会場・7分以内の自動記録',market);if(!p.skipped&&v5pre(r)){try{const a=v61conditional(q),main=v8aggregate(q).trifecta.slice(0,4),rows=v58rows(r,r.preview?.racers||{},m.habit?.prof,m.context?.players);if(a){const audit=solWarningHoleSnapshot(q,a.favorite,new Set(main.map(x=>x.key)),rows,Date.now(),v5close(r));if(audit)p.warningHoleAudit=audit}}catch(e){v67log('processFail','穴予想検証記録：'+e.message)}if(v5pre(r)){v5db.pred[k]=p;live++}}}}const saved=v5saveDB();v67log(saved?'saveOk':'saveFail',day+' 新規予測 '+live+'件・事後検証 '+done+'件・出走情報不足 '+unavailable+'件');v5draw();v5display();if($('date').value===day){$('v7status').textContent=`${day}：取得${rs.length}レース／学習済み事後検証${done}件／見送り${skipped}件／今回の締切前記録${live}件／出走情報不足${unavailable}件。学習 ${m.n}レース（${m.days}日、取得失敗${m.fail}日）。`+' 確率モデルで検証。';if(current&&!demo&&current.date===day&&last)analyze()}}catch(e){v67log(phase==='learn'?'learnFail':'processFail',day+' 処理エラー');if($('date').value===day)$('v7status').textContent='自動検証未完了：'+e.message}finally{v7busy=false;let next=v7pending;v7pending=null;if(next&&next.day===$('date').value)v7process(next.day,next.rs)}}
+async function v7process(day,rs){if(!rs.length)return;if(v7busy){v7pending={day,rs};v67log('queued',day);return}v7busy=true;let phase='learn';try{v67log('learnStart',day+' 対象 '+rs.length+'件');let m=await v7model(day);try{await foAutoCapture(day,rs,m)}catch(e){foAutoStatus('全場自動観測エラー：'+e.message)}try{await solWomenForwardCapture(day,rs,m)}catch(e){solWomenForwardDraw('自動観測保存失敗：'+e.message)}v67log('learnOk',day+' 学習 '+m.n+'件・取得失敗 '+m.fail+'日（既存モデル含む）');phase='process';try{await v27ready;if(v27active){await v27capture(rs,m);await v27settleRows(rs);await v27draw()}}catch(e){$('v27status').textContent='並行検証記録エラー：'+e.message}let done=0,live=0,unavailable=0,skipped=0;for(let r of rs){if(r.date!==day||!v7eligible(r)){unavailable++;continue}let k=v5key(r),result=v5result(r),ms=v5close(r)-Date.now(),market={};if(result.status==='settled'){if(!v5db.back[k]||v5db.back[k].source!==v7source||v5db.back[k].skipped){if(v5db.back[k]&&v5db.back[k].source!==v7source)(v5db.legacyBack??={})[k]=v5db.back[k];let q=v9predict(r,m.w);v5db.back[k]=v8snapshot(r,q,m,v7source,market)}if(v5db.back[k].skipped)skipped++;else done++;}else if(day===jst()&&v5pre(r)&&ms>0&&ms<=420000&&!v5db.pred[k]){let q=v9predict(r,m.w),p=v8snapshot(r,q,m,'v19 全会場・7分以内の自動記録',market);if(!p.skipped&&v5pre(r)){try{const a=v61conditional(q),main=v8aggregate(q).trifecta.slice(0,4),rows=v58rows(r,r.preview?.racers||{},m.habit?.prof,m.context?.players);if(a){const audit=solWarningHoleSnapshot(q,a.favorite,new Set(main.map(x=>x.key)),rows,Date.now(),v5close(r));if(audit)p.warningHoleAudit=audit}}catch(e){v67log('processFail','穴予想検証記録：'+e.message)}if(v5pre(r)){v5db.pred[k]=p;live++}}}}const saved=v5saveDB();v67log(saved?'saveOk':'saveFail',day+' 新規予測 '+live+'件・事後検証 '+done+'件・出走情報不足 '+unavailable+'件');v5draw();v5display();if($('date').value===day){$('v7status').textContent=`${day}：取得${rs.length}レース／学習済み事後検証${done}件／見送り${skipped}件／今回の締切前記録${live}件／出走情報不足${unavailable}件。学習 ${m.n}レース（${m.days}日、取得失敗${m.fail}日）。`+' 確率モデルで検証。';if(current&&!demo&&current.date===day&&last)analyze()}}catch(e){v67log(phase==='learn'?'learnFail':'processFail',day+' 処理エラー');if($('date').value===day)$('v7status').textContent='自動検証未完了：'+e.message}finally{v7busy=false;let next=v7pending;v7pending=null;if(next&&next.day===$('date').value)v7process(next.day,next.rs)}}
 async function v7poll(){const reason=v7polling?'取得中':v7busy?'処理中':document.hidden?'画面非表示':$('date').value!==jst()?'当日以外':$('load').disabled?'手動取得中':'';if(reason){v67log('skip',reason);return}v7polling=true;let day=$('date').value,phase='api';v67log('poll',day);try{let rs=v7list(await get(day));v67log('apiOk',day+' '+rs.length+'件');phase='process';if($('date').value!==day){v67log('skip','取得中に日付変更');return;}v5ingest(rs);solExPublicUpdate(rs);v15sync();await v7process(day,rs)}catch(e){v67log(phase==='api'?'apiFail':'processFail',day+' 処理エラー');$('v7status').textContent='自動取得失敗：'+e.message}finally{v7polling=false}}
 $('v5backtest').onclick=()=>v5run($('v5backtest'),async()=>{let day=$('date').value,rs=await v5fetchDay();await v7process(day,rs)});
 $('v5all').onclick=()=>v5run($('v5all'),async()=>{let day=$('date').value,rs=await v5fetchDay(),m=await v7model(day),n=0,skip=0;for(let r of rs){let k=v5key(r);if(!v5pre(r)||v5db.pred[k]||!v7eligible(r))continue;let p=v8snapshot(r,v9predict(r,m.w),m,'v19 一括・取得時点',{});if(p.skipped){skip++;continue}if(v5pre(r)){v5db.pred[k]=p;n++}}v5saveDB();v5draw();v5display();v5message(n+'件保存、着順確率不足'+skip+'件。')});
