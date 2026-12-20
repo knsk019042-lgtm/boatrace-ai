@@ -1118,3 +1118,13 @@ test('racer ST error research computes distribution and prior-only exhibition ba
  const m=new Map(),d=new Map([['4502',{n:20,sum:4}]]);ctx.solRacerErrorMergeEx(m,d,1);assert.equal(m.get('4502').n,20);ctx.solRacerErrorMergeEx(m,d,-1);assert.equal(m.size,0);
  const run=html.slice(html.indexOf('async function solRacerErrorRun()'),html.indexOf("$('solRacerErrorRun').onclick"));assert.ok(run.indexOf('solRacerErrorExBand(ex,exTotals.get(b.id))')<run.indexOf('solRacerErrorMergeEx(exTotals,daily,1)'));assert.match(run,/v7date\(d,-365\)/);assert.match(run,/v7date\(d,-7\)/);
 });
+
+
+test('racer form research classifies prior ST speed and stability without target day results',()=>{
+ const a=html.indexOf('// Racer form exhibition research helpers start'),b=html.indexOf('// Racer form exhibition research helpers end',a),ctx=vm.createContext({});assert.ok(a>=0&&b>a);vm.runInContext(html.slice(a,b),ctx);
+ const prior={n:100,st:17,exN:100,ex:10};const recent=a=>a.map(st=>({st}));
+ assert.equal(ctx.solFormState(prior,recent([.11,.09,.12,.10,.11])),'好調候補');assert.equal(ctx.solFormState(prior,recent([.17,.18,.16,.17,.16])),'非好調');assert.equal(ctx.solFormState(prior,recent([.01,.24,.01,.24,.01])),'非好調');assert.equal(ctx.solFormState(prior,recent([.1,.1,.1,.1])),'不明');assert.equal(ctx.solFormState({...prior,n:19},recent([.1,.1,.1,.1,.1])),'不明');
+ const g=ctx.solFormGroup();ctx.solFormAdd(g,.12,.14,prior,true);const v=ctx.solFormValues(g);assert.equal(v[0],1);assert.ok(Math.abs(v[2]-.04)<1e-9);assert.ok(Math.abs(v[4]+.05)<1e-9);assert.equal(v[6],1);
+ const m=new Map(),day=new Map([['4502',{n:2,st:.3,exN:2,ex:.2}]]);ctx.solFormMerge(m,day,1);assert.equal(m.get('4502').n,2);ctx.solFormMerge(m,day,-1);assert.equal(m.size,0);
+ const run=html.slice(html.indexOf('async function solFormRun()'),html.indexOf("$('solFormRun').onclick"));assert.ok(run.indexOf('solFormState(prior,last)')<run.indexOf('solFormMerge(totals,dayMap,1)'));assert.ok(run.includes('x.date<d'));assert.ok(run.includes('v7date(d,-30)'));
+});
