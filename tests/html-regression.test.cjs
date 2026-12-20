@@ -1100,3 +1100,12 @@ test('fixed women D/E forward snapshots reject late and out-of-period observatio
  r.result={ids,courses,st:[.16,.16,.10,.16,.16,.16]};const out=ctx.solWomenForwardEval({r});assert.equal(out.settled,1);assert.equal(out.groups[0].n,6);assert.equal(out.groups[0].pairs,3);assert.equal(out.groups[1].tp,1);assert.equal(out.groups[2].t,.02);assert.equal(out.groups[2].w,.25);
  assert.equal(ctx.solWomenForwardEval({r:{...r,result:{excluded:true}}}).excluded,1);
 });
+
+
+test('women forward model saves through IndexedDB and preserves build errors',()=>{
+ const a=html.indexOf('// Women forward durable storage helpers start'),b=html.indexOf('// Women forward durable storage helpers end',a),helpers=html.slice(a,b);assert.ok(a>=0&&b>a);
+ assert.match(helpers,/indexedDB\.open\('sol-women-de-forward-storage',1\)/);assert.match(helpers,/tx\.oncomplete=resolve/);assert.match(helpers,/await solWomenForwardSave\(solWomenForwardValidate\(JSON\.parse\(legacy\)\)\)/);
+ const draw=html.slice(html.indexOf('function solWomenForwardDraw('),html.indexOf('async function solWomenForwardBuild('));assert.match(draw,/if\(msg!==undefined\)solWomenForwardMessage=msg/);
+ const build=html.slice(html.indexOf('async function solWomenForwardBuild('),html.indexOf('function solWomenForwardSettleRaw('));assert.match(build,/await solWomenForwardSave/);assert.match(build,/別の研究・履歴取得が実行中/);assert.match(build,/固定できません/);
+ assert.ok(html.includes('await solWomenForwardCapture(day,rs,m)'));
+});
