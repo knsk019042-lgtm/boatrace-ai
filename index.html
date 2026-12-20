@@ -1707,6 +1707,7 @@ $('solRacerErrorCSV').onclick=()=>{const r=solRacerErrorReport;if(!r)return;
 
 
 // Racer form exhibition research helpers start
+function solFormArchiveEligible(pay){return !!pay&&!pay.refundNotice&&pay.status!=='excluded'}
 function solFormState(prior,recent){
  if(!prior||prior.n<20||recent.length<5)return '不明';
  const last=recent.slice(-5),mean=last.reduce((a,x)=>a+x.st,0)/5,ref=prior.st/prior.n,sd=Math.sqrt(last.reduce((a,x)=>a+(x.st-mean)**2,0)/4);
@@ -1743,7 +1744,7 @@ async function solFormRun(){
  const end=$('date').value||jst(),span=$('solFormSpan').value;
  if(!/^\d{4}-\d{2}-\d{2}$/.test(end)||end>jst()||!['max','365'].includes(span)){status.textContent='対象日・期間を確認してください';return}
  const start=v23start(end,span),warm=v23start(start,'365'),totals=new Map(),dailyQueue=[],recent=new Map(),names=new Map(),groups=new Map();
- let days=0,warmDays=0,races=0,eligible=0,known=0,good=0,both=0;
+ let days=0,warmDays=0,races=0,eligible=0,known=0,good=0,both=0;const audit={read:0,invalid:0,missing:0,excluded:0,dup:0,withoutPayout:0};
  solFormBusy=true;solFormCancel=false;solFormReport=null;solFormRender();$('solFormRun').disabled=true;$('solFormStop').disabled=false;$('solFormCSV').disabled=true;status.textContent='保存履歴確認中';
  const add=(id,condition,form,band,b,ex,prior,first)=>{const key=[id,condition,form,band].join('|'),g=groups.get(key)||solFormGroup();solFormAdd(g,b.st,ex,prior,first);groups.set(key,g)};
  try{
@@ -1753,8 +1754,8 @@ async function solFormRun(){
    const evaluate=d>=start,dayMap=new Map(),dayRecent=new Map(),seen=new Set(),cut=v7date(d,-30);
    if(evaluate)days++;else warmDays++;
    for(const row of await v24day(db,d)){
-    if(!v24valid(row,d))continue;const r=solAttackResearchRace(row,d),raw=row.raw;if(!r||!v7eligible(raw))continue;
-    const pay=v5result(raw);if(pay.refundNotice||pay.status!=='settled')continue;const key=r.venue+'/'+r.race;if(seen.has(key))continue;seen.add(key);
+    audit.read++;if(!v24valid(row,d)){audit.invalid++;continue}const r=solAttackResearchRace(row,d),raw=row.raw;if(!r||!v7eligible(raw)){audit.missing++;continue}
+    const pay=v5result(raw);if(!solFormArchiveEligible(pay)){audit.excluded++;continue}const key=r.venue+'/'+r.race;if(seen.has(key)){audit.dup++;continue}seen.add(key);if(pay.status!=='settled')audit.withoutPayout++;
     if(evaluate)races++;
     const rankKnown=r.boats.every(b=>solWomenSTValid(b.st)&&String(b.resultId??'')===b.id),fast=rankKnown?Math.min(...r.boats.map(b=>b.st)):null;
     for(const [i,b] of r.boats.entries()){
@@ -1777,9 +1778,11 @@ async function solFormRun(){
    status.textContent=(evaluate?'集計中 ':'事前履歴読込 ')+d+'／'+days+'日／'+races+'R／対象 '+eligible+'艇／好調候補 '+good+'艇';await new Promise(resolve=>setTimeout(resolve,0));
   }
   if(solFormCancel)throw Error('停止しました');
+  const diag='／読込 '+audit.read+'行／形式不適合 '+audit.invalid+'／結果・出走情報不足 '+audit.missing+'／返還等除外 '+audit.excluded+'／重複 '+audit.dup+'／払戻未確定扱いの採用 '+audit.withoutPayout+'R';
+  if(!races||!eligible)throw Error('有効なST集計対象がありません'+diag);
   const rows=[...groups].map(([key,g])=>{const [id,condition,form,band]=key.split('|');return {id,name:names.get(id)||'',condition,form,band,g}}).sort((a,b)=>(a.id==='全国'&&b.id!=='全国'?-1:b.id==='全国'&&a.id!=='全国'?1:a.id.localeCompare(b.id))||a.condition.localeCompare(b.condition,'ja')||a.form.localeCompare(b.form,'ja')||a.band.localeCompare(b.band,'ja'));
   solFormReport={rows,start,end:v7date(end,-1),days,warmDays,races,eligible,known,good,both};solFormRender();$('solFormCSV').disabled=!rows.length;
-  status.textContent='対象 '+start+'〜'+v7date(end,-1)+'／保存 '+days+'/'+v23range(end,start)+'日／事前 '+warmDays+'日／'+races+'R／正常一致艇 '+eligible+'／好調度判定 '+known+'／好調候補 '+good+'／展示と好調度の両判定 '+both+'。欠損日は補完しません。';
+  status.textContent='対象 '+start+'〜'+v7date(end,-1)+'／保存 '+days+'/'+v23range(end,start)+'日／事前 '+warmDays+'日／'+races+'R／正常一致艇 '+eligible+'／好調度判定 '+known+'／好調候補 '+good+'／展示と好調度の両判定 '+both+diag+'。欠損日は補完しません。';
  }catch(e){solFormReport=null;solFormRender();status.textContent='集計未完了：'+(e.message||String(e))}
  finally{solFormBusy=false;$('solFormRun').disabled=false;$('solFormStop').disabled=true}
 }
