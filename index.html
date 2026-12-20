@@ -1147,6 +1147,19 @@ function solPatternWarnings(rows){
  if(good(a)&&good(b)&&good(c)&&a.course===c.course+1&&b.course===a.course+1&&c.st-a.st>=.03-1e-9&&b.st-a.st<=.03+1e-9)out.push('4号艇の攻めに伴う5号艇浮上：試験警戒（3艇の相対ST条件）');
  return out;
 }
+// Warning-linked display candidates; legacy OCR audit remains unchanged.
+function solWarningHolePicks(q,favorite,main,rows){
+ if(!Array.isArray(q?.comb)||!Array.isArray(rows))return [];
+ const warnings=solPatternWarnings(rows),active=lane=>warnings.some(msg=>msg.startsWith(lane+'号艇')&&/：(強警報|警報)（/.test(msg));
+ const labels=new Map();
+ const add=(pattern,reason)=>{for(const key of solPatternKeys(pattern)){if(!labels.has(key))labels.set(key,reason)}};
+ if(active(4))add('4-56-1456','4号艇捲り警報');
+ if(active(3))add('3-14-1456','3号艇攻め警報');
+ if(active(5))add('5-14-1456','5号艇攻め警報');
+ if(active(4)&&warnings.some(msg=>msg.startsWith('4号艇の攻めに伴う5号艇浮上：試験警戒')))add('5-14-1456','4号艇攻め・5号艇浮上（試験警戒）');
+ return q.comb.filter(x=>labels.has(x.key)&&Number(x.key[0])!==favorite&&!main.has(x.key)&&Number.isFinite(x.p)&&x.p>0)
+  .sort((a,b)=>b.p-a.p||a.key.localeCompare(b.key)).slice(0,4).map(x=>({...x,warningReason:labels.get(x.key)}));
+}
 // SOL pattern analysis helpers end
 
 const solPatternLabels=['4-56-1456','5-14-1456','3-14-1456'];
@@ -2118,13 +2131,14 @@ $('solPatternResearchRun').onclick=solPatternResearch;
 function solDisplayBoatOrder(items){return [...items].sort((a,b)=>String(a.key).localeCompare(String(b.key),'ja'));}
 function solCompactDraw(){
  const panel=$('solCompactPrediction');if(!panel)return;
- const ids=['solCompactTri','solCompactHole','solCompactPair','solCompactTrio'],labels=['3連単 本命4点','穴予想（3連単・最大6点）','2連単 2点','3連複 1点'];
+ const ids=['solCompactTri','solCompactHole','solCompactPair','solCompactTrio'],labels=['3連単 本命4点','穴予想（スリット警報連動・最大4点）','2連単 2点','3連複 1点'];
  const q=last&&current?{p:last.first,comb:last.combinations}:null;
  const a=q?v61conditional(q):null;
  const groups=a?v8aggregate(q):null,market=groups?v8currentOdds():{};
  $('solMorningOddsStatus').textContent='参考オッズ：'+solMorningOddsLabel(market)+'。確定倍率ではありません。';
  const main=groups?groups.trifecta.slice(0,4):[], keys=new Set(main.map(x=>x.key));
- const hole=a?solCompactHoleStudy(q,a.favorite,keys,market.trifecta?.odds||{}):[];
+ let hole=[];
+ if(a&&current&&last){try{const model=demo?null:v7models.get(current.date),rows=v58rows(current,last.preview,model?.habit?.prof,model?.context?.players);hole=solWarningHolePicks(q,a.favorite,keys,rows)}catch(e){hole=[]}}
  const lists=[main,hole,groups?groups.exacta.slice(0,2):[],groups?groups.trio.slice(0,1):[]],types=['trifecta','trifecta','exacta','trio'];
  $('solCompactStatus').textContent=groups?(demo?'架空サンプル ／ ':'')+(last.model==='trained'?'学習済み':'未学習・参考値')+' ／ 本命 '+a.favorite+'号艇 ／ 本命1着外の推定 '+v5pct(a.mass)+' ／ 展示3項目完備 '+last.preview_complete_boats+'/6':'レースを選択し、分析を実行してください。';
  ids.forEach((id,i)=>{
@@ -2134,10 +2148,10 @@ function solCompactDraw(){
   for(const x of solDisplayBoatOrder(items)){
    const row=document.createElement('div'),combo=document.createElement('strong'),meta=document.createElement('small'),o=Number(map[x.key]);row.className='sol-compact-pick';combo.textContent=v8format(type,x.key);
    const valid=Number.isFinite(o)&&o>=1;if(valid)total+=x.p*o;else complete=false;
-   meta.textContent='推定 '+v5pct(x.p)+' ／ オッズ '+(valid?o.toFixed(1)+'倍':'未取得')+' ／ 参考回収率 '+(valid?v5pct(x.p*o):'未算出');row.append(combo,meta);el.append(row);
+   meta.textContent=(x.warningReason?x.warningReason+' ／ ':'')+'推定 '+v5pct(x.p)+' ／ オッズ '+(valid?o.toFixed(1)+'倍':'未取得')+' ／ 参考回収率 '+(valid?v5pct(x.p*o):'未算出');row.append(combo,meta);el.append(row);
   }
   const foot=document.createElement('p');foot.className='sol-compact-foot';
-  foot.textContent=items.length?'組全体：推定的中 '+v5pct(items.reduce((s,x)=>s+x.p,0))+' ／ 参考回収率 '+(complete?v5pct(total/items.length):'未算出（オッズ不足）'):'候補なし・判定保留';
+  foot.textContent=items.length?'組全体：推定的中 '+v5pct(items.reduce((s,x)=>s+x.p,0))+' ／ 参考回収率 '+(complete?v5pct(total/items.length):'未算出（オッズ不足）'):i===1&&q?'警報に対応する穴候補なし（または履歴・進入不足）。無理に補充しません。':'候補なし・判定保留';
   el.append(foot);
  });
  solPatternDraw(q,market);
