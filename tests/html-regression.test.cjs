@@ -1059,3 +1059,19 @@ test('women-only history accepts added historical roster, excludes mixed races, 
  assert.equal(map.get('全国 女子6艇|1').win,1);assert.equal(map.get('03場 女子6艇 Fあり|1').n,1);assert.equal(map.get('年別 2020 女子6艇|1').n,1);
  ctx.solQCResearchAdd(map,{date:'2020-01-03',venue:3,boats:boats.map((b,i)=>i===0?{...b,id:'2538'}:b),tech:1},raw,{womenOnly:true,lookup});assert.equal(map.get('全国 女子6艇|1').n,1);
 });
+
+
+test('women ST trial requires prior samples, learns F and venue with shrinkage and compares common pairs',()=>{
+ const start=html.indexOf('// Women-only chronological ST helpers start'),end=html.indexOf('// Women-only chronological ST helpers end',start);
+ const ctx=vm.createContext({solWarningWindowGood:x=>!!x&&x.method==='履歴推定'&&x.n>=5&&Number.isFinite(x.st)&&x.st>=0&&x.st<=1});vm.runInContext(html.slice(start,end),ctx);
+ const fit=new Map();assert.equal(ctx.solWomenSTPredict(fit,12,'4502',3,'1+',.1),null);
+ for(let i=0;i<150;i++)ctx.solWomenSTUpdate(fit,12,'other',3,'0',.10,.16);
+ for(let i=0;i<60;i++)ctx.solWomenSTUpdate(fit,12,'4502',3,'1+',.10,.24);
+ const p=ctx.solWomenSTPredict(fit,12,'4502',3,'1+',.10);assert.equal(p.length,3);assert.ok(p.every(x=>x>=0&&x<=.5));assert.ok(p[2]>p[0]);assert.equal(ctx.solWomenSTPredict(fit,12,'4502',3,'1+',-.01),null);
+ const boats=Array.from({length:6},(_,i)=>({id:String(4000+i),resultId:4000+i,course:i+1,entry:i+1,st:i===2?.10:.16}));
+ const base=boats.map((b,i)=>({lane:i+1,course:i+1,st:.16,n:10,method:'履歴推定'})),pred=boats.map(b=>[b.st,b.st,b.st]);
+ const metrics=ctx.solWomenSTMetrics();ctx.solWomenSTAccumulate(metrics,boats,base,pred);
+ assert.equal(metrics[0].n,6);assert.equal(metrics[0].pairs,3);assert.equal(metrics[0].fn,1);assert.equal(metrics[3].tp,1);assert.equal(metrics[3].abs,0);assert.equal(metrics[3].pairAbs,0);
+ const partial=ctx.solWomenSTMetrics();ctx.solWomenSTAccumulate(partial,boats,base,pred.map((p,i)=>i===2?null:p));assert.equal(partial[0].n,5);assert.equal(partial[0].pairs,1);assert.equal(partial[3].pairs,1);
+ const runner=html.slice(html.indexOf('async function solWomenSTRun()'),html.indexOf("$('solWomenSTRun').onclick="));assert.ok(runner.indexOf('solWomenSTAccumulate(')<runner.indexOf('solWomenSTUpdate(fit,'));assert.match(runner,/v7date\(d,-7\)/);
+});
