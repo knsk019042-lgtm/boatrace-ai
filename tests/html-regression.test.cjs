@@ -1034,3 +1034,15 @@ test('Suminoe QC cohort research separates roster-only races and player course r
  const bad=boats.map((b,i)=>i===0?{...b,entry:2}:b);ctx.solQCResearchAdd(map,{venue:12,boats:bad,tech:null},raw);
  assert.equal(map.get('住之江QC名簿女子戦|1').gapN,1);assert.equal(map.get('住之江QC名簿女子戦|1').techN,1);
 });
+
+
+test('fan2510 gender cohort counts and F-specific female statistics',()=>{
+ const start=html.indexOf('// QC roster research helpers start'),end=html.indexOf('// QC roster research helpers end',start);
+ const ctx=vm.createContext({});vm.runInContext(html.slice(start,end),ctx);
+ const counts=[0,0,0,0];for(let id=2538;id<=5444;id++)counts[ctx.solGender2510(id)]++;
+ assert.deepEqual(counts,[1282,1347,278,0]);assert.equal(ctx.solGender2510(4502),2);assert.equal(ctx.solGender2510(2538),1);assert.equal(ctx.solGender2510(9999),0);
+ const boats=[4502,4433,4482,4050,4456,4961].map((id,i)=>({id:String(id),course:i+1,place:i+1,st:.15,entry:i+1,f:i===0?1:0}));
+ assert.equal(ctx.solGenderRace(boats),'女子6艇');assert.equal(ctx.solGenderRace(boats.map((b,i)=>i===0?{...b,id:'2538'}:b)),'男女混合');assert.equal(ctx.solGenderRace(boats.map((b,i)=>i===0?{...b,id:'9999'}:b)),'性別不明あり');
+ const map=new Map();ctx.solQCResearchAdd(map,{venue:12,boats,tech:1},{preview:{racers:{1:{start_timing:.1}}}});
+ assert.equal(map.get('住之江 女子6艇|1').win,1);assert.equal(map.get('住之江 女子個艇 女子6艇 Fあり|1').n,1);assert.equal(map.get('全国 女子個艇 Fなし|2').n,1);
+});
