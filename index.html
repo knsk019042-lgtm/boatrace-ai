@@ -1326,7 +1326,7 @@ let solQCResearchBusy=false,solQCResearchCancel=false;
 async function solQCResearchRun(){
  if(solQCResearchBusy||v21busy)return;
  const end=$('date').value||jst(),status=$('solQCResearchStatus'),out=$('solQCResearchRows'),players=$('solQCResearchPlayers');
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(end)||end>jst()){status.textContent='対象日を確認してください';return}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(end)||end>jst()){status.textContent='対象日を確認してください';return}
  const start=v7date(end,-365),map=new Map();let days=0,races=0;
  solQCResearchBusy=true;solQCResearchCancel=false;$('solQCResearchRun').disabled=true;$('solQCResearchStop').disabled=false;out.replaceChildren();players.replaceChildren();
  try{
