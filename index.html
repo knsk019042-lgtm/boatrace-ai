@@ -1320,7 +1320,7 @@ function solQCResearchAdd(map,r,raw,opts={}){
  if(r.venue===12)scopes.push('住之江全対象');
  if(qc)scopes.push('全国QC名簿女子戦');
  if(qc&&r.venue===12)scopes.push('住之江QC名簿女子戦');
- const lookup=opts.lookup||solGender2510,sexRace=solGenderRace(r.boats);
+ const lookup=opts.lookup||solGender2510,sexRace=solGenderRace(r.boats,lookup);
  if(opts.womenOnly){
   if(sexRace!=='女子6艇')return;
   scopes.length=0;scopes.push('全国 女子6艇',String(r.venue).padStart(2,'0')+'場 女子6艇','年別 '+r.date.slice(0,4)+' 女子6艇');
@@ -1328,7 +1328,7 @@ function solQCResearchAdd(map,r,raw,opts={}){
  const validST=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1;
  for(const [i,b] of r.boats.entries()){
   const ex=raw.preview?.racers?.[i+1]?.start_timing,exST=ex===null||ex===undefined||ex===''?null:Number(ex);
-  const groups=[...scopes];if(!opts.womenOnly&&lookup(b.id)===2){const f=Number.isInteger(b.f)&&b.f>=0?(b.f===0?'Fなし':'Fあり'):'F不明';groups.push('全国 女子個艇 '+f);if(r.venue===12)groups.push('住之江 女子個艇 '+f);if(sexRace==='女子6艇'||sexRace==='男女混合'){groups.push('全国 女子個艇 '+sexRace+' '+f);if(r.venue===12)groups.push('住之江 女子個艇 '+sexRace+' '+f)}}if(opts.womenOnly){const f=Number.isInteger(b.f)&&b.f>=0?(b.f===0?'Fなし':'Fあり'):'F不明';groups.push('全国 女子6艇 '+f);if(r.venue===12)groups.push('12場 女子6艇 '+f)}
+  const groups=[...scopes];if(!opts.womenOnly&&lookup(b.id)===2){const f=Number.isInteger(b.f)&&b.f>=0?(b.f===0?'Fなし':'Fあり'):'F不明';groups.push('全国 女子個艇 '+f);if(r.venue===12)groups.push('住之江 女子個艇 '+f);if(sexRace==='女子6艇'||sexRace==='男女混合'){groups.push('全国 女子個艇 '+sexRace+' '+f);if(r.venue===12)groups.push('住之江 女子個艇 '+sexRace+' '+f)}}if(opts.womenOnly){const f=Number.isInteger(b.f)&&b.f>=0?(b.f===0?'Fなし':'Fあり'):'F不明';groups.push('全国 女子6艇 '+f);groups.push(String(r.venue).padStart(2,'0')+'場 女子6艇 '+f)}
   if(!opts.womenOnly&&r.venue===12&&solQCTop12.has(Number(b.id)))groups.push('選手 '+solQCTop12.get(Number(b.id)));
   for(const scope of groups){
    const key=scope+'|'+b.course,g=map.get(key)||{scope,course:b.course,n:0,win:0,top3:0,stN:0,stSum:0,gapN:0,gapSum:0,techN:0,m:0,ms:0};
@@ -1344,7 +1344,7 @@ function solQCRosterParse(bytes){
  let start=0;
  for(let i=0;i<=bytes.length;i++){if(i<bytes.length&&bytes[i]!==10)continue;let end=i;if(end>start&&bytes[end-1]===13)end--;
   if(end>start){const id=ascii(start,start+4),sex=bytes[start+48]-48;
-   if(end-start!==416||!/^\\d{4}$/.test(id)||+id<1000||![1,2].includes(sex)||map.has(+id))throw Error('公式期別成績TXTの形式または重複を確認してください');
+   if(end-start!==416||!/^\d{4}$/.test(id)||+id<1000||![1,2].includes(sex)||map.has(+id))throw Error('公式期別成績TXTの形式または重複を確認してください');
    map.set(+id,sex);
   }start=i+1;
  }
