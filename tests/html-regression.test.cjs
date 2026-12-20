@@ -942,3 +942,23 @@ test('pooled racer F research matches courses and shrinks frozen residuals',()=>
  assert.ok(html.indexOf('if(d>=racerCut)solRacerFTrialAdd(pooledTrialMap')<html.indexOf('    solWarningRacerFAdd(racerFMap'));
  assert.match(html,/id="solRacerFPooledCSV"/);assert.match(html,/SOL_warning_racer_f_pooled_trial_/);
 });
+
+test('long ST comparison uses common cohorts, registered identity and actual adjacent courses',()=>{
+ const ctx=vm.createContext({solWarningWindowGood:x=>x.method==='履歴推定'&&x.n>=5});
+ const i=html.indexOf('// Long ST validation helpers start'),j=html.indexOf('// Long ST validation helpers end',i);
+ assert.ok(i>=0&&j>i);vm.runInContext(html.slice(i,j),ctx);
+ const m=ctx.solLongSTMetrics();
+ assert.equal(m.length,9);
+ const boats=Array.from({length:6},(_,i)=>({id:String(i+1),resultId:i+1,course:i+1,entry:i+1,st:.15}));
+ const base=boats.map((b,i)=>({lane:i+1,course:b.course,st:.15,n:0,method:'公表平均'}));
+ const rows=Array.from({length:9},(_,i)=>base.map(b=>({...b,st:i===7&&b.lane===3?.10:.15,n:i?20:0,method:i?'履歴推定':'公表平均'})));
+ ctx.solLongSTAccumulate(m,rows,boats);
+ assert.equal(m[0].n,6);assert.equal(m[0].pairs,5);assert.equal(m[0].h,0);assert.equal(m[7].h,6);
+ assert.ok(Math.abs(m[7].abs-.05)<1e-9);assert.ok(Math.abs(m[7].pairAbs-.10)<1e-9);
+ boats[2].resultId=999;ctx.solLongSTAccumulate(m,rows,boats);
+ assert.equal(m[0].n,11);assert.equal(m[0].pairs,8);
+ rows[8][0].st=null;ctx.solLongSTAccumulate(m,rows,boats);
+ assert.equal(m[0].n,15);assert.equal(m[0].pairs,10);
+ assert.match(html,/const start=v7date\(end,-60\),warm=v7date\(start,-365\)/);
+ assert.match(html,/id="solLongSTResearch"/);
+});
