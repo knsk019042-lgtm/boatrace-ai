@@ -1,0 +1,10 @@
+FROM mcr.microsoft.com/playwright:v1.66.0-noble
+WORKDIR /app
+RUN npm install --no-save --package-lock=false playwright@1.66.0
+COPY scripts/server-compact-pilot.cjs scripts/
+COPY tests/server-compact-pilot.test.cjs tests/
+RUN node --test tests/server-compact-pilot.test.cjs
+ENV SOL_WORKER_PROFILE=/var/data/sol-profile
+COPY scripts/server-compact-entrypoint.sh /usr/local/bin/sol-worker-entrypoint
+RUN chmod 0755 /usr/local/bin/sol-worker-entrypoint
+ENTRYPOINT ["/usr/local/bin/sol-worker-entrypoint"]

@@ -1,0 +1,29 @@
+# Optional paid background worker; importing and approving this Blueprint is required.
+# Existing Vercel application and Supabase remain unchanged.
+services:
+  - type: worker
+    name: sol-compact-research-worker
+    runtime: docker
+    region: singapore
+    plan: 1c-2g
+    autoDeployTrigger: "off"
+    numInstances: 1
+    dockerfilePath: ./Dockerfile.server-compact
+    dockerContext: .
+    disk:
+      name: sol-research-profile
+      mountPath: /var/data
+      sizeGB: 2
+    envVars:
+      - key: SOL_APP_URL
+        sync: false
+      - key: SOL_APP_RELEASE
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SOL_ARCHIVE_EMAIL
+        sync: false
+      - key: SOL_ARCHIVE_PASSWORD
+        sync: false
