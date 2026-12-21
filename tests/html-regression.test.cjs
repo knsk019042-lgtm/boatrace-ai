@@ -1143,3 +1143,13 @@ test('ST state trial fits regularized residuals and scores common samples',()=>{
  const groups=ctx.solStateSTMetric(),boats=[{course:1,st:.15},{course:2,st:.1}],pred=[Array(7).fill(.15),Array(7).fill(.12)];ctx.solStateSTScore(groups,boats,pred);assert.equal(groups[0].n,2);assert.equal(groups[0].pairs,1);assert.ok(Math.abs(groups[0].abs-.02)<1e-9);assert.ok(Math.abs(groups[0].pairAbs-.02)<1e-9);
  const run=html.slice(html.indexOf('async function solStateSTRun()'),html.indexOf("$('solStateSTRun').onclick"));assert.ok(run.includes('if(!evaluate){const residual='));assert.ok(run.indexOf('solStateSTFeatures(totals.get(b.id)')<run.indexOf('solStateSTMerge(totals,dayMap,1)'));assert.ok(run.includes('fits=solStateSTModels.map'));
 });
+
+
+test('G forward trial records only pre-close complete samples and evaluates shared outcomes',()=>{
+ const a=html.indexOf('// G forward research helpers start'),b=html.indexOf('// G forward research helpers end',a),ctx=vm.createContext({solWomenSTValid:x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1,solStateSTLimit:x=>Math.max(0,Math.min(.5,x)),solWomenERate:g=>({precision:g.tp+g.fp?g.tp/(g.tp+g.fp):null,recall:g.tp+g.fn?g.tp/(g.tp+g.fn):null,f1:2*g.tp+g.fp+g.fn?2*g.tp/(2*g.tp+g.fp+g.fn):null})});assert.ok(a>=0&&b>a);vm.runInContext(html.slice(a,b),ctx);
+ const ids=Array.from({length:6},(_,i)=>String(4000+i)),courses=[1,2,3,4,5,6],base=[.15,.15,.15,.15,.15,.15],g=[.15,.15,.10,.15,.15,.15];const snap=(day,now,close)=>ctx.solGForwardSnapshot(day,12,1,now,close,ids,courses,base,g);
+ assert.equal(snap('2026-12-21',100000,200000),null);assert.equal(snap('2027-01-21',100000,200000),null);assert.equal(snap('2026-12-22',200000,200000),null);assert.equal(snap('2026-12-22',100000,600000),null);
+ const r=snap('2026-12-22',100000,200000);assert.ok(r);assert.equal(ctx.solGForwardEval({r}).pending,1);r.result={ids,courses,st:g,winner:2,tech:3};const out=ctx.solGForwardEval({r});assert.equal(out.settled,1);assert.equal(out.groups[0].n,6);assert.equal(out.groups[1].pairs,5);assert.equal(out.groups[1].rankHit,1);assert.equal(out.groups[1].tp,1);assert.equal(out.groups[1].attackHit,1);assert.equal(out.groups[1].abs,0);assert.equal(ctx.solGForwardEval({r:{...r,result:{...r.result,courses:[2,1,3,4,5,6]}}}).excluded,1);
+ const beta=Array(13).fill(0);beta[1]=.02;const x=Array(13).fill(0);x[1]=1;assert.ok(Math.abs(ctx.solGForwardPredict(beta,{base:.15,x})-.17)<1e-9);
+ assert.ok(html.includes('solGForwardCapture(day,rs,m).catch'));assert.ok(html.includes('v23keys(solGForwardCut,v23min)'));
+});
