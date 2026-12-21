@@ -1,6 +1,5 @@
 // Opt-in server pilot. Run on a persistent Node 20+ host with Playwright Chromium.
 'use strict';
-const {chromium}=require('playwright');
 const {createHash}=require('node:crypto');
 const {gzipSync,gunzipSync}=require('node:zlib');
 const {setTimeout:sleep}=require('node:timers/promises');
@@ -19,7 +18,7 @@ function merge(day,old,raw,seen){
  const out=make(day);
  for(const [k,p] of Object.entries(old?.pred||{}))if(keyOK(k,day)&&validAudit(p.dailyCompactAudit,p.serverSeenAt))out.pred[k]=p;
  for(const [k,p] of Object.entries(raw?.pred||{})){
-  if(!keyOK(k,day)||out.pred[k]||!validAudit(p.dailyCompactAudit,seen))continue;
+  if(!keyOK(k,day)||out.pred[k]||!validAudit(p.dailyCompactAudit,seen)||dayOf(p.dailyCompactAudit.close)!==day)continue;
   out.pred[k]={dailyCompactAudit:p.dailyCompactAudit,serverSeenAt:seen};
  }
  for(const source of [old?.results,raw?.results])for(const [k,r] of Object.entries(source||{})){
@@ -34,6 +33,7 @@ function merge(day,old,raw,seen){
  return out;
 }
 async function run(){
+ const {chromium}=require('playwright');
  const app=new URL(process.env.SOL_APP_URL||'');
  const url=(process.env.SUPABASE_URL||'').replace(/\/$/,'');
  const key=process.env.SUPABASE_PUBLISHABLE_KEY||'',email=process.env.SOL_ARCHIVE_EMAIL,password=process.env.SOL_ARCHIVE_PASSWORD;
@@ -96,8 +96,7 @@ async function run(){
     // Read current auto-poll's records without changing any prediction rules.
     const raw=await page.evaluate(async()=>{
      if(document.hidden)throw Error('worker page is hidden');
-     // Start the normal poll in the background; read already completed predictions immediately.
-     void v7poll();
+     // The app's existing 90-second interval performs the poll; read completed records.
      return {pred:v5db.pred,results:v5db.results};
     });
     const seen=Date.now();
