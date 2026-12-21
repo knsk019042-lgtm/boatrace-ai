@@ -1135,3 +1135,11 @@ test('ST form archive accepts valid result rows without payout but rejects refun
  assert.equal(ctx.solFormArchiveEligible({status:'waiting',refundNotice:false}),true);assert.equal(ctx.solFormArchiveEligible({status:'settled',refundNotice:false}),true);assert.equal(ctx.solFormArchiveEligible({status:'waiting',refundNotice:true}),false);assert.equal(ctx.solFormArchiveEligible({status:'excluded',refundNotice:false}),false);
  const run=html.slice(html.indexOf('async function solFormRun()'),html.indexOf("$('solFormRun').onclick"));assert.ok(run.includes('solAttackResearchRace(row,d)'));assert.ok(run.includes('solFormArchiveEligible(pay)'));assert.ok(run.includes('有効なST集計対象がありません'));assert.ok(run.includes('audit.withoutPayout++'));
 });
+
+
+test('ST state trial fits regularized residuals and scores common samples',()=>{
+ const a=html.indexOf('// State ST research helpers start'),b=html.indexOf('// State ST research helpers end',a),ctx=vm.createContext({solWomenSTValid:x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1});assert.ok(a>=0&&b>a);vm.runInContext(html.slice(a,b),ctx);
+ const m=ctx.solStateSTMatrix();for(let i=0;i<1000;i++){const x=Array(13).fill(0);x[0]=1;x[1]=i%2?1:-1;ctx.solStateSTTrain(m,x,.02*x[1]);}const fit=ctx.solStateSTFit(m,[0,1]);assert.ok(Math.abs(fit[0])<1e-9);assert.ok(fit[1]>.018&&fit[1]<.02);
+ const groups=ctx.solStateSTMetric(),boats=[{course:1,st:.15},{course:2,st:.1}],pred=[Array(7).fill(.15),Array(7).fill(.12)];ctx.solStateSTScore(groups,boats,pred);assert.equal(groups[0].n,2);assert.equal(groups[0].pairs,1);assert.ok(Math.abs(groups[0].abs-.02)<1e-9);assert.ok(Math.abs(groups[0].pairAbs-.02)<1e-9);
+ const run=html.slice(html.indexOf('async function solStateSTRun()'),html.indexOf("$('solStateSTRun').onclick"));assert.ok(run.includes('if(!evaluate){const residual='));assert.ok(run.indexOf('solStateSTFeatures(totals.get(b.id)')<run.indexOf('solStateSTMerge(totals,dayMap,1)'));assert.ok(run.includes('fits=solStateSTModels.map'));
+});
