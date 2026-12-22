@@ -252,7 +252,9 @@ function scan(source){
   const {side,top,tableTop,offset}=locate(ctx);
   const time=clock(read(ctx,352,top-44,100,23,'time'));
   const close=clock(read(ctx,470,top+8,86,35,'close'));
-  const race=read(ctx,19,top+7,64,37,'race').text.match(/^(1[012]|[1-9])R?$/)?.[1]||'';
+  // Include the complete R glyph in two-digit race headers (10R–12R).
+  // Stop before the adjacent closing-time label; keep the 1–12 validation.
+  const race=read(ctx,19,top+7,91,37,'race').text.match(/^(1[012]|[1-9])R?$/)?.[1]||'';
   const rows=[];
   for(let col=0;col<3;col++){
     const first=side*3+col+1,rest=lanes.filter(i=>i!==first);
