@@ -1330,6 +1330,32 @@ function solPatternWarnings(rows){
  if(good(a)&&good(b)&&good(c)&&a.course===c.course+1&&b.course===a.course+1&&c.st-a.st>=.03-1e-9&&b.st-a.st<=.03+1e-9)out.push('4号艇の攻めに伴う5号艇浮上：試験警戒（3艇の相対ST条件）');
  return out;
 }
+// Presentation only: preserve existing warning decisions.
+function solPatternWarningDisplay(msg,rows){
+ const level=msg.includes('：強警報')?'strong':msg.includes('：警報なし')?'none':msg.includes('：警報（')?'warning':msg.includes('：注意')||msg.includes('：試験警戒')?'caution':'hold';
+ const palette={strong:['#b91c1c','#fef2f2'],warning:['#c2410c','#fff7ed'],caution:['#854d0e','#fef9c3'],none:['#166534','#f0fdf4'],hold:['#475569','#f1f5f9']};
+ let text=msg;
+ const lane=Number(msg.match(/^([345])号艇/)?.[1]);
+ if(level==='hold'&&lane&&msg.includes('履歴不足または進入変更・保留')){
+  const a=rows.find(x=>x.lane===lane),b=rows.find(x=>x.lane===lane-1),reasons=[];
+  if(!a||!b)reasons.push('比較対象艇の情報不足');
+  else{
+   if(a.course!==b.course+1)reasons.push('進入が非隣接（'+lane+'号艇 '+a.course+'コース／'+(lane-1)+'号艇 '+b.course+'コース）');
+   for(const x of [a,b]){
+    if(!Number.isFinite(x.n)||x.n<5)reasons.push(x.lane+'号艇のST履歴不足（'+(Number.isFinite(x.n)?x.n:'不明')+'走／必要5走）');
+    else if(x.method!=='履歴推定'||!Number.isFinite(x.st)||x.st<0||x.st>1)reasons.push(x.lane+'号艇のST履歴推定不可');
+   }
+  }
+  text=msg.split('：')[0]+'：判定保留（'+(reasons.join('／')||'判定条件未達')+'）';
+ }
+ return {level,text,color:palette[level][0],background:palette[level][1]};
+}
+function solPatternWarningStyle(node,display){
+ node.style.borderLeftColor=display.color;
+ node.style.backgroundColor=display.background;
+ node.style.color=display.color;
+ node.style.fontWeight='600';
+}
 // Warning-linked display candidates; legacy OCR audit remains unchanged.
 function solWarningHolePicks(q,favorite,main,rows){
  if(!Array.isArray(q?.comb)||!Array.isArray(rows))return [];
@@ -3022,7 +3048,7 @@ function solPatternDraw(q,market){
  el.replaceChildren();warn.replaceChildren();
  const add=(parent,tag,txt,cls)=>{const node=document.createElement(tag);node.textContent=txt;if(cls)node.className=cls;parent.append(node);return node;};
  if(!q||!current){add(warn,'p','レースを選択して分析してください。','muted')}
- else{try{const model=demo?null:v7models.get(current.date),rows=v58rows(current,last.preview,model?.habit?.prof,model?.context?.players);for(const msg of solPatternWarnings(rows)){const level=msg.includes('：強警報')?'strong':msg.includes('：警報なし')?'none':msg.includes('：警報（')?'warning':msg.includes('：注意')||msg.includes('：試験警戒')?'caution':'hold';const node=add(warn,'p',msg,level==='hold'?'muted':'note');const palette={strong:['#b91c1c','#fef2f2'],warning:['#c2410c','#fff7ed'],caution:['#a16207','#fefce8'],none:['#64748b','#f1f5f9']};if(palette[level]){node.style.borderLeftColor=palette[level][0];node.style.backgroundColor=palette[level][1];node.style.color='#172b3a'}}}catch(e){add(warn,'p','警報判定保留','muted')}}
+ else{try{const model=demo?null:v7models.get(current.date),rows=v58rows(current,last.preview,model?.habit?.prof,model?.context?.players);for(const msg of solPatternWarnings(rows)){const display=solPatternWarningDisplay(msg,rows);solPatternWarningStyle(add(warn,'p',display.text,'note'),display)}}catch(e){const display=solPatternWarningDisplay('警報判定保留（判定処理エラー）',[]);solPatternWarningStyle(add(warn,'p',display.text,'note'),display)}}
  if(q&&current&&!demo)solWarningEPanel(warn);
  for(const label of solPatternLabels){
   const ks=solPatternKeys(label),v=solPatternEstimate(ks,q?.comb,market?.trifecta?.odds),h=q&&current&&!demo?solPatternHistory(v5db.results,current.date,current.stadium_number,ks):null;
