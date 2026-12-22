@@ -15,3 +15,14 @@ test('free dashboard is separate and uses logged-in read-only API',()=>{
  assert.ok(html.includes("v29request('/rest/v1/sol_free_pilot_daily?"));
  assert.ok(html.includes('solServerDailyClear();solFreePilotClear();'));
 });
+
+test('payout audit displays both groups and individual settled results, and clears on missing report',()=>{
+ const nodes=new Map(),node=()=>({textContent:'',children:[],replaceChildren(){this.children=[];this.textContent='';},append(x){this.children.push(x)}});
+ const $=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)};
+ const source=html.slice(html.indexOf('function solFreePilotPayoutDraw('),html.indexOf('function solFreePilotDraw('));
+ const draw=vm.runInNewContext(source+'\nsolFreePilotPayoutDraw',{$,document:{createElement:node},v5pct:x=>(100*x).toFixed(1)+'%',v5money:x=>x+'円',venues:['','桐生'],td:(tr,v)=>tr.append(v)});
+ draw({version:1,hole:{races:1,bins:[0,0,0,1,0]},other:{races:2,bins:[2,0,0,0,0]},hole_rows:[{venue:1,race:2,win:'1-2-3',amount:10000}]});
+ assert.ok($('solFreePilotPayout').children.some(x=>x.textContent.includes('万舟発生率：対象 100.0%／対象外 0.0%')));
+ assert.deepEqual($('solFreePilotPayoutRows').children[0].children,['桐生 2R','1-2-3','10000円']);
+ draw(undefined);assert.equal($('solFreePilotPayoutRows').children.length,0);assert.equal($('solFreePilotPayout').textContent,'配当検証データ未取得');
+});
