@@ -18,3 +18,17 @@ test('fit only prior dates; produce normalized probability and prospective audit
  const r=race(day,0,false),x=a.forecast(r,close-60000);assert.ok(x);assert.equal(x.q.comb.length,120);assert.ok(Math.abs(x.q.comb.reduce((s,v)=>s+v.p,0)-1)<1e-8);assert.deepEqual(x,b.forecast(r,close-60000));assert.equal(a.forecast(r,close),null);assert.equal(a.forecast(race(day,0,true),close-60000),null);
 });
 test('reject missing day and duplicate history',()=>{assert.throws(()=>createModel(day,hist.slice(12)),/missing prior day/);assert.throws(()=>createModel(day,[...hist,hist[0]]),/duplicate/);});
+
+test('frozen ST research measures spread and relative error independently of picks',()=>{
+ const {evaluate}=require('../lib/free-slit-observation.cjs');
+ const model=createModel(day,hist),r=race(day,0,false),x=model.forecast(r,close-60000),a=x.dailyCompactAudit;
+ assert.equal(a.stResearch.boats.length,6);
+ assert.deepEqual(a.stResearch.boats.map(b=>b.predicted),x.slit.slice().sort((a,b)=>a.lane-b.lane).map(b=>b.st));
+ const result=race(day,0,true);result.result.payouts={trifecta:[{combination:'1-2-3',amount:1200}]};
+ result.result.racers[6].start_timing=.35;
+ const e=evaluate(a,result);assert.equal(e.status,'matched');assert.equal(e.actualSpread,.21);assert.equal(e.spreadClass,'narrow-wide');assert.equal(e.pairs.length,5);
+ assert.equal(evaluate({...a,stResearch:undefined},result).status,'missing-prediction');
+ result.result.racers[6].course_number=5;result.result.racers[5].course_number=6;
+ assert.equal(evaluate(a,result).status,'course-changed');
+ result.result.racers[6].number=9999;assert.equal(evaluate(a,result).status,'identity-mismatch');
+});
