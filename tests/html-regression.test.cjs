@@ -1153,3 +1153,18 @@ test('G forward trial records only pre-close complete samples and evaluates shar
  const beta=Array(13).fill(0);beta[1]=.02;const x=Array(13).fill(0);x[1]=1;assert.ok(Math.abs(ctx.solGForwardPredict(beta,{base:.15,x})-.17)<1e-9);
  assert.ok(html.includes('solGForwardCapture(day,rs,m).catch'));assert.ok(html.includes('v23keys(solGForwardCut,v23min)'));
 });
+
+test('selected exhibition auto polling follows deadline and stops on complete data',()=>{
+ const start=html.indexOf('function solExInterval('),end=html.indexOf('function solExAutoStatus(',start);
+ assert.ok(start>=0&&end>start);
+ const sb={solExCounts:r=>({ex:r.ex}),solExFallback:r=>r.fallback};
+ vm.createContext(sb);vm.runInContext(html.slice(start,end),sb);
+ for(const [minutes,ms] of [[16,0],[15,30000],[8,30000],[7,15000],[1,15000],[0,0],[-1,0]])assert.equal(sb.solExInterval(minutes*60000,0),ms);
+ assert.equal(sb.solExInterval(NaN,0),0);
+ assert.equal(sb.solExPublicComplete({ex:5},true),false);
+ assert.equal(sb.solExPublicComplete({ex:6},false),false);
+ assert.equal(sb.solExPublicComplete({ex:6,fallback:true},false),true);
+ assert.equal(sb.solExPublicComplete({ex:6},true),true);
+ assert.match(html,/id="solExAutoStatus"/);
+ assert.match(html,/if\(current!==r\|\|solExKey\(current\)!==key\|\|!v5pre\(r\)\)return/);
+});
