@@ -2,7 +2,7 @@
 // Research only. No prediction, purchase or production persistence changes.
 const {v5result}=require('../lib/free-compact-audit.cjs');
 const PAIRS=[[3,2],[4,3],[5,4]];
-const num=x=>x===null||x===undefined||x===''?null:Number(x);
+const num=x=>typeof x==='number'||typeof x==='string'&&x.trim()!==''?Number(x):null;
 const validST=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1;
 const validCourse=x=>Number.isInteger(x)&&x>=1&&x<=6;
 const raceKey=r=>[r.date,Number(r.stadium_number),Number(r.race_number)].join('/');
@@ -15,7 +15,7 @@ function capture(r,forecast,mode){
  return {version:1,mode,key:raceKey(r),time:a.time,close:a.close,hole:a.hole.slice(),boats:rows.map(x=>({lane:x.lane,course:x.course,st:validST(x.st)?x.st:null,method:x.method,n:x.n,id:r.racers?.[x.lane]?.number??null}))};
 }
 function compare(snapshot,r){
- if(!snapshot||snapshot.key!==raceKey(r)||snapshot.close!==Date.parse(String(r.closed_at||'').replace(' ','T')+'+09:00'))return null;
+ if(!snapshot||snapshot.version!==1||!Array.isArray(snapshot.boats)||snapshot.boats.length!==6||new Set(snapshot.boats.map(b=>b.lane)).size!==6||!snapshot.boats.every(b=>validCourse(b.lane)&&validCourse(b.course))||!Array.isArray(snapshot.hole)||snapshot.key!==raceKey(r)||snapshot.close!==Date.parse(String(r.closed_at||'').replace(' ','T')+'+09:00'))return null;
  const result=v5result(r);
  if(result.status!=='settled'||result.resultKind!=='ordinary')return null;
  const boats=snapshot.boats.map(p=>{
@@ -35,7 +35,10 @@ function compare(snapshot,r){
  });
  const warnings=pairs.filter(x=>x.warned);
  const warningStatus=!warnings.length?'none':warnings.some(x=>x.actualWarning===true)?'confirmed':warnings.every(x=>x.comparable)?'not-confirmed':'unknown';
- return {key:snapshot.key,mode:snapshot.mode,hole:snapshot.hole.length>0,holeHit:snapshot.hole.length?snapshot.hole.includes(result.win):null,actualOrder:result.win,warningStatus,boats,pairs};
+ const eligible=boats.every(b=>validST(b.st)&&validST(b.actualST)&&b.course===b.actualCourse);
+ const fastest=field=>{const min=Math.min(...boats.map(b=>b[field]));return boats.filter(b=>Math.abs(b[field]-min)<1e-9).map(b=>b.lane);};
+ const fastestMatch=eligible?fastest('st').some(l=>fastest('actualST').includes(l)):null;
+ return {key:snapshot.key,mode:snapshot.mode,hole:snapshot.hole.length>0,holeHit:snapshot.hole.length?snapshot.hole.includes(result.win):null,actualOrder:result.win,warningStatus,fastestMatch,boats,pairs};
 }
 function summarize(rows){
  const errors=rows.flatMap(x=>x.boats.map(b=>b.error).filter(Number.isFinite));
@@ -43,7 +46,8 @@ function summarize(rows){
  const tp=pairs.filter(x=>x.warned&&x.actualWarning).length,fp=pairs.filter(x=>x.warned&&!x.actualWarning).length,fn=pairs.filter(x=>!x.warned&&x.actualWarning).length,tn=pairs.length-tp-fp-fn;
  const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
  const hole=rows.filter(x=>x.hole);
- return {races:rows.length,boatSTCompared:errors.length,maeSeconds:mean(errors.map(Math.abs)),relativeSTMaeSeconds:mean(pairs.map(x=>Math.abs(x.actual-x.predicted))),pairsCompared:pairs.length,warningPairs:{tp,fp,fn,tn,precision:tp+fp?tp/(tp+fp):null,recall:tp+fn?tp/(tp+fn):null},holeRaces:hole.length,holeWarningStatus:Object.fromEntries(['confirmed','not-confirmed','unknown','none'].map(k=>[k,hole.filter(x=>x.warningStatus===k).length])),holeHit:hole.filter(x=>x.holeHit).length};
+ const fastest=rows.filter(x=>typeof x.fastestMatch==='boolean');
+ return {races:rows.length,boatSTCompared:errors.length,fastestCompared:fastest.length,fastestMatchRate:mean(fastest.map(x=>Number(x.fastestMatch))),maeSeconds:mean(errors.map(Math.abs)),relativeSTMaeSeconds:mean(pairs.map(x=>Math.abs(x.actual-x.predicted))),pairsCompared:pairs.length,warningPairs:{tp,fp,fn,tn,precision:tp+fp?tp/(tp+fp):null,recall:tp+fn?tp/(tp+fn):null},holeRaces:hole.length,holeWarningStatus:Object.fromEntries(['confirmed','not-confirmed','unknown','none'].map(k=>[k,hole.filter(x=>x.warningStatus===k).length])),holeHit:hole.filter(x=>x.holeHit).length};
 }
 async function replay(day){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day+'T00:00:00Z'))||new Date(Date.parse(day+'T00:00:00Z')).toISOString().slice(0,10)!==day||day>=new Date(Date.now()+9*3600000).toISOString().slice(0,10))throw Error('completed historical day required');
