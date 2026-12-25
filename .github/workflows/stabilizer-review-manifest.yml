@@ -1,0 +1,77 @@
+name: Stabilizer source review manifest
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-review-manifest.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-targeted-diagnostics
+          run-id: 51864206495
+          github-token: ${{ github.token }}
+          path: input
+      - name: Audit source-review priorities without network requests
+        run: |
+          cat > review.cjs <<'NODE'
+          const fs=require('node:fs');
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const valid=r=>r.settled&&!r.incident&&['present-candidate','absent-display-candidate'].includes(r.candidate)&&[1200,1800].includes(r.distance)&&Number.isFinite(r.wind)&&Number.isFinite(r.wave)&&r.windDirection!=null&&Array.isArray(r.boats)&&r.boats.length===6&&new Set(r.boats.map(b=>b.id)).size===6&&new Set(r.boats.map(b=>b.course)).size===6&&r.boats.every(b=>Number.isInteger(b.id)&&Number.isInteger(b.course)&&b.course>=1&&b.course<=6&&Number.isInteger(b.st)&&b.st>=0&&b.st<=100);
+          function manifest(rows){
+           const byKey=new Map(), groups=new Map(), venueGroups=new Map();
+           const add=(map,k,v)=>{if(!map.has(k))map.set(k,[]);map.get(k).push(v)};
+           for(const r of rows){
+            if(!valid(r))continue;
+            const k=key(r);if(byKey.has(k))throw Error('duplicate '+k);
+            byKey.set(k,r);
+            const common=[r.venue,r.distance,r.date.slice(5,7),r.windDirection].join('/');
+            add(venueGroups,common+'/'+r.wind+'/'+r.wave,r);
+            for(const b of r.boats)add(groups,[b.id,b.course,common].join('/'),r);
+           }
+           const races=new Map(), comparisons=[];
+           for(const [stratum,g] of groups)for(const p of g.filter(r=>r.candidate==='present-candidate'))for(const a of g.filter(r=>r.candidate==='absent-display-candidate')){
+            if(Math.abs(p.wind-a.wind)>1||Math.abs(p.wave-a.wave)>1)continue;
+            const exact=p.wind===a.wind&&p.wave===a.wave;
+            comparisons.push({stratum,present:key(p),absent:key(a),exact});
+            for(const r of [p,a]){
+             const k=key(r);if(!races.has(k)){
+              const params='?rno='+r.race+'&jcd='+String(r.venue).padStart(2,'0')+'&hd='+r.date.replaceAll('-','');
+              races.set(k,{key:k,candidate:r.candidate,distance:r.distance,wind:r.wind,wave:r.wave,windDirection:r.windDirection,result:'https://www.boatrace.jp/owpc/pc/race/raceresult'+params,before:'https://www.boatrace.jp/owpc/pc/race/beforeinfo'+params,exactLinks:0,nearOnlyLinks:0,review:'pending'});
+             }
+             races.get(k)[exact?'exactLinks':'nearOnlyLinks']++;
+            }
+           }
+           const raceReview=[...races.values()].sort((a,b)=>b.exactLinks-a.exactLinks||b.nearOnlyLinks-a.nearOnlyLinks||a.key.localeCompare(b.key));
+           const venueOverlap=[...venueGroups.entries()].map(([stratum,g])=>({stratum,present:g.filter(r=>r.candidate==='present-candidate').length,absent:g.filter(r=>r.candidate==='absent-display-candidate').length})).filter(x=>x.present&&x.absent);
+           return {summary:{eligibleRaces:byKey.size,reviewRaces:raceReview.length,exactComparisons:comparisons.filter(x=>x.exact).length,nearOnlyComparisons:comparisons.filter(x=>!x.exact).length,venueWeatherOverlapStrata:venueOverlap.length},raceReview,comparisons,venueOverlap,warning:'Comparison links are not independent samples. Labels are unreviewed candidates. No ST or win-rate effect estimates.'};
+          }
+          if(require.main===module){
+           const assert=require('node:assert/strict');
+           const p={date:'2025-12-26',venue:24,race:1,settled:true,incident:false,candidate:'present-candidate',distance:1800,wind:5,wave:4,windDirection:1,boats:Array.from({length:6},(_,i)=>({id:1000+i,course:i+1,st:15}))};
+           const a={...p,date:'2025-12-27',candidate:'absent-display-candidate'};
+           const b=manifest([p,a]);assert.equal(b.summary.reviewRaces,2);assert.equal(b.summary.exactComparisons,6);assert.equal(b.summary.venueWeatherOverlapStrata,1);
+           assert.equal(manifest([p,{...a,wind:4}]).summary.nearOnlyComparisons,6);
+           assert.equal(manifest([p,{...a,wind:3}]).summary.reviewRaces,0);
+           assert.equal(manifest([p,{...a,candidate:'unknown'}]).summary.reviewRaces,0);
+           assert.throws(()=>manifest([p,p]));
+           const m=process.argv[2]?manifest(JSON.parse(fs.readFileSync(process.argv[2],'utf8'))):b;
+           fs.writeFileSync('review-manifest.json',JSON.stringify(m,null,2));console.log(JSON.stringify(m.summary));
+          }
+          module.exports={manifest};
+          NODE
+          node review.cjs input/cumulative-targeted.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-source-review-manifest
+          path: review-manifest.json
+          retention-days: 30
