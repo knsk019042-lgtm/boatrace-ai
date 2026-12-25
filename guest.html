@@ -1,0 +1,32 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive"><title>SOL BOAT AI | 招待版</title><style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f8;color:#123047;font:16px system-ui,sans-serif}header{background:#0b3650;color:#fff;padding:20px}main{max-width:680px;margin:auto;padding:16px}section{background:white;border:1px solid #d1dce3;border-radius:16px;padding:16px;margin:12px 0}h1,h2{margin:0 0 10px}label{display:block;font-weight:650;margin:12px 0}select,button{display:block;width:100%;min-height:44px;font:inherit;padding:9px;border:1px solid #b5c4cf;border-radius:8px;background:white;color:inherit}button{background:#00678d;color:white;border:0;font-weight:bold;margin-top:12px}small,p{line-height:1.6}.muted{color:#546d7b}.picks{display:flex;gap:8px;flex-wrap:wrap}.picks span{background:#eef6f9;border-radius:7px;padding:9px 12px;font-size:20px;font-weight:bold}.hidden,[hidden]{display:none!important}#expiry{font-variant-numeric:tabular-nums}
+</style></head><body><header><h1>SOL BOAT AI</h1><small>友達専用・7日間招待版</small></header><main><section><b id="expiry">招待を確認しています</b><p id="status" role="status">接続中…</p></section><div id="content" hidden><section><h2>予想</h2><label>開催場<select id="venue"></select></label><label>レース<select id="race"></select></label><button type="button" id="refresh">最新情報を取得</button><p class="muted" id="raceInfo"></p></section><section id="forecast"><h2>3連単 本命4点</h2><div class="picks" id="mainPicks"></div><h2 style="margin-top:20px">穴予想</h2><div class="picks" id="holePicks"></div><p class="muted" id="predictionNote">締切前のサーバー記録を表示します。予想・結果を保証するものではありません。投票機能はありません。</p></section></div></main><script>
+'use strict';
+const $=id=>document.getElementById(id);
+const venueNames=['','桐生','戸田','江戸川','平和島','多摩川','浜名湖','蒲郡','常滑','津','三国','びわこ','住之江','尼崎','鳴門','丸亀','児島','宮島','徳山','下関','若松','芦屋','福岡','唐津','大村'];
+const token=new URLSearchParams(location.hash.slice(1)).get('invite')||'';
+let cfg=null,rows=[],deadline=0,anchor=0,base=0,busy=false,terminal=false,lastOk=0;
+const now=()=>base+performance.now()-anchor;
+const fmt=v=>new Date(v).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function lock(message,final=false){$('content').hidden=true;$('status').textContent=message;rows=[];$('mainPicks').replaceChildren();$('holePicks').replaceChildren();if(final){terminal=true;$('expiry').textContent='利用できません'}}
+function pickText(id,a,empty){const el=$(id);el.replaceChildren();if(!Array.isArray(a)||!a.length){el.textContent=empty;return}for(const v of a){if(typeof v!=='string'||! /^[1-6]-[1-6]-[1-6]$/.test(v))continue;const x=document.createElement('span');x.textContent=v;el.append(x)}}
+function opt(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o)}
+function drawVenues(){const old=$('venue').value;$('venue').replaceChildren();const list=[...new Set(rows.map(r=>r.venue))];for(const v of list)opt($('venue'),v,venueNames[v]||String(v));if(list.includes(Number(old)))$('venue').value=old;drawRaces()}
+function drawRaces(){const old=$('race').value;$('race').replaceChildren();const list=rows.filter(r=>r.venue===Number($('venue').value));for(const r of list)opt($('race'),r.race,r.race+'R　'+fmt(r.close_at).split(' ')[1]+(Array.isArray(r.main)?'　予想あり':''));if(list.some(r=>r.race===Number(old)))$('race').value=old;draw()}
+function draw(){const r=rows.find(x=>x.venue===Number($('venue').value)&&x.race===Number($('race').value));if(!r||Date.parse(r.close_at)<=now()){$('raceInfo').textContent='現在表示できる締切前レースはありません。';pickText('mainPicks',null,'—');pickText('holePicks',null,'—');return}$('raceInfo').textContent='締切予定 '+fmt(r.close_at)+' ／ サーバー自動予想';pickText('mainPicks',r.main,'展示・予想準備中');pickText('holePicks',r.hole,Array.isArray(r.main)?'候補なし':'—')}
+async function refresh(){if(busy||terminal||document.hidden)return;if(!/^[a-f0-9]{64}$/.test(token)){lock('有効な招待URLから開いてください。',true);return}busy=true;try{
+ if(!cfg){const r=await fetch('/api/cloud-config',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error();cfg=await r.json();if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(cfg.url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(cfg.key))throw Error()}
+ const sent=performance.now(),r=await fetch(cfg.url+'/functions/v1/sol-guest-access',{method:'POST',headers:{apikey:cfg.key,'Content-Type':'application/json'},body:JSON.stringify({action:'open',token}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)}),x=await r.json();
+ if(['expired','revoked','invalid'].includes(x.status)){lock(x.status==='expired'?'7日間の利用期限が終了しました。':x.status==='revoked'?'この招待は停止されました。':'無効な招待URLです。',true);return}
+ if(!r.ok||x.status!=='ok'||!Array.isArray(x.races)||!Number.isFinite(Date.parse(x.server_now))||!Number.isFinite(Date.parse(x.expires_at)))throw Error();
+ base=Date.parse(x.server_now)+(performance.now()-sent);anchor=performance.now();deadline=Date.parse(x.expires_at);lastOk=anchor;
+ if(now()>=deadline){lock('7日間の利用期限が終了しました。',true);return}
+ rows=x.races.filter(r=>Number.isInteger(r.venue)&&r.venue>=1&&r.venue<=24&&Number.isInteger(r.race)&&r.race>=1&&r.race<=12&&Date.parse(r.close_at)>now());
+ $('status').textContent='招待有効・締切前の予想のみ';$('content').hidden=false;drawVenues();tick();
+ }catch{lock('接続を確認できません。最新情報を再取得してください。');$('refresh').disabled=false;}finally{busy=false}}
+function tick(){if(terminal||!deadline)return;const left=deadline-now();if(left<=0){lock('7日間の利用期限が終了しました。',true);return}const m=Math.floor(left/60000);$('expiry').textContent='残り '+Math.floor(m/1440)+'日 '+Math.floor(m%1440/60)+'時間 '+m%60+'分（'+fmt(deadline)+'まで）';if(!$('content').hidden){if(performance.now()-lastOk>90000){lock('招待の確認中です。');return}draw()}}
+$('venue').onchange=drawRaces;$('race').onchange=draw;$('refresh').onclick=refresh;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){$('content').hidden=true}else refresh()});
+window.addEventListener('pageshow',refresh);window.addEventListener('pagehide',()=>{$('content').hidden=true});
+setInterval(tick,1000);setInterval(refresh,45000);refresh();
+</script></body></html>
