@@ -31,8 +31,9 @@ Deno.serve(async req=>{
   if(!user.ok)return reply({status:'forbidden'},401);
   const u=await user.json();if(!uuid(u.id))return reply({status:'forbidden'},403);
   if(b.action==='issue'){
+   if(typeof b.label!=='string'||!b.label.trim()||b.label.trim().length>40)return reply({status:'invalid'},400);
    const token=hex(crypto.getRandomValues(new Uint8Array(32)));
-   const result=await rpc('sol_guest_issue',{p_owner:u.id,p_hash:await hash(token)});
+   const result=await rpc('sol_guest_issue',{p_owner:u.id,p_hash:await hash(token),p_label:b.label.trim()});
    return reply(result.status==='ok'?{...result,token}:result,result.status==='ok'?200:403);
   }
   if(b.action==='revoke'&&!uuid(b.id))return reply({status:'invalid'},400);
