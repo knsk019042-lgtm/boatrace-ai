@@ -25,18 +25,24 @@ async function retrieve(x,type,fetcher,makeSignal){
   return {url:u,...inspect(await r.text(),type)};
  }catch(e){return {url:u,status:'unknown',reason:'fetch failed: '+String(e?.cause?.code||e?.name||'Error').slice(0,60)};}
 }
+async function retrieveWithRetry(x,type,fetcher,makeSignal,pause){
+ const first=await retrieve(x,type,fetcher,makeSignal);
+ if(type!=='raceresult'||!/^fetch failed: (?:TimeoutError|UND_ERR_CONNECT_TIMEOUT|ETIMEDOUT)$/.test(first.reason||''))return {...first,attempts:1};
+ await pause(3000);
+ return {...await retrieve(x,type,fetcher,makeSignal),attempts:2,firstReason:first.reason};
+}
 function combine(a,b){
  if(a.status==='cancelled'||b.status==='cancelled')return 'cancelled';
  if(a.status===b.status&&a.distance===b.distance&&['present-candidate','absent-display-candidate'].includes(a.status))return a.status;
  return 'unknown';
 }
-async function pilot(list,{fetcher=fetch,pause=ms=>new Promise(r=>setTimeout(r,ms)),makeSignal=()=>AbortSignal.timeout(10000)}={}){
+async function pilot(list,{fetcher=fetch,pause=ms=>new Promise(r=>setTimeout(r,ms)),makeSignal=()=>AbortSignal.timeout(15000)}={}){
  if(!Array.isArray(list)||!list.length||list.length>12||!list.every(valid))throw Error('pilot requires 1–12 explicit race identities');
  if(new Set(list.map(x=>url(x,'raceresult'))).size!==list.length)throw Error('duplicate race');
  const rows=[];
  for(const x of list){
-  const a=await retrieve(x,'raceresult',fetcher,makeSignal);await pause(1500);
-  const b=await retrieve(x,'beforeinfo',fetcher,makeSignal);await pause(1500);
+  const a=await retrieveWithRetry(x,'raceresult',fetcher,makeSignal,pause);await pause(1500);
+  const b=await retrieveWithRetry(x,'beforeinfo',fetcher,makeSignal,pause);await pause(1500);
   rows.push({...x,observedAt:new Date().toISOString(),status:combine(a,b),result:a,preview:b,reviewRequired:true});
  }
  return {kind:'stabilizer-candidate-pilot-v1',rows};
@@ -45,5 +51,5 @@ module.exports={inspect,combine,pilot,url};
 if(require.main===module){
  const fs=require('node:fs');
  if(process.argv.length!==3)throw Error('Usage: node scripts/stabilizer-label-pilot.cjs races.json');
- pilot(JSON.parse(fs.readFileSync(process.argv[2],'utf8'))).then(x=>console.log(JSON.stringify(x,null,2))).catch(e=>{console.error(e.message);process.exitCode=1});
+ pilot(JSON.parse(fs.readFileSync(process.argv[2],'utf8'))).then(x=>{for(const r of x.rows)console.error(r.date,r.venue,r.race,'result:',r.result.status,r.result.attempts,r.result.reason||'', 'preview:',r.preview.status,r.preview.attempts,r.preview.reason||'');console.log(JSON.stringify(x,null,2))}).catch(e=>{console.error(e.message);process.exitCode=1});
 }
