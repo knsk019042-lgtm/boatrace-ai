@@ -78,9 +78,51 @@ jobs:
           const totals={};
           for(const g of groups){const t=totals[g.distance]??={strata:0,present:0,absent:0};t.strata++;t.present+=g.present;t.absent+=g.absent;}
           console.log('In-course comparison sample coverage',JSON.stringify({groups,totals,warning:'No win-rate estimate; provisional labels and selected sample.'}));
+          const rows=JSON.parse(fs.readFileSync('input/cumulative-targeted.json','utf8'));
+          const selected=new Set(groups.map(g=>g.stratum));
+          const groupKey=r=>[r.venue,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');
+          const count=(o,k)=>o[k]=(o[k]||0)+1;
+          function balance(rows,selected){
+            const counts={present:{races:0,grade:{},missingGrade:0},absent:{races:0,grade:{},missingGrade:0}};
+            const byGrade=new Map(),byField=new Map(),seen=new Set();
+            for(const r of rows){
+              if(!selected.has(groupKey(r))||!r.settled||r.incident||!['present-candidate','absent-display-candidate'].includes(r.candidate)||r.boats?.length!==6||new Set(r.boats.map(b=>b.course)).size!==6||r.boats.some(b=>!Number.isInteger(b.course)||b.course<1||b.course>6))continue;
+              const id=[r.date,r.venue,r.race].join('/');if(seen.has(id))throw Error('duplicate race '+id);seen.add(id);
+              const side=r.candidate==='present-candidate'?'present':'absent';
+              const g=r.boats.find(b=>b.course===1)?.grade;
+              const known=x=>Number.isInteger(x)&&x>0;
+              const c=counts[side];c.races++;
+              if(!known(g)){c.missingGrade++;continue}
+              count(c.grade,String(g));
+              const k=groupKey(r)+'/'+g;
+              if(!byGrade.has(k))byGrade.set(k,{present:0,absent:0});
+              byGrade.get(k)[side]++;
+              if(!r.boats.every(b=>known(b.grade)))continue;
+              const field=r.boats.slice().sort((a,b)=>a.course-b.course).map(b=>b.grade).join('/');
+              const fk=groupKey(r)+'/'+field;
+              if(!byField.has(fk))byField.set(fk,{present:0,absent:0});
+              byField.get(fk)[side]++;
+            }
+            const overlap=m=>{const x=[...m.values()].filter(g=>g.present&&g.absent);return {strata:x.length,present:x.reduce((s,g)=>s+g.present,0),absent:x.reduce((s,g)=>s+g.absent,0)}};
+            return {counts,sameInGrade:overlap(byGrade),sameAllCourseGrades:overlap(byField),warning:'Raw archive grade codes; grade is only a proxy for ability, no win-rate or causal estimate; unreviewed labels.'};
+          }
+          const assert=require('node:assert/strict');
+          const p={date:'2025-12-26',venue:24,race:1,settled:true,incident:false,candidate:'present-candidate',distance:1800,wind:5,wave:4,windDirection:1,boats:Array.from({length:6},(_,i)=>({course:i+1,grade:1}))};
+          const a={...p,date:'2025-12-27',candidate:'absent-display-candidate'};
+          const test=new Set([groupKey(p)]);
+          assert.equal(balance([p,a],test).sameAllCourseGrades.strata,1);
+          const q={...a,boats:a.boats.map(b=>({...b,grade:b.course===2?2:1}))};
+          assert.equal(balance([p,q],test).sameInGrade.strata,1);
+          assert.equal(balance([p,q],test).sameAllCourseGrades.strata,0);
+          assert.equal(balance([p,{...a,boats:a.boats.map(b=>({...b,grade:null}))}],test).counts.absent.missingGrade,1);
+          const report=balance(rows,selected);
+          fs.writeFileSync('grade-balance.json',JSON.stringify(report,null,2));
+          console.log('Grade balance',JSON.stringify(report));
           NODE
       - uses: actions/upload-artifact@v4
         with:
           name: stabilizer-source-review-manifest
-          path: review-manifest.json
+          path: |
+            review-manifest.json
+            grade-balance.json
           retention-days: 30
