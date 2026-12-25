@@ -44,3 +44,5 @@ jobs:
         run: node --test tests/guest-isolation.test.cjs
       - name: Test 30 concurrent guests against disposable PostgreSQL
         run: python3 tests/guest-concurrency.py
+      - name: Verify guest-only deployment assets and endpoints
+        run: node --test tests/guest-site.test.cjs
