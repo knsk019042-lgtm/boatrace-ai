@@ -1,0 +1,92 @@
+name: Stabilizer stratified batch research
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-batch-research.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: stabilizer-research-pilot
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Select at most twelve historical races, balanced by venue and weather
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {merge}=require('./scripts/stabilizer-join.cjs');
+          (async()=>{
+            // Exploratory dates, not a representative sample or an independent test.
+            const dates=['2024-09-25','2024-12-28','2025-12-14','2025-12-26','2025-12-27','2020-12-26','2021-12-26','2022-12-26','2023-12-26'];
+            const days=[],coverage=[];
+            for(const d of dates){
+              const suffix='/v1/'+d.slice(0,4)+'/'+d.replaceAll('-','')+'.json';
+              let data=null;
+              for(const root of ['api','api-archive','api-mirror']){
+                try{
+                  const res=await fetch('https://boatraceopenapi.github.io/'+root+suffix,{redirect:'error',signal:AbortSignal.timeout(12000)});
+                  if(!res.ok)continue;
+                  const j=await res.json();
+                  if(!j.programs?.stadiums)continue;
+                  const races=Object.values(j.programs.stadiums).flatMap(v=>Object.values(v.races||{}));
+                  if(!races.length||races.some(r=>r.date!==d))continue;
+                  data=j;break;
+                }catch(e){/* record missing date, not zero races */}
+              }
+              coverage.push({date:d,available:!!data});
+              if(data)days.push(data);
+            }
+            const joined=merge(days,[]);
+            const previous=new Set(['2025-12-26/24/1','2025-12-27/24/1','2024-12-28/17/6','2025-12-14/15/9','2024-09-25/3/9','2025-12-26/24/2','2025-12-27/24/2','2025-12-26/24/3']);
+            const id=r=>[r.date,r.venue,r.race].join('/');
+            const eligible=joined.rows.filter(r=>!previous.has(id(r))&&!r.incident&&r.wind!==null&&r.wave!==null&&r.windDirection!==null&&r.winningCourse!==null&&r.distance!==null);
+            const byVenue=new Map();
+            for(const r of eligible){if(!byVenue.has(r.venue))byVenue.set(r.venue,[]);byVenue.get(r.venue).push(r)}
+            const pairs=[];
+            for(const [venue,rs] of byVenue){
+              const rough=rs.filter(r=>r.wind>=5||r.wave>=5).sort((a,b)=>b.wind+b.wave-a.wind-a.wave||id(a).localeCompare(id(b)));
+              const calm=rs.filter(r=>r.wind<=3&&r.wave<=3).sort((a,b)=>id(a).localeCompare(id(b)));
+              if(rough.length&&calm.length)pairs.push({venue,rough:rough[0],calm:calm[0]});
+            }
+            // Prioritize venues not yet visited; keep both weather strata when possible.
+            const seen=new Set([3,15,17,24]);
+            pairs.sort((a,b)=>Number(seen.has(a.venue))-Number(seen.has(b.venue))||a.venue-b.venue);
+            const picked=pairs.slice(0,6).flatMap(x=>[x.rough,x.calm]);
+            fs.writeFileSync('batch-races.json',JSON.stringify(picked.map(r=>({date:r.date,venue:r.venue,race:r.race})),null,2));
+            fs.writeFileSync('batch-archive.json',JSON.stringify({coverage,diagnostics:joined.diagnostics,eligible:eligible.length,pairsAvailable:pairs.length,rows:picked},null,2));
+            console.log('Archive coverage',JSON.stringify(coverage),'eligible',eligible.length,'paired venues',pairs.length,'selected',picked.length);
+            if(!picked.length)throw Error('No eligible weather pairs');
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - name: Collect candidate labels, no automatic review
+        run: |
+          node scripts/stabilizer-label-pilot.cjs batch-races.json > batch-labels.json
+          node <<'NODE'
+          const fs=require('node:fs');
+          const a=require('./batch-archive.json'), b=require('./batch-labels.json');
+          const id=r=>[r.date,r.venue,r.race].join('/');
+          const labels=new Map(b.rows.map(r=>[id(r),r]));
+          const rows=a.rows.map(r=>{const e=labels.get(id(r));const candidate=e&&e.result.distance===r.distance&&e.preview.distance===r.distance?e.status:'unknown';return {...r,label:'unknown',candidate,evidence:e||null,reviewRequired:true}});
+          const counts={};for(const r of rows)counts[r.candidate]=(counts[r.candidate]||0)+1;
+          const report={kind:'stabilizer-exploratory-batch-v1',coverage:a.coverage,eligible:a.eligible,counts,rows,warning:'Weather-stratified exploratory sample. Candidate labels require review. No prediction or causal inference.'};
+          fs.writeFileSync('batch-joined-candidates.json',JSON.stringify(report,null,2));
+          console.log('Candidate status counts',JSON.stringify(counts));
+          NODE
+      - name: Preserve results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-batch-diagnostics
+          path: |
+            batch-races.json
+            batch-archive.json
+            batch-labels.json
+            batch-joined-candidates.json
+          retention-days: 30
