@@ -1,19 +1,76 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive"><title>SOL BOAT AI | 招待版</title><style>
-*{box-sizing:border-box}body{margin:0;background:#edf3f8;color:#123047;font:16px system-ui,sans-serif}header{background:#0b3650;color:#fff;padding:20px}main{max-width:680px;margin:auto;padding:16px}section{background:white;border:1px solid #d1dce3;border-radius:16px;padding:16px;margin:12px 0}h1,h2{margin:0 0 10px}label{display:block;font-weight:650;margin:12px 0}select,button{display:block;width:100%;min-height:44px;font:inherit;padding:9px;border:1px solid #b5c4cf;border-radius:8px;background:white;color:inherit}button{background:#00678d;color:white;border:0;font-weight:bold;margin-top:12px}small,p{line-height:1.6}.muted{color:#546d7b}.picks{display:flex;gap:8px;flex-wrap:wrap}.picks span{background:#eef6f9;border-radius:7px;padding:9px 12px;font-size:20px;font-weight:bold}.hidden,[hidden]{display:none!important}#expiry{font-variant-numeric:tabular-nums}
-</style></head><body><header><h1>SOL BOAT AI</h1><small>友達専用・7日間招待版</small></header><main><section><b id="expiry">招待を確認しています</b><p id="status" role="status">接続中…</p></section><div id="content" hidden><section><h2>予想</h2><label>開催場<select id="venue"></select></label><label>レース<select id="race"></select></label><button type="button" id="refresh">最新情報を取得</button><p class="muted" id="raceInfo"></p></section><section id="forecast"><h2>3連単 本命4点</h2><div class="picks" id="mainPicks"></div><h2 style="margin-top:20px">穴予想</h2><div class="picks" id="holePicks"></div><p class="muted" id="predictionNote">締切前のサーバー記録を表示します。予想・結果を保証するものではありません。投票機能はありません。</p></section></div></main><script>
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive"><title>SOL BOAT AI | 招待版</title><style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f8;color:#123047;font:16px system-ui,sans-serif}header{background:#0b3650;color:#fff;padding:20px}main{max-width:680px;margin:auto;padding:12px}section{background:white;border:1px solid #d1dce3;border-radius:14px;padding:14px;margin:12px 0}h1,h2{margin:0 0 10px}h2{font-size:19px}label{display:block;font-weight:650;margin:12px 0}select,button,textarea{display:block;width:100%;min-height:44px;font:inherit;padding:9px;border:1px solid #b5c4cf;border-radius:8px;background:white;color:inherit}button{background:#00678d;color:white;border:0;font-weight:bold;margin-top:10px;cursor:pointer}button:disabled{opacity:.45}small,p{line-height:1.5}.muted{color:#546d7b;font-size:13px}.picks{display:flex;gap:8px;flex-wrap:wrap}.picks span{background:#eef6f9;border-radius:7px;padding:9px 12px;font-size:18px;font-weight:bold}.picks small{display:block;font-size:12px;font-weight:normal}.hidden,[hidden]{display:none!important}#expiry{font-variant-numeric:tabular-nums}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}th,td{padding:8px 5px;text-align:center;border-bottom:1px solid #e1e9ed}td:nth-child(2){text-align:left}.lane{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:1px solid #bbc9d0;border-radius:4px;font-weight:bold}.b1{background:#fff;color:#122b3c}.b2{background:#20262c;color:white}.b3{background:#cb3539;color:white}.b4{background:#2868b8;color:white}.b5{background:#f5dd35;color:#192b32}.b6{background:#27854b;color:white}.slitRow{display:grid;grid-template-columns:30px 1fr 54px;align-items:center;gap:8px;margin:10px 0;font-variant-numeric:tabular-nums}.track{height:26px;position:relative;background:repeating-linear-gradient(to right,#f1f6f9 0,#f1f6f9 calc(25% - 1px),#c8d7df calc(25% - 1px),#c8d7df 25%);border-left:2px solid #8aa4b3;border-radius:3px}.track .lane{position:absolute;top:1px;transform:translateX(-50%)}.axis{display:flex;justify-content:space-between;font-size:11px;color:#546d7b;margin-left:38px;margin-right:54px}.ocrRow{display:grid;grid-template-columns:65px 1fr 80px 24px;gap:4px;align-items:center;padding:4px}.ocrRow input:not([type=checkbox]){width:100%}.ocrAlert{background:#fff0ed}details{margin:12px 0}summary{cursor:pointer;font-weight:650}#ocrHeads input{max-width:100%}
+</style></head><body><header><h1>SOL BOAT AI</h1><small>友達専用・7日間招待版</small></header><main>
+<section><b id="expiry">招待を確認しています</b><p id="status" role="status">接続中…</p><button id="retry" type="button">再接続</button></section>
+<div id="content" hidden><section><h2>レース選択</h2><label>開催場<select id="venue"></select></label><label>レース<select id="race"></select></label><button type="button" id="refresh">最新情報を取得</button><p class="muted" id="raceInfo"></p></section>
+<section><h2>出走表・展示</h2><p id="exStatus" class="muted"></p><div class="scroll"><table><thead><tr><th>艇</th><th>選手</th><th>進入</th><th>展示タイム</th><th>展示ST</th><th>チルト</th></tr></thead><tbody id="exRows"></tbody></table></div></section>
+<section><h2>本番スタートスリット参考図</h2><p class="muted" id="slitNote"></p><div id="slit"></div><div class="axis"><span>0.00</span><span>0.10</span><span>0.20</span><span>0.30</span><span>0.40秒</span></div><p class="muted">時間軸の参考図。艇の実位置・本番STを保証しません。</p></section>
+<section id="market"><h2>オッズ確認・入力</h2><p class="muted">選択レースのオッズを貼り付けます。端末内の一時表示のみで、サーバーの予想は変更しません。</p><label>賭式<select id="oddsType"><option value="trifecta">3連単</option><option value="exacta">2連単</option><option value="trio">3連複</option></select></label><textarea id="oddsInput" rows="4" placeholder="1-2-3 12.5"></textarea><button id="oddsApply" type="button">オッズを反映</button><p id="oddsStatus" class="muted" role="status"></p><details><summary>入力済みオッズ</summary><div id="oddsList" class="muted"></div></details>
+<details id="ocrPanel" data-offline><summary>スクショから3連単を読み取る（試験）</summary><p class="muted">公式スマホ画面の左右2枚。画像は端末内で処理。日付・会場・レース・更新時刻を確認してください。</p><input id="ocrFiles" hidden type="file" multiple accept="image/png,image/jpeg,image/webp"><button id="ocrRead" type="button">スクショ2枚を選択</button><button id="ocrClear" type="button">読取候補をクリア</button><button id="ocrExport" type="button" hidden disabled>履歴出力</button><p id="ocrStatus" role="status"></p><div id="ocrReview" hidden><p id="ocrTarget"></p><div id="ocrHeads"></div><label><input type="checkbox" id="ocrOnly">要確認・修正行だけ表示</label><p id="ocrCount"></p><div id="ocrList"></div><label><input type="checkbox" id="ocrConfirm">選択した会場・日付・レースと画像・時刻・全倍率を確認しました</label><p id="ocrReason"></p><button id="ocrApply" type="button" disabled>120通りの読み取りを確定</button><textarea id="ocrText" readonly rows="3" aria-label="確認済みオッズ"></textarea><button id="ocrImport" type="button">選択レースに反映</button></div></details></section>
+<section id="forecast"><h2>3連単 本命4点</h2><div class="picks" id="mainPicks"></div><h2 style="margin-top:20px">穴予想</h2><div class="picks" id="holePicks"></div><p class="muted">締切前のサーバー記録を表示します。予想・結果を保証するものではありません。投票機能はありません。</p></section></div></main>
+<script>
 'use strict';
 const $=id=>document.getElementById(id);
 const venueNames=['','桐生','戸田','江戸川','平和島','多摩川','浜名湖','蒲郡','常滑','津','三国','びわこ','住之江','尼崎','鳴門','丸亀','児島','宮島','徳山','下関','若松','芦屋','福岡','唐津','大村'];
 const token=new URLSearchParams(location.hash.slice(1)).get('invite')||'';
-let cfg=null,rows=[],deadline=0,anchor=0,base=0,busy=false,terminal=false,lastOk=0;
+let cfg=null,rows=[],deadline=0,anchor=0,base=0,busy=false,terminal=false,lastOk=0,day='',publicRows=new Map(),selection='',oddsMemory=new Map(),ocrRace='';
 const now=()=>base+performance.now()-anchor;
 const fmt=v=>new Date(v).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
-function lock(message,final=false){$('content').hidden=true;$('status').textContent=message;rows=[];$('mainPicks').replaceChildren();$('holePicks').replaceChildren();if(final){terminal=true;$('expiry').textContent='利用できません'}}
-function pickText(id,a,empty){const el=$(id);el.replaceChildren();if(!Array.isArray(a)||!a.length){el.textContent=empty;return}for(const v of a){if(typeof v!=='string'||! /^[1-6]-[1-6]-[1-6]$/.test(v))continue;const x=document.createElement('span');x.textContent=v;el.append(x)}}
+const hm=v=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(v));
+const dayOf=v=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(v));
+function guestParseOdds(text,type){
+ const count={trifecta:3,exacta:2,trio:3}[type];if(!count)throw Error('賭式が不正です');
+ if(typeof text!=='string'||text.length>10000)throw Error('入力が長すぎます');
+ const map={};
+ for(const line of text.trim().split(/\r?\n/)){
+  if(!line.trim())continue;
+  const m=line.trim().normalize('NFKC').match(/^([1-6](?:[-=][1-6]){1,2})\s+([0-9]+(?:\.[0-9]+)?)$/);
+  if(!m||!Number.isFinite(+m[2])||+m[2]<1)throw Error('組み合わせと倍率を1行ずつ入力してください');
+  const nums=m[1].split(/[-=]/).map(Number);
+  if(nums.length!==count||new Set(nums).size!==count)throw Error('組み合わせが不正です');
+  if(type==='trio')nums.sort((a,b)=>a-b);
+  const k=nums.join('-');if(Object.hasOwn(map,k))throw Error('同じ組み合わせが重複しています');
+  map[k]=+m[2];
+ }
+ if(!Object.keys(map).length)throw Error('オッズを入力してください');return map;
+}
+function publicRaceKey(r){return Number(r.stadium_number)+'/'+Number(r.race_number)}
+function guestPublicMap(data,day){
+ const map=new Map();
+ const stadiums=data?.programs?.stadiums;
+ if(!stadiums||typeof stadiums!=='object')throw Error('レース情報未取得');
+ for(const s of Object.values(stadiums))for(const r of Object.values(s.races||{})){
+  if(r.date!==day)continue;
+  const key=publicRaceKey(r),close=Date.parse(String(r.closed_at||'').replace(' ','T')+'+09:00');
+  if(map.has(key)||!Number.isFinite(close))continue;
+  map.set(key,{race:r,close});
+ }
+ return map;
+}
+function current(){if(terminal||$('content').hidden||now()>=deadline)return null;const r=rows.find(x=>x.venue===Number($('venue').value)&&x.race===Number($('race').value));return r&&Date.parse(r.close_at)>now()?r:null}
+function compatiblePublic(r){const p=publicRows.get(r.venue+'/'+r.race);return p&&p.close===Date.parse(r.close_at)?p.race:null}
+function cancelled(r){const x=r?.result;return !!(x&&(/中止|不成立|返還|欠場|同着/.test(String(x.remarks||''))||(x.refunds||[]).length||(x.payouts?.trifecta||[]).length))}
+function keyOf(r){if(!r)return '';const p=compatiblePublic(r);return day+'/'+r.venue+'/'+r.race+'/'+r.close_at+'/'+(p?Array.from({length:6},(_,i)=>String(p.racers?.[i+1]?.number||'')).join(','):'未照合')}
+function lock(message,final=false){$('content').hidden=true;$('status').textContent=message;rows=[];publicRows.clear();oddsMemory.clear();selection='';ocrRace='';$('oddsInput').value='';$('oddsList').replaceChildren();$('exRows').replaceChildren();$('slit').replaceChildren();$('mainPicks').replaceChildren();$('holePicks').replaceChildren();window.solOcrReset?.();if(final){terminal=true;$('expiry').textContent='利用できません';$('retry').hidden=true}}
 function opt(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o)}
+function lane(i){const x=document.createElement('span');x.className='lane b'+i;x.textContent=i;return x}
+function value(v,n){return v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v).toFixed(n):'—'}
+function st(v){if(v===null||v===undefined||v===''||!Number.isFinite(Number(v)))return '—';return Number(v)<0?'F'+Math.abs(Number(v)).toFixed(2):Number(v).toFixed(2)}
 function drawVenues(){const old=$('venue').value;$('venue').replaceChildren();const list=[...new Set(rows.map(r=>r.venue))];for(const v of list)opt($('venue'),v,venueNames[v]||String(v));if(list.includes(Number(old)))$('venue').value=old;drawRaces()}
-function drawRaces(){const old=$('race').value;$('race').replaceChildren();const list=rows.filter(r=>r.venue===Number($('venue').value));for(const r of list)opt($('race'),r.race,r.race+'R　'+fmt(r.close_at).split(' ')[1]+(Array.isArray(r.main)?'　予想あり':''));if(list.some(r=>r.race===Number(old)))$('race').value=old;draw()}
-function draw(){const r=rows.find(x=>x.venue===Number($('venue').value)&&x.race===Number($('race').value));if(!r||Date.parse(r.close_at)<=now()){$('raceInfo').textContent='現在表示できる締切前レースはありません。';pickText('mainPicks',null,'—');pickText('holePicks',null,'—');return}$('raceInfo').textContent='締切予定 '+fmt(r.close_at)+' ／ サーバー自動予想';pickText('mainPicks',r.main,'展示・予想準備中');pickText('holePicks',r.hole,Array.isArray(r.main)?'候補なし':'—')}
+function drawRaces(){const old=$('race').value;$('race').replaceChildren();const list=rows.filter(r=>r.venue===Number($('venue').value));for(const r of list)opt($('race'),r.race,r.race+'R　'+hm(r.close_at)+(Array.isArray(r.main)?'　予想あり':''));if(list.some(r=>r.race===Number(old)))$('race').value=old;draw()}
+function drawEx(r){$('exRows').replaceChildren();const p=r&&compatiblePublic(r);$('exStatus').textContent=p?'公開APIの展示情報（配信遅延あり）':'展示未取得・締切変更時は非表示';if(!p)return;for(let i=1;i<=6;i++){const a=p.racers?.[i]||{},e=p.preview?.racers?.[i]||{},tr=document.createElement('tr');for(const v of [lane(i),a.name||'—',Number(e.course_number)>=1&&Number(e.course_number)<=6?String(e.course_number):'—',Number(e.exhibition_time)>0?value(e.exhibition_time,2):'—',st(e.start_timing),value(e.tilt_adjustment,1)]){const td=document.createElement('td');if(typeof v==='string')td.textContent=v;else td.append(v);tr.append(td)}$('exRows').append(tr)}}
+function drawSlit(r){$('slit').replaceChildren();const a=r?.slit;if(!Array.isArray(a)||a.length!==6||new Set(a.map(x=>x.lane)).size!==6||new Set(a.map(x=>x.course)).size!==6||a.some(x=>!Number.isInteger(x.lane)||x.lane<1||x.lane>6||!Number.isInteger(x.course)||x.course<1||x.course>6||typeof x.predicted!=='number'||!Number.isFinite(x.predicted)||x.predicted<0||x.predicted>1)){$('slitNote').textContent='スリット推定未取得';return}
+ $('slitNote').textContent='締切前のサーバーST推定（秒）';for(const x of [...a].sort((a,b)=>a.course-b.course)){const row=document.createElement('div');row.className='slitRow';const course=document.createElement('small');course.textContent=x.course+'C';const track=document.createElement('div');track.className='track';const marker=lane(x.lane);marker.style.left=Math.max(4,Math.min(96,x.predicted/.4*100))+'%';track.append(marker);const num=document.createElement('span');num.textContent=x.predicted.toFixed(2);row.append(course,track,num);$('slit').append(row)}}
+function marketFor(r,type){return oddsMemory.get(keyOf(r))?.[type]||null}
+function pickText(id,a,empty,r){const el=$(id);el.replaceChildren();if(!Array.isArray(a)||!a.length){el.textContent=empty;return}const odds=marketFor(r,'trifecta')?.map||{};for(const v of a){if(typeof v!=='string'||! /^[1-6]-[1-6]-[1-6]$/.test(v))continue;const x=document.createElement('span');x.textContent=v;if(Object.hasOwn(odds,v)){const small=document.createElement('small');small.textContent=odds[v]+'倍（入力）';x.append(small)}el.append(x)}}
+function drawOdds(r,restore){const a=r&&marketFor(r,$('oddsType').value);if(restore)$('oddsInput').value=a?.text||'';$('oddsList').textContent=a?Object.entries(a.map).map(([k,v])=>k+' '+v+'倍').join(' ／ '):'未入力';$('oddsStatus').textContent=a?Object.keys(a.map).length+'通り・'+a.source+'（確定倍率ではありません）':'未入力';$('oddsApply').disabled=!r||!compatiblePublic(r);$('ocrRead').disabled=!r||!compatiblePublic(r)}
+function draw(){let r=current();if(r&&cancelled(compatiblePublic(r)))r=null;const k=keyOf(r);if(k!==selection){selection=k;ocrRace='';window.solOcrReset?.();drawOdds(r,true)}else drawOdds(r,false);$('raceInfo').textContent=r?'締切予定 '+fmt(r.close_at)+' ／ サーバー自動予想':'現在表示できる締切前レースはありません。';drawEx(r);drawSlit(r);pickText('mainPicks',r?.main,r?'展示・予想準備中':'—',r);pickText('holePicks',r?.hole,Array.isArray(r?.main)?'候補なし':'—',r)}
+function applyOdds(text,type,source){const r=current();if(!r||!compatiblePublic(r)||cancelled(compatiblePublic(r)))throw Error('出走表と締切を確認できるレースを選んでください');const map=guestParseOdds(text,type),k=keyOf(r);const a=oddsMemory.get(k)||{};a[type]={map,text,source};oddsMemory.set(k,a);draw();return map}
+$('oddsType').onchange=()=>drawOdds(current(),true);$('oddsApply').onclick=()=>{try{applyOdds($('oddsInput').value,$('oddsType').value,'手入力')}catch(e){$('oddsStatus').textContent=e.message}};
+$('ocrRead').addEventListener('click',()=>{ocrRace=keyOf(current())},true);
+$('ocrImport').onclick=()=>{try{const r=current(),text=$('ocrText').value,heads=$('ocrHeads').querySelectorAll('input');if(!r||!ocrRace||ocrRace!==keyOf(r)||!$('ocrConfirm').checked||heads.length!==6||!text)throw Error('同じレースの画像を確認して読み取りを確定してください');for(let i=0;i<6;i+=3){if(Number(heads[i].value)!==r.race||heads[i+2].value!==hm(r.close_at)||Date.parse(day+'T'+heads[i+1].value+':00+09:00')>now()||!(heads[i+1].value<heads[i+2].value))throw Error('レース番号・締切・更新時刻が一致しません')}if(Object.keys(guestParseOdds(text,'trifecta')).length!==120)throw Error('120通りを確認してください');$('oddsType').value='trifecta';$('oddsInput').value=text;applyOdds(text,'trifecta','画像読取・利用者確認');window.solOcrReset?.();ocrRace=''}catch(e){$('ocrStatus').textContent=e.message}};
+async function readPublic(d){try{const r=await fetch('/api/races?date='+encodeURIComponent(d),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error();return guestPublicMap(await r.json(),d)}catch{return new Map()}}
 async function refresh(){if(busy||terminal||document.hidden)return;if(!/^[a-f0-9]{64}$/.test(token)){lock('有効な招待URLから開いてください。',true);return}busy=true;try{
  if(!cfg){const r=await fetch('/api/cloud-config',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error();cfg=await r.json();if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(cfg.url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(cfg.key))throw Error()}
  const sent=performance.now(),r=await fetch(cfg.url+'/functions/v1/sol-guest-access',{method:'POST',headers:{apikey:cfg.key,'Content-Type':'application/json'},body:JSON.stringify({action:'open',token}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)}),x=await r.json();
@@ -21,12 +78,16 @@ async function refresh(){if(busy||terminal||document.hidden)return;if(!/^[a-f0-9
  if(!r.ok||x.status!=='ok'||!Array.isArray(x.races)||!Number.isFinite(Date.parse(x.server_now))||!Number.isFinite(Date.parse(x.expires_at)))throw Error();
  base=Date.parse(x.server_now)+(performance.now()-sent);anchor=performance.now();deadline=Date.parse(x.expires_at);lastOk=anchor;
  if(now()>=deadline){lock('7日間の利用期限が終了しました。',true);return}
- rows=x.races.filter(r=>Number.isInteger(r.venue)&&r.venue>=1&&r.venue<=24&&Number.isInteger(r.race)&&r.race>=1&&r.race<=12&&Date.parse(r.close_at)>now());
- $('status').textContent='招待有効・締切前の予想のみ';$('content').hidden=false;drawVenues();tick();
- }catch{lock('接続を確認できません。最新情報を再取得してください。');$('refresh').disabled=false;}finally{busy=false}}
-function tick(){if(terminal||!deadline)return;const left=deadline-now();if(left<=0){lock('7日間の利用期限が終了しました。',true);return}const m=Math.floor(left/60000);$('expiry').textContent='残り '+Math.floor(m/1440)+'日 '+Math.floor(m%1440/60)+'時間 '+m%60+'分（'+fmt(deadline)+'まで）';if(!$('content').hidden){if(performance.now()-lastOk>90000){lock('招待の確認中です。');return}draw()}}
-$('venue').onchange=drawRaces;$('race').onchange=draw;$('refresh').onclick=refresh;
+ const d=dayOf(base);if(day!==d){oddsMemory.clear();day=d}
+ const nextPublic=await readPublic(d);if(terminal||now()>=deadline){lock('7日間の利用期限が終了しました。',true);return}
+ publicRows=nextPublic;
+ rows=x.races.filter(r=>Number.isInteger(r.venue)&&r.venue>=1&&r.venue<=24&&Number.isInteger(r.race)&&r.race>=1&&r.race<=12&&Date.parse(r.close_at)>now()&&!cancelled(compatiblePublic(r)));
+ for(const k of oddsMemory.keys())if(!rows.some(r=>keyOf(r)===k))oddsMemory.delete(k);
+ $('status').textContent='招待有効・締切前の予想のみ';$('retry').hidden=true;if(document.hidden)return;$('content').hidden=false;drawVenues();tick();
+ }catch{lock('接続を確認できません。再接続してください。');$('retry').hidden=false;}finally{busy=false}}
+function tick(){if(terminal||!deadline)return;const left=deadline-now();if(left<=0){lock('7日間の利用期限が終了しました。',true);return}const m=Math.floor(left/60000);$('expiry').textContent='残り '+Math.floor(m/1440)+'日 '+Math.floor(m%1440/60)+'時間 '+m%60+'分（'+fmt(deadline)+'まで）';if(!$('content').hidden){if(performance.now()-lastOk>90000){lock('招待の確認中です。');$('retry').hidden=false;return}if(selection&&!current())draw()}}
+$('venue').onchange=drawRaces;$('race').onchange=draw;$('refresh').onclick=refresh;$('retry').onclick=refresh;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){$('content').hidden=true}else refresh()});
 window.addEventListener('pageshow',refresh);window.addEventListener('pagehide',()=>{$('content').hidden=true});
 setInterval(tick,1000);setInterval(refresh,45000);refresh();
-</script></body></html>
+</script><script src="/odds-screen.js"></script></body></html>
