@@ -70,6 +70,15 @@ jobs:
           module.exports={manifest};
           NODE
           node review.cjs input/cumulative-targeted.json
+          node <<'NODE'
+          const fs=require('node:fs');
+          const m=JSON.parse(fs.readFileSync('review-manifest.json','utf8'));
+          console.log('Priority source checks',JSON.stringify(m.raceReview.map(r=>({key:r.key,candidate:r.candidate,distance:r.distance,exactLinks:r.exactLinks,nearOnlyLinks:r.nearOnlyLinks,result:r.result,before:r.before}))));
+          const groups=m.venueOverlap.map(g=>({...g,distance:Number(g.stratum.split('/')[1])}));
+          const totals={};
+          for(const g of groups){const t=totals[g.distance]??={strata:0,present:0,absent:0};t.strata++;t.present+=g.present;t.absent+=g.absent;}
+          console.log('In-course comparison sample coverage',JSON.stringify({groups,totals,warning:'No win-rate estimate; provisional labels and selected sample.'}));
+          NODE
       - uses: actions/upload-artifact@v4
         with:
           name: stabilizer-source-review-manifest
