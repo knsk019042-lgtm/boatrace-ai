@@ -44,7 +44,7 @@ jobs:
               if(data)days.push(data);
             }
             const joined=merge(days,[]);
-            const previous=new Set(['2025-12-26/24/1','2025-12-27/24/1','2024-12-28/17/6','2025-12-14/15/9','2024-09-25/3/9','2025-12-26/24/2','2025-12-27/24/2','2025-12-26/24/3']);
+            const previous=new Set(['2025-12-26/24/1','2025-12-27/24/1','2024-12-28/17/6','2025-12-14/15/9','2024-09-25/3/9','2025-12-26/24/2','2025-12-27/24/2','2025-12-26/24/3',"2021-12-26/1/2","2021-12-26/1/12","2025-12-26/4/7","2020-12-26/4/1","2025-12-26/5/3","2023-12-26/5/1","2025-12-14/6/6","2020-12-26/6/1","2022-12-26/7/1","2020-12-26/7/1","2025-12-26/8/3","2020-12-26/8/1"]);
             const id=r=>[r.date,r.venue,r.race].join('/');
             const eligible=joined.rows.filter(r=>!previous.has(id(r))&&!r.incident&&r.wind!==null&&r.wave!==null&&r.windDirection!==null&&r.winningCourse!==null&&r.distance!==null);
             const byVenue=new Map();
@@ -56,9 +56,9 @@ jobs:
               if(rough.length&&calm.length)pairs.push({venue,rough:rough[0],calm:calm[0]});
             }
             // Prioritize venues not yet visited; keep both weather strata when possible.
-            const seen=new Set([3,15,17,24]);
+            const seen=new Set([1,3,4,5,6,7,8,15,17,24]);
             pairs.sort((a,b)=>Number(seen.has(a.venue))-Number(seen.has(b.venue))||a.venue-b.venue);
-            const picked=pairs.slice(0,6).flatMap(x=>[x.rough,x.calm]);
+            const picked=pairs.filter(p=>!seen.has(p.venue)).slice(0,6).flatMap(x=>[x.rough,x.calm]);
             fs.writeFileSync('batch-races.json',JSON.stringify(picked.map(r=>({date:r.date,venue:r.venue,race:r.race})),null,2));
             fs.writeFileSync('batch-archive.json',JSON.stringify({coverage,diagnostics:joined.diagnostics,eligible:eligible.length,pairsAvailable:pairs.length,rows:picked},null,2));
             console.log('Archive coverage',JSON.stringify(coverage),'eligible',eligible.length,'paired venues',pairs.length,'selected',picked.length);
@@ -78,6 +78,17 @@ jobs:
           const report={kind:'stabilizer-exploratory-batch-v1',coverage:a.coverage,eligible:a.eligible,counts,rows,warning:'Weather-stratified exploratory sample. Candidate labels require review. No prediction or causal inference.'};
           fs.writeFileSync('batch-joined-candidates.json',JSON.stringify(report,null,2));
           console.log('Candidate status counts',JSON.stringify(counts));
+          const groups={};
+          for(const r of rows){
+            if(!['present-candidate','absent-display-candidate'].includes(r.candidate))continue;
+            const k=[r.candidate,r.distance].join('/');
+            const g=groups[k]??={races:0,boats:0,stSum:0,course1Wins:0};
+            g.races++;g.course1Wins+=Number(r.winningCourse===1);
+            for(const b of r.boats){g.boats++;g.stSum+=b.st;}
+          }
+          const descriptive=Object.fromEntries(Object.entries(groups).map(([k,g])=>[k,{races:g.races,boats:g.boats,meanSTSeconds:g.stSum/g.boats/100,course1Wins:g.course1Wins}]));
+          fs.writeFileSync('batch-descriptive.json',JSON.stringify({warning:'Unreviewed exploratory labels, selected sample, no adjusted comparisons or predictive use.',groups:descriptive},null,2));
+          console.log('Exploratory descriptive',JSON.stringify(descriptive));
           NODE
       - name: Preserve results
         if: always()
@@ -89,4 +100,5 @@ jobs:
             batch-archive.json
             batch-labels.json
             batch-joined-candidates.json
+            batch-descriptive.json
           retention-days: 30
