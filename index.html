@@ -177,9 +177,10 @@ function solVenueLabel(data,name,now,cache){
  const x=solVenueNext(data,now);if(!x)return name;
  const fresh=cache.get(solVenuePreviewKey(x.r));
  const status=solVenueExStatus(fresh||x.r),time=new Date(x.close+9*3600000).toISOString().slice(11,16);
- const earlier=Object.values(data?.races||{}).some(r=>Number.isFinite(v5close(r))&&v5close(r)<=now);
- const mark=status==='complete'?'🟢':status==='partial'?'🟡':x.close-now<=15*60000?'🟠':earlier?'🔵':'⚪';
- const suffix=status==='complete'?' 展示済':status==='partial'?' 展示一部':x.close-now<=15*60000?' 締切間近':earlier?' 進行中':'';
+ const remaining=x.close-now;
+ // Deadline takes precedence over the exhibition snapshot; closed races are filtered by solVenueNext.
+ const mark=remaining<=7*60000?'🔴':status==='complete'?'🟢':remaining<=15*60000?'🟠':status==='partial'?'🟡':'🔵';
+ const suffix=remaining<=7*60000?' 締切間近':status==='complete'?' 展示済':remaining<=15*60000?' 展示確認':status==='partial'?' 展示一部':' 展示待ち';
  return mark+' '+name+' '+x.k+'R '+time+suffix;
 }
 function v16openVenues(data,now=Date.now()){return Object.keys(data||{}).filter(k=>v16openRaces(data[k],now).length>0).sort((a,b)=>demo?Number(a)-Number(b):(solVenueNext(data[a],now)?.close??Infinity)-(solVenueNext(data[b],now)?.close??Infinity)||Number(a)-Number(b))}
