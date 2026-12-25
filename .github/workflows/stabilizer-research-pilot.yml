@@ -14,7 +14,7 @@ concurrency:
 jobs:
   pilot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -25,7 +25,7 @@ jobs:
           node scripts/stabilizer-quality-audit.cjs > quality-summary.json
       - name: Bounded multi-venue official page pilot
         run: |
-          printf '%s\n' '[{"date":"2025-12-26","venue":24,"race":1},{"date":"2025-12-27","venue":24,"race":1},{"date":"2024-12-28","venue":17,"race":6},{"date":"2025-12-14","venue":15,"race":9}]' > pilot-races.json
+          printf '%s\n' '[{"date":"2025-12-26","venue":24,"race":1},{"date":"2025-12-27","venue":24,"race":1},{"date":"2024-12-28","venue":17,"race":6},{"date":"2025-12-14","venue":15,"race":9},{"date":"2024-09-25","venue":3,"race":9},{"date":"2025-12-26","venue":24,"race":2},{"date":"2025-12-27","venue":24,"race":2},{"date":"2025-12-26","venue":24,"race":3}]' > pilot-races.json
           node scripts/stabilizer-label-pilot.cjs pilot-races.json > pilot-results.json
           node -e 'const r=require("./pilot-results.json"); for(const x of r.rows) console.log(x.date,x.venue,x.race,x.status,x.result.reason||"",x.preview.reason||""); console.log("unknown",r.rows.filter(x=>x.status==="unknown").length,"of",r.rows.length);'
       - name: Verify historical API join against reviewed Omura controls
@@ -59,11 +59,19 @@ jobs:
             }
             // These two controls were individually reviewed before the expanded pilot.
             // No automated candidate is promoted to reviewed status.
-            const labels=list.filter(x=>x.venue===24).map(x=>({...x,label:x.date==='2025-12-26'?'present':'absent-display',resultUrl:official(x.date,x.venue,x.race,'raceresult'),previewUrl:official(x.date,x.venue,x.race,'beforeinfo'),reviewedOn:'2026-12-25'}));
+            const labels=list.filter(x=>x.venue===24&&x.race===1).map(x=>({...x,label:x.date==='2025-12-26'?'present':'absent-display',resultUrl:official(x.date,x.venue,x.race,'raceresult'),previewUrl:official(x.date,x.venue,x.race,'beforeinfo'),reviewedOn:'2026-12-25'}));
             const out=merge(days,labels);
             fs.writeFileSync('join-results.json',JSON.stringify({reports,...out},null,2));
             console.log('API coverage',JSON.stringify(reports));
             console.log('Join diagnostics',JSON.stringify(out.diagnostics));
+            const sample=require('./scripts/stabilizer-sample-study.cjs').sample;
+            const fixtureAudit=out.rows.filter(r=>r.venue===24).map(r=>{
+              const a=sample.find(x=>x.date===r.date&&x.venue===r.venue&&x.race===r.race);
+              const matching=!!a&&a.boats.every(b=>r.boats.some(c=>c.lane===b.lane&&c.id===b.id&&c.st===b.st))&&a.winner===r.winner;
+              return {date:r.date,venue:r.venue,race:r.race,matching};
+            });
+            fs.writeFileSync('fixture-audit.json',JSON.stringify(fixtureAudit,null,2));
+            console.log('Historical fixture audit',JSON.stringify(fixtureAudit));
             for(const r of out.rows) console.log('Joined',r.date,r.venue,r.race,r.label,'distance',r.distance,'wind',r.wind,'wave',r.wave,'direction',r.windDirection,'winningCourse',r.winningCourse);
             if(out.diagnostics.matchedLabels!==2||reports.some(r=>!r.found))process.exitCode=1;
           })().catch(e=>{console.error(e.message);process.exitCode=1});
@@ -78,4 +86,5 @@ jobs:
             quality-summary.json
             pilot-results.json
             join-results.json
+            fixture-audit.json
           retention-days: 14
