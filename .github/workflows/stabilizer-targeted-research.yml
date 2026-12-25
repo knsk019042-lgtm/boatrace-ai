@@ -13,7 +13,7 @@ concurrency:
 jobs:
   targeted:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: stabilizer-targeted-diagnostics
-          run-id: 51804892199
+          run-id: 51805664297
           github-token: ${{ github.token }}
           path: input
       - name: Find additional starts by the same racer under comparable conditions
@@ -35,7 +35,7 @@ jobs:
           const coarse=(r,b)=>[b.id,r.venue,b.course,r.distance].join('/');
           (async()=>{
             const anchors=[...new Set(base.filter(r=>r.candidate==='present-candidate').map(r=>r.date))];
-            const dates=[...new Set(anchors.flatMap(d=>[-2,-1,0,1,2].map(offset=>new Date(Date.parse(d)+offset*86400000).toISOString().slice(0,10))))].filter(d=>d>='2020-01-01'&&d<='2025-12-31').sort().slice(0,45);
+            const dates=[...new Set(anchors.flatMap(d=>[-4,-3,-2,-1,0,1,2,3,4].map(offset=>new Date(Date.parse(d)+offset*86400000).toISOString().slice(0,10))))].filter(d=>d>='2020-01-01'&&d<='2025-12-31').sort().slice(0,65);
             const days=[],coverage=[];
             for(const d of dates){
               let found=null;
