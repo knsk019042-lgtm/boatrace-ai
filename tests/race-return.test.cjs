@@ -51,8 +51,10 @@ test('同じタブでの復帰・最新取得・締切・出走変更',{timeout:
   assert.deepEqual(await inputs(),['14','2','1','2','','6.94','',undefined]);
   await p.clock.setFixedTime(new Date(day+'T08:35:00+09:00'));
   await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
-  assert.equal(await p.inputValue('#race'),'');
-  assert.equal(await p.locator('#course1').count(),0);
+  assert.equal(await p.inputValue('#race'),'1');
+  assert.equal(await p.locator('#course1').count(),1);
+  assert.equal(await p.inputValue('#oddsmanual'),'');
+  assert.equal(await p.evaluate(()=>odds['1-2-3']),undefined);
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 });
