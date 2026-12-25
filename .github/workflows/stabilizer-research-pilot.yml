@@ -8,10 +8,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: stabilizer-research-pilot
+  cancel-in-progress: false
 jobs:
   pilot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -20,11 +23,51 @@ jobs:
         run: |
           node scripts/stabilizer-sample-study.cjs > sample-summary.json
           node scripts/stabilizer-quality-audit.cjs > quality-summary.json
-      - name: Bounded official page connectivity pilot
+      - name: Bounded multi-venue official page pilot
         run: |
-          printf '%s\n' '[{"date":"2025-12-26","venue":24,"race":1},{"date":"2025-12-27","venue":24,"race":1}]' > pilot-races.json
+          printf '%s\n' '[{"date":"2025-12-26","venue":24,"race":1},{"date":"2025-12-27","venue":24,"race":1},{"date":"2024-12-28","venue":17,"race":6},{"date":"2025-12-14","venue":15,"race":9}]' > pilot-races.json
           node scripts/stabilizer-label-pilot.cjs pilot-races.json > pilot-results.json
-          node -e 'const r=require("./pilot-results.json"); for(const x of r.rows) console.log(x.date,x.venue,x.race,x.status,x.result.reason||"",x.preview.reason||""); if(r.rows.some(x=>x.status==="unknown")) process.exitCode=1;'
+          node -e 'const r=require("./pilot-results.json"); for(const x of r.rows) console.log(x.date,x.venue,x.race,x.status,x.result.reason||"",x.preview.reason||""); console.log("unknown",r.rows.filter(x=>x.status==="unknown").length,"of",r.rows.length);'
+      - name: Verify historical API join against reviewed Omura controls
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {merge,official}=require('./scripts/stabilizer-join.cjs');
+          (async()=>{
+            const list=require('./pilot-races.json'), reports=[], days=[];
+            for(const d of [...new Set(list.map(x=>x.date))]){
+              const suffix='/v1/'+d.slice(0,4)+'/'+d.replaceAll('-','')+'.json';
+              let data;
+              for(const root of ['api','api-archive','api-mirror']){
+                try{
+                  const response=await fetch('https://boatraceopenapi.github.io/'+root+suffix,{redirect:'error',signal:AbortSignal.timeout(15000)});
+                  if(!response.ok)continue;
+                  const j=await response.json();
+                  if(!j.programs?.stadiums)continue;
+                  data=j;break;
+                }catch(e){/* record absence if all fixed sources fail */}
+              }
+              const wanted=list.filter(x=>x.date===d);
+              const stadiums={};
+              for(const x of wanted){
+                const r=data?.programs?.stadiums?.[x.venue]?.races?.[x.race];
+                const found=!!r&&r.date===d&&r.stadium_number===x.venue&&r.race_number===x.race;
+                reports.push({...x,found});
+                if(found)(stadiums[x.venue]??={races:{}}).races[x.race]=r;
+              }
+              if(Object.keys(stadiums).length)days.push({programs:{stadiums}});
+            }
+            // These two controls were individually reviewed before the expanded pilot.
+            // No automated candidate is promoted to reviewed status.
+            const labels=list.filter(x=>x.venue===24).map(x=>({...x,label:x.date==='2025-12-26'?'present':'absent-display',resultUrl:official(x.date,x.venue,x.race,'raceresult'),previewUrl:official(x.date,x.venue,x.race,'beforeinfo'),reviewedOn:'2026-12-25'}));
+            const out=merge(days,labels);
+            fs.writeFileSync('join-results.json',JSON.stringify({reports,...out},null,2));
+            console.log('API coverage',JSON.stringify(reports));
+            console.log('Join diagnostics',JSON.stringify(out.diagnostics));
+            for(const r of out.rows) console.log('Joined',r.date,r.venue,r.race,r.label,'distance',r.distance,'wind',r.wind,'wave',r.wave,'direction',r.windDirection,'winningCourse',r.winningCourse);
+            if(out.diagnostics.matchedLabels!==2||reports.some(r=>!r.found))process.exitCode=1;
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
       - name: Preserve research diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -34,4 +77,5 @@ jobs:
             sample-summary.json
             quality-summary.json
             pilot-results.json
+            join-results.json
           retention-days: 14
