@@ -1,0 +1,87 @@
+name: Stabilizer cumulative racer coverage
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-cumulative-research.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  summarize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-pilot-diagnostics
+          run-id: 51782286298
+          github-token: ${{ github.token }}
+          path: input/pilot
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-batch-diagnostics
+          run-id: 51782531820
+          github-token: ${{ github.token }}
+          path: input/batch1
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-batch-diagnostics
+          run-id: 51798744631
+          github-token: ${{ github.token }}
+          path: input/batch2
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-batch-diagnostics
+          run-id: 51801919578
+          github-token: ${{ github.token }}
+          path: input/batch3
+      - name: Validate and consolidate previous candidate evidence
+        run: |
+          node scripts/stabilizer-racer-coverage.cjs > synthetic-test.json
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {study}=require('./scripts/stabilizer-racer-coverage.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const pilot=read('input/pilot/pilot-results.json');
+          const join=read('input/pilot/join-results.json');
+          const sources=[{rows:join.rows,labels:pilot.rows,run:51782286298}];
+          for(const [n,run] of [[1,51782531820],[2,51798744631],[3,51801919578]]){
+            const rows=read('input/batch'+n+'/batch-joined-candidates.json').rows;
+            const labels=read('input/batch'+n+'/batch-labels.json').rows;
+            sources.push({rows,labels,run});
+          }
+          const all=[],seen=new Set(),counts={},issues=[];
+          for(const s of sources){
+            const byKey=new Map(s.labels.map(e=>[key(e),e]));
+            for(const r of s.rows){
+              const k=key(r);
+              if(seen.has(k))throw Error('Repeated race '+k);
+              seen.add(k);
+              const e=byKey.get(k);
+              const candidate=e&&['present-candidate','absent-display-candidate'].includes(e.status)&&e.result?.status===e.status&&e.preview?.status===e.status&&e.result.distance===r.distance&&e.preview.distance===r.distance?e.status:'unknown';
+              if(candidate==='unknown')issues.push(k);
+              counts[candidate]=(counts[candidate]||0)+1;
+              all.push({...r,label:'unknown',candidate,evidence:e||null,reviewRequired:true,sourceRun:s.run});
+            }
+          }
+          if(all.length!==44||new Set(all.map(r=>r.venue)).size!==24)throw Error('Unexpected consolidated coverage');
+          const report=study(all);
+          const summary={races:all.length,venues:new Set(all.map(r=>r.venue)).size,counts,issues,...report};
+          fs.writeFileSync('cumulative-candidates.json',JSON.stringify(all,null,2));
+          fs.writeFileSync('racer-coverage.json',JSON.stringify(summary,null,2));
+          console.log('Cumulative racer coverage',JSON.stringify({...summary,matchedCoverage:undefined}));
+          NODE
+      - name: Preserve cumulative research data
+        uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-cumulative-diagnostics
+          path: |
+            synthetic-test.json
+            cumulative-candidates.json
+            racer-coverage.json
+          retention-days: 30
