@@ -64,7 +64,10 @@ begin
   update sol_guest_private.invites set activated_at=n,expires_at=n+interval '168 hours' where id=i.id returning * into i;
  end if;
  select coalesce(jsonb_agg(jsonb_build_object('venue',r.venue,'race',r.race,'close_at',r.close_at,
- 'main',o.audit->'main','hole',o.audit->'hole') order by r.close_at,r.venue,r.race),'[]'::jsonb) into races
+ 'main',o.audit->'main','hole',o.audit->'hole',
+ 'slit',case when jsonb_typeof(o.audit#>'{stResearch,boats}')='array' then
+ (select jsonb_agg(jsonb_build_object('lane',b->'lane','course',b->'course','predicted',b->'predicted') order by b->>'course')
+ from jsonb_array_elements(o.audit#>'{stResearch,boats}') b) else null end) order by r.close_at,r.venue,r.race),'[]'::jsonb) into races
  from sol_free_research.pilot_results r
  left join sol_free_research.pilot_observations o on o.day=r.day and o.venue=r.venue and o.race=r.race and o.close_at=r.close_at and o.observed_at<=n and o.saved_at<=n and o.close_at-o.observed_at between interval '0 seconds' and interval '7 minutes'
  where r.day=(n at time zone 'Asia/Tokyo')::date and r.status='waiting' and r.close_at>n;
