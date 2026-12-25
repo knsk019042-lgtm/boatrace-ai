@@ -1,4 +1,5 @@
 const exhibition = require('../lib/official-exhibition.cjs');
+const cancellations = require('../lib/official-cancellations.cjs');
 module.exports = async function handler(req, res) {
   if (req.query?.mode === 'official-exhibition') return exhibition(req, res);
   if (req.method !== 'GET') return res.status(405).json({error:'GET only'});
@@ -19,7 +20,8 @@ module.exports = async function handler(req, res) {
       const races=Object.values(stadiums).flatMap(v=>Object.values(v.races||{}));
       if(!races.length||!races.every(r=>typeof r.date==='string'&&r.date.slice(0,10)===d)) continue;
       res.setHeader('Cache-Control','no-store');
-      return res.status(200).json(data);
+      if(d===today) await cancellations.notices(d);
+      return res.status(200).json(cancellations.apply(data,d));
     }catch(e){ /* fall back only to the fixed upstream host */ }
   }
   return res.status(502).json({error:'Upstream data unavailable for selected date'});
