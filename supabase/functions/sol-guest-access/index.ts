@@ -20,8 +20,8 @@ Deno.serve(async req=>{
   const raw=await req.text();if(raw.length>2048)return reply({status:'invalid'},413);
   let b;try{b=JSON.parse(raw)}catch{return reply({status:'invalid'},400)}
   if(b?.action==='open'){
-   if(!validToken(b.token))return reply({status:'invalid'},400);
-   const result=await rpc('sol_guest_open',{p_hash:await hash(b.token)});
+   if(!validToken(b.token)||!validToken(b.device))return reply({status:'invalid'},400);
+   const result=await rpc('sol_guest_open',{p_hash:await hash(b.token),p_device_hash:await hash(b.device)});
    return reply(result,result.status==='ok'?200:403);
   }
   if(!['issue','list','revoke'].includes(b?.action))return reply({status:'invalid'},400);
