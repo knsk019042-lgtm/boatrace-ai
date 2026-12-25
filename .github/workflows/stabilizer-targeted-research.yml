@@ -13,15 +13,15 @@ concurrency:
 jobs:
   targeted:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: stabilizer-cumulative-diagnostics
-          run-id: 51804499197
+          name: stabilizer-targeted-diagnostics
+          run-id: 51804892199
           github-token: ${{ github.token }}
           path: input
       - name: Find additional starts by the same racer under comparable conditions
@@ -29,12 +29,13 @@ jobs:
           node <<'NODE'
           const fs=require('node:fs');
           const {merge}=require('./scripts/stabilizer-join.cjs');
-          const base=JSON.parse(fs.readFileSync('input/cumulative-candidates.json','utf8'));
+          const base=JSON.parse(fs.readFileSync('input/cumulative-targeted.json','utf8'));
           const key=r=>[r.date,r.venue,r.race].join('/');
           const stratum=(r,b)=>[b.id,r.venue,b.course,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');
           const coarse=(r,b)=>[b.id,r.venue,b.course,r.distance].join('/');
           (async()=>{
-            const dates=[...new Set([...base.map(r=>r.date),'2025-12-25','2024-12-27','2021-12-25','2020-12-25'])].sort();
+            const anchors=[...new Set(base.filter(r=>r.candidate==='present-candidate').map(r=>r.date))];
+            const dates=[...new Set(anchors.flatMap(d=>[-2,-1,0,1,2].map(offset=>new Date(Date.parse(d)+offset*86400000).toISOString().slice(0,10))))].filter(d=>d>='2020-01-01'&&d<='2025-12-31').sort().slice(0,45);
             const days=[],coverage=[];
             for(const d of dates){
               let found=null;
@@ -50,26 +51,27 @@ jobs:
               }
               coverage.push({date:d,available:!!found});if(found)days.push(found);
             }
-            const prior=new Set(base.map(key)), exact=new Set(), broad=new Set();
+            const prior=new Set(base.map(key)), exact=new Set(), broad=new Set(), near=new Map();
             // Prioritize potential control observations for existing plate-present candidates.
-            // Selection never uses finishing position, actual ST, or exhibition ST.
-            for(const r of base.filter(r=>r.candidate==='present-candidate'))for(const b of r.boats){exact.add(stratum(r,b));broad.add(coarse(r,b));}
+            // Ranking uses identity and conditions, not measured ST or finishing position; validity filtering still applies.
+            for(const r of base.filter(r=>r.candidate==='present-candidate'))for(const b of r.boats){exact.add(stratum(r,b));const k=coarse(r,b);broad.add(k);if(!near.has(k))near.set(k,[]);near.get(k).push(r);}
             const archive=merge(days,[]);
             const options=archive.rows.filter(r=>!prior.has(key(r))&&!r.incident&&r.wind!==null&&r.wave!==null&&r.windDirection!==null&&r.winningCourse!==null&&r.distance!==null).map(r=>{
               const e=r.boats.filter(b=>exact.has(stratum(r,b))).map(b=>stratum(r,b));
               const c=r.boats.filter(b=>broad.has(coarse(r,b))).map(b=>coarse(r,b));
-              return {r,e,c};
+              const n=r.boats.filter(b=>(near.get(coarse(r,b))||[]).some(a=>a.date!==r.date&&a.date.slice(5,7)===r.date.slice(5,7)&&a.windDirection===r.windDirection&&Math.abs(a.wind-r.wind)<=1&&Math.abs(a.wave-r.wave)<=1)).map(b=>coarse(r,b));
+              return {r,e,c,n};
             }).filter(x=>x.c.length);
             const chosen=[],usedDates=new Set(),covered=new Set();
             const available=options.slice();
             while(chosen.length<12&&available.length){
-              const score=x=>100*x.e.filter(k=>!covered.has(k)).length+10*x.e.length+3*x.c.length+Number(!usedDates.has(x.r.date));
+              const score=x=>100*x.e.filter(k=>!covered.has(k)).length+10*x.e.length+8*x.n.length+3*x.c.length+Number(!usedDates.has(x.r.date));
               available.sort((a,b)=>score(b)-score(a)||key(a.r).localeCompare(key(b.r)));
               const x=available.shift();chosen.push(x);x.e.forEach(k=>covered.add(k));usedDates.add(x.r.date);
             }
-            const rows=chosen.map(x=>({...x.r,exactAnchorMatches:x.e.length,coarseAnchorMatches:x.c.length}));
+            const rows=chosen.map(x=>({...x.r,exactAnchorMatches:x.e.length,coarseAnchorMatches:x.c.length,nearAnchorMatches:x.n.length}));
             fs.writeFileSync('target-races.json',JSON.stringify(rows.map(r=>({date:r.date,venue:r.venue,race:r.race})),null,2));
-            const report={coverage,archiveDiagnostics:archive.diagnostics,eligibleOptions:options.length,exactOptions:options.filter(x=>x.e.length).length,selected:rows.length,selectedExact:rows.filter(r=>r.exactAnchorMatches).length,rows};
+            const report={coverage,archiveDiagnostics:archive.diagnostics,eligibleOptions:options.length,exactOptions:options.filter(x=>x.e.length).length,selected:rows.length,selectedExact:rows.filter(r=>r.exactAnchorMatches).length,selectedNear:rows.filter(r=>r.nearAnchorMatches).length,rows};
             fs.writeFileSync('target-archive.json',JSON.stringify(report,null,2));
             console.log('Target search',JSON.stringify({...report,rows:undefined}));
             if(!rows.length)throw Error('No same-racer candidate observations');
@@ -82,7 +84,7 @@ jobs:
           const fs=require('node:fs');
           const {study}=require('./scripts/stabilizer-racer-coverage.cjs');
           const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
-          const base=read('input/cumulative-candidates.json');
+          const base=read('input/cumulative-targeted.json');
           const a=read('target-archive.json'), b=read('target-labels.json');
           const key=r=>[r.date,r.venue,r.race].join('/');
           const labels=new Map(b.rows.map(r=>[key(r),r]));
