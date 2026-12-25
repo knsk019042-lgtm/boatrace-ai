@@ -12,7 +12,7 @@ function inspect(html,type){
  if(!tabs||tabs.index>180)return {status:'unknown',reason:'race tab boundary missing'};
  const h=tail.slice(0,tabs.index).trim();
  if(/中止|不成立/.test(h)||/レース(?:は|が)?(?:中止|不成立)/.test(t))return {status:'cancelled'};
- const complete=type==='raceresult'?/スタート情報/.test(t)&&/水面気象情報/.test(t)&&/決まり手/.test(t)&&/レースタイム/.test(t):/スタート展示/.test(t)&&/水面気象情報/.test(t)&&/展示タイム/.test(t);
+ const complete=type==='raceresult'?/スタート情報/.test(t)&&/水面気象情報/.test(t)&&/決まり手/.test(t)&&/レースタイム/.test(t):/スタート展示/.test(t)&&/水面気象情報/.test(t)&&/展示\s*タイム/.test(t);
  if(!complete)return {status:'unknown',reason:'race content incomplete'};
  if(h==='安定板使用'||h==='')return {status:h?'present-candidate':'absent-display-candidate',distance:Number(m[0].replace(/\D/g,'')),evidence:h};
  return {status:'unknown',reason:'unrecognized race notice'};
@@ -23,7 +23,7 @@ async function retrieve(x,type,fetcher,makeSignal){
   const r=await fetcher(u,{redirect:'error',signal:makeSignal(),headers:{Accept:'text/html'}});
   if(!r.ok||!r.headers.get('content-type')?.includes('text/html')||r.url!==u)return {url:u,status:'unknown',reason:'HTTP, content type or URL mismatch'};
   return {url:u,...inspect(await r.text(),type)};
- }catch(e){return {url:u,status:'unknown',reason:'fetch failed'};}
+ }catch(e){return {url:u,status:'unknown',reason:'fetch failed: '+String(e?.cause?.code||e?.name||'Error').slice(0,60)};}
 }
 function combine(a,b){
  if(a.status==='cancelled'||b.status==='cancelled')return 'cancelled';
