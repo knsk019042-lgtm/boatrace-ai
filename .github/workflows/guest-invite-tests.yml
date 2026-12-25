@@ -1,0 +1,48 @@
+name: Guest invitation isolated checks
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guest-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-fixture
+          POSTGRES_DB: guest_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d guest_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: ci-only-fixture
+      PGDATABASE: guest_fixture
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Test actual invitation SQL using disposable fixtures
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f tests/guest-invite-fixtures.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/guest-invite.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/guest-invite-checks.sql
+      - name: Guest browser JavaScript syntax and isolation
+        run: node --test tests/guest-isolation.test.cjs
+      - name: Test 30 concurrent guests against disposable PostgreSQL
+        run: python3 tests/guest-concurrency.py
+      - name: Verify guest-only deployment assets and endpoints
+        run: node --test tests/guest-site.test.cjs
