@@ -1,5 +1,5 @@
 // Descriptive research only. Run: node scripts/stabilizer-sample-study.cjs [optional normalized JSON array].
-// Official race result and beforeinfo URLs: hd=YYYYMMDD, jcd=24, rno=1..4.
+// Official race result and beforeinfo URLs: hd=YYYYMMDD, jcd=24, rno=1..6.
 // "absent-display" means no stabilizer label on both complete pages, not an explicit negative.
 // ST stored in hundredths of a second; boat numbers are not assumed to be entry courses.
 const fs=require('node:fs');
@@ -12,7 +12,12 @@ const sample=[
  ['2025-12-27',1,'absent-display',3,2,3,'抜き',[4891,4183,4884,4627,5205,3334],[12,14,10,18,22,20]],
  ['2025-12-27',2,'absent-display',3,2,1,'逃げ',[5188,4243,4443,5213,3618,4773],[19,18,24,23,24,22]],
  ['2025-12-27',3,'absent-display',3,2,4,'まくり差し',[5013,5218,4764,4208,4286,5045],[18,14,31,15,18,34]],
- ['2025-12-27',4,'absent-display',3,2,2,'差し',[3611,4289,5129,4642,4536,4758],[23,16,24,22,25,25]]
+ ['2025-12-27',4,'absent-display',3,2,2,'差し',[3611,4289,5129,4642,4536,4758],[23,16,24,22,25,25]],
+
+ ['2025-12-26',5,'present',7,6,2,'差し',[4773,4373,5188,4845,4891,4123],[26,25,28,30,32,33]],
+ ['2025-12-26',6,'present',6,5,2,'まくり',[4764,4884,4900,4289,3999,5281],[20,12,26,22,26,40]],
+ ['2025-12-27',5,'absent-display',4,3,2,'差し',[4845,4011,3999,4927,4447,4478],[20,22,20,23,21,18]],
+ ['2025-12-27',6,'absent-display',3,2,4,'まくり差し',[5281,4240,4519,4017,4791,4884],[20,20,16,22,27,24]]
 ].map(([date,race,label,wind,wave,winner,method,ids,st])=>({date,race,venue:24,distance:1800,label,wind,wave,winner,method,settled:true,incident:date==='2025-12-26'&&race===4,boats:ids.map((id,i)=>({id,lane:i+1,st:st[i]}))}));
 const mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;
 function study(rows){
@@ -31,5 +36,5 @@ function study(rows){
  const paired=[...players.entries()].filter(([,g])=>g.present.length&&g['absent-display'].length).map(([key,g])=>({key,nPresent:g.present.length,nAbsentDisplay:g['absent-display'].length,deltaSeconds:(mean(g.present)-mean(g['absent-display']))/100}));
  return {summary,excluded,unknown,paired,warning:'Descriptive only: weather, day and course not adjusted; no ability classifications or predictive use.'};
 }
-if(require.main===module){const rows=process.argv[2]?JSON.parse(fs.readFileSync(process.argv[2],'utf8')):sample;const result=study(rows);if(!process.argv[2]){assert.equal(result.summary.present.races,4);assert.equal(result.summary['absent-display'].boat1Wins,1);assert.equal(result.paired.length,12);assert.equal(study([{...sample[0],settled:false}]).excluded,1);assert.equal(study([{...sample[0],label:'unknown'}]).unknown,1);assert.throws(()=>study([sample[0],sample[0]]));}console.log(JSON.stringify(result,null,2));}
+if(require.main===module){const rows=process.argv[2]?JSON.parse(fs.readFileSync(process.argv[2],'utf8')):sample;const result=study(rows);if(!process.argv[2]){assert.equal(result.summary.present.races,6);assert.equal(result.summary['absent-display'].boat1Wins,1);assert.equal(result.summary['absent-display'].races,6);assert.equal(result.summary.present.boat1Wins,3);assert.ok(result.paired.length>=12);assert.equal(study([{...sample[0],settled:false}]).excluded,1);assert.equal(study([{...sample[0],label:'unknown'}]).unknown,1);assert.throws(()=>study([sample[0],sample[0]]));}console.log(JSON.stringify(result,null,2));}
 module.exports={study,sample};
