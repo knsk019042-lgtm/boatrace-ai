@@ -42,3 +42,5 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/guest-invite-checks.sql
       - name: Guest browser JavaScript syntax and isolation
         run: node --test tests/guest-isolation.test.cjs
+      - name: Test 30 concurrent guests against disposable PostgreSQL
+        run: python3 tests/guest-concurrency.py
