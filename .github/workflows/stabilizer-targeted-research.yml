@@ -13,7 +13,7 @@ concurrency:
 jobs:
   targeted:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: stabilizer-targeted-diagnostics
-          run-id: 51806401222
+          run-id: 51858108355
           github-token: ${{ github.token }}
           path: input
       - name: Find additional starts by the same racer under comparable conditions
@@ -35,7 +35,17 @@ jobs:
           const coarse=(r,b)=>[b.id,r.venue,b.course,r.distance].join('/');
           (async()=>{
             const anchors=[...new Set(base.filter(r=>r.candidate==='present-candidate').map(r=>r.date))];
-            const dates=[...new Set(anchors.flatMap(d=>Array.from({length:15},(_,i)=>i-7).map(offset=>new Date(Date.parse(d)+offset*86400000).toISOString().slice(0,10))))].filter(d=>d>='2020-01-01'&&d<='2025-12-31').sort().slice(0,80);
+            // Explore different years in the same calendar months rather than repeatedly widening the original meetings.
+            const previousDays=new Set([...new Set(anchors.flatMap(d=>Array.from({length:15},(_,i)=>i-7).map(offset=>new Date(Date.parse(d)+offset*86400000).toISOString().slice(0,10))))].filter(d=>d>='2020-01-01'&&d<='2025-12-31'));
+            const monthDays=[...new Set(anchors.map(d=>d.slice(5)))].sort();
+            const dates=[];
+            for(const offset of [0,-3,3,-7,7])for(const md of monthDays)for(let year=2020;year<=2025;year++){
+              const t=new Date(Date.parse(year+'-'+md)+offset*86400000);
+              const d=t.toISOString().slice(0,10);
+              if(d.slice(5,7)!==md.slice(0,2)||previousDays.has(d)||dates.includes(d)||dates.length>=80)continue;
+              dates.push(d);
+            }
+            dates.sort();
             const days=[],coverage=[];
             for(const d of dates){
               let found=null;
