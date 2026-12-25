@@ -1246,13 +1246,19 @@ function solFreePilotDraw(){
  const metrics=(s,k)=>[['精算済み',s[k+'_races']+'R'],['的中数',s[k+'_hits']+'R'],['的中率',pct(s[k+'_hits'],s[k+'_races'])],['回収率',pct(s[k+'_return'],s[k+'_cost'])],['仮想購入額',v5money(s[k+'_cost'])],['払戻額',v5money(s[k+'_return'])],['仮想収支',s[k+'_races']?v5money(s[k+'_return']-s[k+'_cost']):'—']];
  if(s){v5metric('solFreePilotMain',metrics(s,'normal'));v5metric('solFreePilotHole',metrics(s,'hole'));}
  else for(const id of ['solFreePilotMain','solFreePilotHole'])$(id).replaceChildren();
- $('solFreePilotCoverage').textContent=r?'限定試験 '+r.scope+' ／ 予測取得成功 '+r.capture_ok+'/'+r.capture_requests+'回 ／ 結果取得成功 '+r.result_ok+'/'+r.result_requests+'回'+(s?' ／ 対象 '+s.target_count+'R・記録 '+s.observed_count+'R・締切前 '+s.future_count+'R・未記録 '+s.missing_count+'R・結果待ち '+s.pending_count+'R・除外 '+s.excluded_count+'R':' ／ 集計対象未取得'):'本日の試験報告は未取得です。';
+ $('solFreePilotCoverage').textContent=r?'限定試験 '+r.scope+' ／ 予測取得成功 '+r.capture_ok+'/'+r.capture_requests+'回 ／ 結果取得成功 '+r.result_ok+'/'+r.result_requests+'回'+(s?' ／ '+solFreeCoverageHeadline(s):' ／ 集計対象未取得'):'本日の試験報告は未取得です。';
  const body=$('solFreePilotRows');body.replaceChildren();
  for(let i=0;i<days;i++){
   const d=v7date(today,-i),x=map.get(d),s=x?.report?.summary,tr=document.createElement('tr');
   if(!s){td(tr,d);td(tr,x?'集計対象未取得':'試験記録なし').colSpan=9;body.append(tr);continue;}
   [d+' 限定試験',s.target_count+'／'+s.observed_count+'／'+s.normal_races,pct(s.normal_hits,s.normal_races),pct(s.normal_return,s.normal_cost),s.normal_races?v5money(s.normal_return-s.normal_cost):'—',s.hole_races+'R',pct(s.hole_hits,s.hole_races),pct(s.hole_return,s.hole_cost),s.hole_races?v5money(s.hole_return-s.hole_cost):'—',s.missing_count+'／'+s.pending_count+'／'+s.excluded_count].forEach(v=>td(tr,v));body.append(tr);
  }
+}
+function solFreeCoverageHeadline(s){
+ const c=s.cancelled_count,co=s.cancelled_observed_count,known=Number.isSafeInteger(c)&&c>=0&&c<=s.excluded_count&&Number.isSafeInteger(co)&&co>=0&&co<=Math.min(c,s.observed_count);
+ if(!known)return '対象 '+s.target_count+'R・記録 '+s.observed_count+'R・締切前 '+s.future_count+'R・未記録 '+s.missing_count+'R・結果待ち '+s.pending_count+'R・精算除外 '+s.excluded_count+'R';
+ const held=s.target_count-c,observed=s.observed_count-co;
+ return '予定 '+s.target_count+'R・中止 '+c+'R・中止除く '+held+'R・記録 '+observed+'R（'+(held?v5pct(observed/held):'—')+'）・精算済み '+s.normal_races+'R・締切前 '+s.future_count+'R・未記録 '+s.missing_count+'R・結果待ち '+s.pending_count+'R・その他除外 '+(s.excluded_count-c)+'R';
 }
 function solFreeCoverageDraw(){
  const select=$('solFreeCoverageDay'),body=$('solFreeCoverageRows'),status=$('solFreeCoverageStatus'),prev=select.value;
@@ -1262,12 +1268,12 @@ function solFreeCoverageDraw(){
  const r=solFreePilotCache.find(x=>x.race_day===select.value)?.report,s=r?.summary,a=r?.coverage_audit;
  const codes={exhibition_time_missing:'展示タイム不足',exhibition_st_missing:'展示ST不足',course_invalid:'展示進入情報不備',forecast_rejected:'予測・記録条件不成立（詳細未確定）',deadline_elapsed:'処理中に締切経過',candidate_returned:'予測応答あり・保存未成立（詳細未確定）',no_requests:'締切前の取得試行なし',no_success:'締切前の取得成功なし',no_race_diagnostic:'個別理由未取得'};
  if(!s){status.textContent='集計未取得';return;}
- status.textContent='対象 '+s.target_count+'R ／ 記録 '+s.observed_count+'R（'+(s.target_count?v5pct(s.observed_count/s.target_count):'—')+'） ／ 締切前 '+s.future_count+'R ／ 未記録 '+s.missing_count+'R ／ 結果待ち '+s.pending_count+'R ／ 精算除外 '+s.excluded_count+'R';
+ status.textContent=solFreeCoverageHeadline(s);
  if(a?.version!==1||!Array.isArray(a.rows)||a.rows.length>288){status.textContent+=' ／ 個別監査未取得';return;}
  const valid=a.rows.every(x=>Number.isSafeInteger(x?.venue)&&x.venue>=1&&x.venue<=24&&Number.isSafeInteger(x.race)&&x.race>=1&&x.race<=12&&['missing','excluded','pending'].includes(x.state)&&Number.isFinite(Date.parse(x.close_at))&&Number.isSafeInteger(x.attempts)&&Number.isSafeInteger(x.ok)&&x.ok>=0&&x.attempts>=x.ok);
  if(!valid||new Set(a.rows.map(x=>x.venue+'/'+x.race)).size!==a.rows.length){status.textContent+=' ／ 個別監査形式不一致';return;}
  if(!a.rows.length){status.textContent+=' ／ 現時点の個別監査対象なし';return;}
- for(const x of a.rows){const tr=document.createElement('tr'),state={missing:'未記録',excluded:'精算除外',pending:'結果待ち'}[x.state];const reason=x.state==='missing'?(Object.hasOwn(codes,x.code)?codes[x.code]:'個別理由未取得'):x.state==='excluded'?'返還・中止・同着等':'結果未確定';[(venues[x.venue]||x.venue)+' '+x.race+'R',new Date(x.close_at).toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'}),state,x.ok+'／'+x.attempts,reason].forEach(v=>td(tr,v));body.append(tr);}
+ for(const x of a.rows){const tr=document.createElement('tr'),state=x.state==='excluded'&&x.result_reason==='official cancellation'?'開催中止':{missing:'未記録',excluded:'精算除外',pending:'結果待ち'}[x.state];const reason=x.state==='missing'?(Object.hasOwn(codes,x.code)?codes[x.code]:'個別理由未取得'):x.state==='excluded'?(x.result_reason==='official cancellation'?'中止確認済み':x.result_reason==='deadline changed'?'締切時刻変更':'返還・不成立・同着等'):'結果未確定';[(venues[x.venue]||x.venue)+' '+x.race+'R',new Date(x.close_at).toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'}),state,x.ok+'／'+x.attempts,reason].forEach(v=>td(tr,v));body.append(tr);}
 }
 $('solFreeCoverageDay').onchange=solFreeCoverageDraw;
 function solFreePayoutDraw(){

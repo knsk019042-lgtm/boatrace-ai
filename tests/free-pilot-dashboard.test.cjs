@@ -15,3 +15,13 @@ test('free dashboard is separate and uses logged-in read-only API',()=>{
  assert.ok(html.includes("v29request('/rest/v1/sol_free_pilot_daily?"));
  assert.ok(html.includes('solServerDailyClear();solFreePilotClear();'));
 });
+
+test('coverage separates confirmed cancellation from actual observations',()=>{
+ const start=html.indexOf('function solFreeCoverageHeadline('),end=html.indexOf('function solFreeCoverageDraw(',start);
+ assert.ok(start>=0&&end>start);
+ const headline=vm.runInNewContext(html.slice(start,end)+'\nsolFreeCoverageHeadline',{v5pct:v=>(v*100).toFixed(1)+'%'});
+ const summary={target_count:180,observed_count:158,cancelled_count:12,cancelled_observed_count:2,normal_races:153,future_count:0,missing_count:11,pending_count:0,excluded_count:16};
+ assert.match(headline(summary),/予定 180R・中止 12R・中止除く 168R・記録 156R/);
+ assert.match(headline(summary),/その他除外 4R/);
+ assert.match(headline({...summary,cancelled_count:undefined}),/対象 180R/);
+});
