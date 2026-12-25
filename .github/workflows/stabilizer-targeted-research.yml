@@ -13,7 +13,7 @@ concurrency:
 jobs:
   targeted:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: stabilizer-targeted-diagnostics
-          run-id: 51805664297
+          run-id: 51806401222
           github-token: ${{ github.token }}
           path: input
       - name: Find additional starts by the same racer under comparable conditions
@@ -35,7 +35,7 @@ jobs:
           const coarse=(r,b)=>[b.id,r.venue,b.course,r.distance].join('/');
           (async()=>{
             const anchors=[...new Set(base.filter(r=>r.candidate==='present-candidate').map(r=>r.date))];
-            const dates=[...new Set(anchors.flatMap(d=>[-4,-3,-2,-1,0,1,2,3,4].map(offset=>new Date(Date.parse(d)+offset*86400000).toISOString().slice(0,10))))].filter(d=>d>='2020-01-01'&&d<='2025-12-31').sort().slice(0,65);
+            const dates=[...new Set(anchors.flatMap(d=>Array.from({length:15},(_,i)=>i-7).map(offset=>new Date(Date.parse(d)+offset*86400000).toISOString().slice(0,10))))].filter(d=>d>='2020-01-01'&&d<='2025-12-31').sort().slice(0,80);
             const days=[],coverage=[];
             for(const d of dates){
               let found=null;
@@ -62,10 +62,16 @@ jobs:
               const n=r.boats.filter(b=>(near.get(coarse(r,b))||[]).some(a=>a.date!==r.date&&a.date.slice(5,7)===r.date.slice(5,7)&&a.windDirection===r.windDirection&&Math.abs(a.wind-r.wind)<=1&&Math.abs(a.wave-r.wave)<=1)).map(b=>coarse(r,b));
               return {r,e,c,n};
             }).filter(x=>x.c.length);
+            const controlDates=new Map();
+            for(const r of base.filter(r=>r.candidate==='absent-display-candidate'))for(const b of r.boats){
+              const k=coarse(r,b);
+              if(!controlDates.has(k))controlDates.set(k,new Set());
+              controlDates.get(k).add(r.date);
+            }
             const chosen=[],usedDates=new Set(),covered=new Set();
             const available=options.slice();
             while(chosen.length<12&&available.length){
-              const score=x=>100*x.e.filter(k=>!covered.has(k)).length+10*x.e.length+8*x.n.length+3*x.c.length+Number(!usedDates.has(x.r.date));
+              const score=x=>100*x.e.filter(k=>!covered.has(k)).length+10*x.e.length+8*x.n.length+3*x.c.length+5*x.n.filter(k=>!controlDates.get(k)?.has(x.r.date)).length+Number(!usedDates.has(x.r.date));
               available.sort((a,b)=>score(b)-score(a)||key(a.r).localeCompare(key(b.r)));
               const x=available.shift();chosen.push(x);x.e.forEach(k=>covered.add(k));usedDates.add(x.r.date);
             }
@@ -96,7 +102,8 @@ jobs:
           const all=[...base,...rows];
           if(new Set(all.map(key)).size!==all.length)throw Error('duplicate cumulative race');
           const counts={};for(const r of rows)counts[r.candidate]=(counts[r.candidate]||0)+1;
-          const report={added:rows.length,counts,before:study(base),after:study(all)};
+          const {audit}=require('./research/stabilizer/near-coverage.cjs');
+          const report={added:rows.length,counts,before:study(base),after:study(all),nearBefore:audit(base),nearAfter:audit(all)};
           fs.writeFileSync('target-summary.json',JSON.stringify(report,null,2));
           fs.writeFileSync('cumulative-targeted.json',JSON.stringify(all,null,2));
           console.log('Targeted coverage',JSON.stringify({...report,before:{...report.before,matchedCoverage:undefined},after:{...report.after,matchedCoverage:undefined}}));
