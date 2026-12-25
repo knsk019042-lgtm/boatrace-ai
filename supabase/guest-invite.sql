@@ -49,7 +49,7 @@ create function public.sol_guest_list(p_owner uuid) returns jsonb
 language plpgsql security invoker set search_path=pg_catalog as $$
 begin
  if not exists(select 1 from sol_free_research.report_owner where owner_id=p_owner) then return jsonb_build_object('status','forbidden');end if;
- return jsonb_build_object('status','ok','server_now',clock_timestamp(),'invites',coalesce((select jsonb_agg(to_jsonb(t) order by created_at desc) from (select id,label,created_at,activated_at,expires_at,revoked_at from sol_guest_private.invites where owner_id=p_owner order by created_at desc limit 50)t),'[]'::jsonb));
+ return jsonb_build_object('status','ok','server_now',clock_timestamp(),'invites',coalesce((select jsonb_agg(to_jsonb(t) order by created_at desc) from (select id,label,created_at,activated_at,expires_at,revoked_at from sol_guest_private.invites where owner_id=p_owner order by (revoked_at is null and (expires_at is null or expires_at>clock_timestamp())) desc,created_at desc limit 50)t),'[]'::jsonb));
 end $$;
 
 create function public.sol_guest_open(p_hash text,p_device_hash text) returns jsonb
