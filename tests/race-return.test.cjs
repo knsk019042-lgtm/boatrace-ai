@@ -37,6 +37,18 @@ test('同じタブでの復帰・最新取得・締切・出走変更',{timeout:
   });
   const expected=['14','2','2','1','6','6.81','1-2-3 11.5',11.5];
   assert.deepEqual(await inputs(),expected);
+  await p.selectOption('#race','1');
+  assert.equal(await p.inputValue('#oddsmanual'),'');
+  assert.equal(await p.evaluate(()=>odds['1-2-3']),undefined);
+  await p.evaluate(()=>{$('oddsmanual').value='1-2-3 22.5';$('oddsmanual').dispatchEvent(new Event('input',{bubbles:true}));$('applyodds').click()});
+  await p.selectOption('#venue','1');
+  assert.equal(await p.inputValue('#oddsmanual'),'');
+  await p.selectOption('#venue','14');await p.selectOption('#race','2');
+  assert.deepEqual(await inputs(),expected);
+  await p.selectOption('#race','1');
+  assert.equal(await p.evaluate(()=>odds['1-2-3']),22.5);
+  await p.selectOption('#race','2');
+  assert.deepEqual(await inputs(),expected);
   await p.evaluate(()=>{window.dispatchEvent(new Event('pagehide'));document.dispatchEvent(new Event('visibilitychange'))});
   await p.reload();await ready();
   assert.deepEqual(await inputs(),expected);
