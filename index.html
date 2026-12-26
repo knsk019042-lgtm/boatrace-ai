@@ -172,7 +172,7 @@ function solScheduleApply(day,rows){
   if(fresh?.date!==day)continue;
   const old=races[String(fresh.stadium_number)]?.races?.[String(fresh.race_number)];
   if(!old||v5key(old)!==v5key(fresh)||!Number.isFinite(v5close(fresh)))continue;
-  const confirmed=solScheduleDay===day?solScheduleConfirmed.get(v5key(old)):null;
+  const confirmed=solScheduleDay===day?solScheduleFresh(v5key(old)):null;
   const close=confirmed?.close||fresh.closed_at;
   if(old.closed_at===close)continue;
   old.closed_at=close;changed++;
@@ -185,10 +185,11 @@ function solScheduleApply(day,rows){
  }
  if(changed){v15sync();tick();}
 }
+function solScheduleFresh(key){const entry=solScheduleConfirmed.get(key);return entry&&Date.now()-Date.parse(entry.checkedAt)<=90000?entry:null;}
 function solSchedulePreserve(j,d){
  if(solScheduleDay!==d)return;
  for(const venue of Object.values(j.programs.stadiums))for(const r of Object.values(venue.races||{})){
-  const confirmed=solScheduleConfirmed.get(v5key(r));
+  const confirmed=solScheduleFresh(v5key(r));
   if(confirmed)r.closed_at=confirmed.close;
  }
 }
@@ -200,7 +201,7 @@ async function solScheduleRefresh(force=false){
  if(!venues.length)return;
  solScheduleAt=Date.now();solScheduleBusy=true;
  try{
-  const response=await fetch('/api/races?mode=official-schedule&date='+encodeURIComponent(day)+'&venues='+encodeURIComponent(venues.join(',')),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+  const response=await fetch('/api/races?mode=official-schedule&date='+encodeURIComponent(day)+'&venues='+encodeURIComponent(venues.join(',')),{cache:'no-store',signal:AbortSignal.timeout(18000)});
   if(!response.ok)throw Error('HTTP '+response.status);
   const d=await response.json();
   if(d.date!==day||!Array.isArray(d.schedules)||day!==loadedDate||day!==$('date').value||demo)return;
@@ -218,8 +219,9 @@ async function solScheduleRefresh(force=false){
    }
   }
   solScheduleApply(day,rows);
-  $('solScheduleStatus').textContent=verified?'公式締切時刻確認：'+verified+'レース（未確認会場 '+(d.unavailable?.length??'不明')+'）':'公式締切時刻未確認：前回の時刻を保持';
- }catch(e){if(day===loadedDate)$('solScheduleStatus').textContent='公式締切時刻取得不可：前回の時刻を保持';}
+  const failed=Array.isArray(d.diagnostics)?d.diagnostics.map(x=>(venues[0]===String(x.venue)?'':String(x.venue)+'場 ')+(x.error==='timeout'?'通信タイムアウト':String(x.error||'不明'))).join('、'):'';
+  $('solScheduleStatus').textContent=verified?'公式締切時刻確認：'+verified+'レース（未確認会場 '+(d.unavailable?.length??'不明')+'）'+(failed?'／'+failed:''):'公式締切時刻未確認：'+(failed||'取得不可')+'（公開APIの時刻を使用・配信遅延あり）';
+ }catch(e){if(day===loadedDate)$('solScheduleStatus').textContent='公式締切時刻取得不可：公開APIの時刻を使用・配信遅延あり';}
  finally{solScheduleBusy=false;}
 }
 setInterval(()=>solScheduleRefresh(),5000);
