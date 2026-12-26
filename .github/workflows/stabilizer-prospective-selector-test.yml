@@ -1,0 +1,49 @@
+name: Test stabilizer prospective daily sample
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-prospective-selector-test.yml','research/stabilizer/prospective-selector.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.ref == 'refs/heads/research/stabilizer-sample-study'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Offline selector regression tests
+        run: |
+          node --check research/stabilizer/prospective-selector.cjs
+          node research/stabilizer/prospective-selector.cjs --self-test
+      - name: Historical archive selector verification
+        run: |
+          node <<'NODE'
+          const assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+          const {fetchDay}=require('./research/stabilizer/prospective-bridge.cjs');
+          const {select}=require('./research/stabilizer/prospective-selector.cjs');
+          (async()=>{
+           const day='2025-04-13',x=await fetchDay(day),p=select(day,x.archive);
+           assert.equal(p.ledger.length,p.archiveRaceCount);
+           assert.equal(p.selected.length,Math.min(12,p.eligibleRaceCount));
+           assert.equal(new Set(p.selected.map(r=>[r.date,r.venue,r.race].join('/'))).size,p.selected.length);
+           const expected=p.ledger.filter(r=>['selected','eligible-unsampled'].includes(r.state)).map(r=>({key:r.key,hash:crypto.createHash('sha256').update('stabilizer-prospective-pilot-v1|'+r.key.replaceAll('/','|')).digest('hex')})).sort((a,b)=>a.hash<b.hash?-1:a.hash>b.hash?1:0).slice(0,12).map(r=>r.key);
+           assert.deepEqual(p.selected.map(r=>[r.date,r.venue,r.race].join('/')),expected);
+           const modified=structuredClone(x.archive);
+           for(const s of Object.values(modified.programs.stadiums))for(const r of Object.values(s.races||{})){
+            const a=Object.values(r.result?.racers||{});
+            if(a.length===6&&a.every(z=>Number.isInteger(z.place_number)&&z.place_number>=1&&z.place_number<=6)&&new Set(a.map(z=>z.place_number)).size===6)for(const z of a)z.place_number=7-z.place_number;
+           }
+           assert.deepEqual(select(day,modified).selected,p.selected);
+           const report={kind:'historical-selector-test-only',date:day,archiveSource:x.source,archiveRaceCount:p.archiveRaceCount,eligibleRaceCount:p.eligibleRaceCount,selected:p.selected,ledgerCounts:Object.fromEntries([...new Set(p.ledger.map(r=>r.state))].map(s=>[s,p.ledger.filter(r=>r.state===s).length])),independentHashOrderMatched:true,finishOrderChangeDidNotChangeSample:true,warning:'Historical test only; no prospective observation, official lookup, or schedule.'};
+           fs.writeFileSync('selector-test.json',JSON.stringify(report,null,2));console.log('Historical selector test',JSON.stringify(report));
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-historical-selector-test
+          path: selector-test.json
+          retention-days: 30
