@@ -15,5 +15,5 @@ jobs:
           persist-credentials: false
       - name: Synthetic tests
         run: node --test tests/free-context-compare.test.cjs tests/free-context-cache.test.cjs
-      - name: Compact cache equivalence (December 25)
+      - name: Packed cache round-trip and equivalence (December 25)
         run: node scripts/research-context-cache.cjs
