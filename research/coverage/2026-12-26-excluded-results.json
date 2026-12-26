@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "scope": "retrospective-research-only",
+  "day": "2026-12-26",
+  "rows": [
+    {
+      "day": "2026-12-26",
+      "venue": 22,
+      "race": 6,
+      "close_at": "2026-12-26 04:22:00+00",
+      "reason": "refund/cancel/dead heat",
+      "source_request_id": 5311,
+      "source_received_at": "2026-12-26 21:00:00.073304+00",
+      "remarks": "【返還艇あり】",
+      "refunds": [
+        5
+      ],
+      "technique": 1,
+      "evaluation_eligible": false,
+      "scope": "retrospective-research-only-v1",
+      "boats": [
+        {
+          "id": "5138",
+          "st": 0.12,
+          "lane": 1,
+          "place": 1,
+          "course": 1
+        },
+        {
+          "id": "5036",
+          "st": 0.1,
+          "lane": 2,
+          "place": 2,
+          "course": 2
+        },
+        {
+          "id": "3752",
+          "st": 0.21,
+          "lane": 3,
+          "place": 3,
+          "course": 3
+        },
+        {
+          "id": "4728",
+          "st": 0.26,
+          "lane": 4,
+          "place": 5,
+          "course": 4
+        },
+        {
+          "id": "5479",
+          "st": null,
+          "lane": 5,
+          "place": 16,
+          "course": null
+        },
+        {
+          "id": "4136",
+          "st": 0.3,
+          "lane": 6,
+          "place": 4,
+          "course": 5
+        }
+      ]
+    },
+    {
+      "day": "2026-12-26",
+      "venue": 24,
+      "race": 6,
+      "close_at": "2026-12-26 09:47:00+00",
+      "reason": "refund/cancel/dead heat",
+      "source_request_id": 5311,
+      "source_received_at": "2026-12-26 21:00:00.073304+00",
+      "remarks": "【返還艇あり】",
+      "refunds": [
+        2
+      ],
+      "technique": 6,
+      "evaluation_eligible": false,
+      "scope": "retrospective-research-only-v1",
+      "boats": [
+        {
+          "id": "4303",
+          "st": 0.06,
+          "lane": 1,
+          "place": 4,
+          "course": 1
+        },
+        {
+          "id": "5369",
+          "st": -0.09,
+          "lane": 2,
+          "place": 14,
+          "course": 3
+        },
+        {
+          "id": "4898",
+          "st": 0.01,
+          "lane": 3,
+          "place": 2,
+          "course": 4
+        },
+        {
+          "id": "4714",
+          "st": 0.06,
+          "lane": 4,
+          "place": 3,
+          "course": 5
+        },
+        {
+          "id": "3257",
+          "st": 0.07,
+          "lane": 5,
+          "place": 5,
+          "course": 2
+        },
+        {
+          "id": "4424",
+          "st": 0.06,
+          "lane": 6,
+          "place": 1,
+          "course": 6
+        }
+      ]
+    },
+    {
+      "day": "2026-12-26",
+      "venue": 24,
+      "race": 9,
+      "close_at": "2026-12-26 10:47:00+00",
+      "reason": "refund/cancel/dead heat",
+      "source_request_id": 5311,
+      "source_received_at": "2026-12-26 21:00:00.073304+00",
+      "remarks": "【返還艇あり】",
+      "refunds": [
+        2
+      ],
+      "technique": 1,
+      "evaluation_eligible": false,
+      "scope": "retrospective-research-only-v1",
+      "boats": [
+        {
+          "id": "3978",
+          "st": 0.15,
+          "lane": 1,
+          "place": 1,
+          "course": 1
+        },
+        {
+          "id": "4803",
+          "st": null,
+          "lane": 2,
+          "place": 15,
+          "course": null
+        },
+        {
+          "id": "3557",
+          "st": 0.12,
+          "lane": 3,
+          "place": 2,
+          "course": 2
+        },
+        {
+          "id": "4393",
+          "st": 0.14,
+          "lane": 4,
+          "place": 4,
+          "course": 3
+        },
+        {
+          "id": "4258",
+          "st": 0.14,
+          "lane": 5,
+          "place": 3,
+          "course": 4
+        },
+        {
+          "id": "5496",
+          "st": 0.15,
+          "lane": 6,
+          "place": 5,
+          "course": 5
+        }
+      ]
+    }
+  ]
+}
