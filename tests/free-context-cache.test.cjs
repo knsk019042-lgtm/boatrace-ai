@@ -1,0 +1,9 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {buildContextCache,validateContextCache}=require('../lib/free-context-cache.cjs');
+const {createModel}=require('../lib/free-compact-model.cjs');
+const day='2026-12-25';
+function race(date,n){const r={date,stadium_number:1,race_number:n+1,closed_at:date+' 12:00:00',day_number:2,racers:{},preview:{racers:{},wind_speed:2,wind_direction_number:4,wave_height:2},result:{racers:{},payouts:{trifecta:[{combination:'1-2-3',amount:1000}]}}};for(let i=1;i<=6;i++){r.racers[i]={name:'synthetic '+i,number:4000+i,national_win_rate:7-i/2,local_win_rate:7-i/2,average_start_timing:.15,motor_number:i,motor_top_2_percent:33,flying_count:0};r.preview.racers[i]={course_number:i,exhibition_time:6.7+i/100,start_timing:.12+i/100,tilt_adjustment:0};r.result.racers[i]={number:4000+i,place_number:i,course_number:i,start_timing:.13+i/100};}return r}
+const days=new Map(Array.from({length:30},(_,i)=>{const date=new Date(Date.parse(day+'T00:00:00Z')-(i+1)*86400000).toISOString().slice(0,10);return [date,Array.from({length:12},(_,j)=>race(date,j))]})),history=[...days.values()],cache=buildContextCache(day,days);
+test('cache format and forecasts exactly match raw history',()=>{const a=createModel(day,history.flat()),b=createModel(day,history.slice(0,7).flat(),{},cache);assert.deepEqual(a.metadata,b.metadata);const {result,...r}=race(day,0),t=Date.parse(day+'T02:59:00Z');assert.deepEqual(a.forecast(r,t),b.forecast(r,t));});
+test('missing day, duplicate, future date and invalid ST are rejected',()=>{for(const edit of [x=>x.days.pop(),x=>x.days[1].items.push(x.days[1].items[0]),x=>x.days[0].date=day,x=>x.days[0].items[0].st=2]){const x=structuredClone(cache);edit(x);assert.throws(()=>validateContextCache(day,x),/context/);}});

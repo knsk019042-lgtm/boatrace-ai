@@ -14,6 +14,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Synthetic tests
-        run: node --test tests/free-context-compare.test.cjs
-      - name: Offline paired comparison (December 19-25)
-        run: node scripts/research-context-week.cjs
+        run: node --test tests/free-context-compare.test.cjs tests/free-context-cache.test.cjs
+      - name: Compact cache equivalence (December 25)
+        run: node scripts/research-context-cache.cjs

@@ -1,0 +1,8 @@
+'use strict';
+// Public historical source only; no production data or credentials.
+const {readDay}=require('../lib/free-compact-diagnostic.cjs'),{createModel}=require('../lib/free-compact-model.cjs'),{buildContextCache}=require('../lib/free-context-cache.cjs');
+async function run(){const day='2026-12-25',dates=Array.from({length:31},(_,i)=>new Date(Date.parse(day+'T00:00:00Z')-i*86400000).toISOString().slice(0,10)),data=[];for(let i=0;i<dates.length;i+=3)data.push(...await Promise.all(dates.slice(i,i+3).map(d=>readDay(d))));
+const byDay=new Map(dates.slice(1).map((d,i)=>[d,data[i+1]])),cache=buildContextCache(day,byDay),t=performance.now(),raw=createModel(day,data.slice(1).flat()),rawMs=performance.now()-t,u=performance.now(),compact=createModel(day,data.slice(1,8).flat(),{},cache),compactMs=performance.now()-u;let paired=0,equal=0,stEqual=0,contextEqual=0;
+for(const {result,...r} of data[0]){const at=Date.parse(String(r.closed_at||'').replace(' ','T')+'+09:00')-60000;if(!Number.isFinite(at))continue;const a=raw.forecast(r,at),b=compact.forecast(r,at);if(!a||!b)continue;paired++;equal+=Number(JSON.stringify(a)===JSON.stringify(b));stEqual+=Number(JSON.stringify(a.slit.map(x=>x.st))===JSON.stringify(b.slit.map(x=>x.st)));contextEqual+=Number(JSON.stringify(a.slit.map(x=>x.context))===JSON.stringify(b.slit.map(x=>x.context)));}
+console.log('CACHE_RESULT '+JSON.stringify({day,records:cache.recordCount,bytes:Buffer.byteLength(JSON.stringify(cache)),paired,equal,stEqual,contextEqual,rawMs,compactMs,raw:raw.metadata,compact:compact.metadata}));if(!paired||equal!==paired)throw Error('raw and cached output mismatch');}
+run().catch(e=>{console.error(e.message);process.exitCode=1});
