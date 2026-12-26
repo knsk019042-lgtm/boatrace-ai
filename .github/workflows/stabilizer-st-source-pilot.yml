@@ -1,0 +1,97 @@
+name: Stabilizer official ST source pilot
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-st-source-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: stabilizer-research-pilot
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-in-course-expansion
+          run-id: 51885297801
+          github-token: ${{ github.token }}
+          path: input
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-source-excerpts
+          run-id: 51885947301
+          github-token: ${{ github.token }}
+          path: sources
+      - name: Preserve official start timing sections for a bounded pilot
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+          const {url,inspect}=require('./scripts/stabilizer-label-pilot.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const rows=read('input/expanded-candidates.json'),sources=read('sources/source-excerpts.json').rows;
+          const sourceMap=new Map(sources.map(e=>[e.url,e]));
+          const verified=rows.filter(r=>r.settled&&!r.incident&&['present-candidate','absent-display-candidate'].includes(r.candidate)&&r.boats?.length===6&&['raceresult','beforeinfo'].every(type=>{const e=sourceMap.get(url(r,type));return e?.outcome==='excerpt-saved'&&e.parser?.status===r.candidate&&e.parser?.distance===r.distance;}));
+          const groups=new Map();
+          for(const r of verified)for(const b of r.boats){
+           const k=[b.id,r.venue,b.course,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');
+           if(!groups.has(k))groups.set(k,{p:[],a:[]});
+           groups.get(k)[r.candidate==='present-candidate'?'p':'a'].push(r);
+          }
+          const selected=new Map(),venues=new Set();
+          for(const [k,g] of [...groups].sort((a,b)=>a[0].localeCompare(b[0]))){
+           if(!g.p.length||!g.a.length)continue;
+           const p=g.p.slice().sort((a,b)=>key(a).localeCompare(key(b)))[0],a=g.a.slice().sort((a,b)=>key(a).localeCompare(key(b)))[0];
+           if(venues.has(p.venue))continue;
+           venues.add(p.venue);selected.set(key(p),p);selected.set(key(a),a);
+           if(venues.size>=2)break;
+          }
+          assert.ok(selected.size>0&&selected.size<=4);
+          function plain(html){return html.replace(/<!--[\s\S]*?-->/g,' ').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;|&#160;|&#xA0;/gi,' ').normalize('NFKC').replace(/\s+/g,' ').trim()}
+          function extract(html,type){
+           const t=plain(html),start=type==='raceresult'?'スタート情報':'スタート展示';
+           // Navigation can repeat these words: keep every occurrence, bounded to four.
+           const hits=[];let offset=0,i;
+           while((i=t.indexOf(start,offset))>=0&&hits.length<4){hits.push(t.slice(Math.max(0,i-80),i+1100));offset=i+start.length;}
+           return hits;
+          }
+          assert.equal(extract('スタート情報 1 .12 2 .13','raceresult').length,1);
+          assert.equal(extract('no section','beforeinfo').length,0);
+          (async()=>{
+           const report=[];
+           for(const r of selected.values()){
+            const entry={date:r.date,venue:r.venue,race:r.race,candidate:r.candidate,archive:r.boats.map(b=>({lane:b.lane,course:b.course,id:b.id,st:b.st,exhibitionST:b.exhibitionST,exhibitionCourse:b.exhibitionCourse})),pages:[]};
+            for(const type of ['raceresult','beforeinfo']){
+             const u=url(r,type),item={type,url:u,observedAt:new Date().toISOString(),outcome:'unavailable'};
+             try{
+              const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{Accept:'text/html'}});
+              item.httpStatus=res.status;
+              if(res.ok&&res.url===u&&res.headers.get('content-type')?.includes('text/html')){
+               const html=await res.text();
+               if(html.length<=2000000){
+                item.sha256=crypto.createHash('sha256').update(html).digest('hex');item.notice=inspect(html,type);item.excerpts=extract(html,type);
+                item.outcome=item.excerpts.length?'section-saved':'section-not-found';
+               }
+              }
+             }catch(e){item.reason=String(e?.cause?.code||e?.name||'Error').slice(0,80);}
+             entry.pages.push(item);await new Promise(r=>setTimeout(r,1500));
+            }
+            report.push(entry);
+           }
+           const output={rows:report,warning:'Pilot only. Raw archive ST in hundredths of a second. Text sections are not yet parsed or independently verified. Selected deterministically by matching conditions, not ST values.'};
+           fs.writeFileSync('st-source-pilot.json',JSON.stringify(output,null,2));console.log('ST source pilot',JSON.stringify(output));
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-st-source-pilot
+          path: st-source-pilot.json
+          retention-days: 30
