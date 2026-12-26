@@ -3,6 +3,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const {merge}=require('../../scripts/stabilizer-join.cjs');
 const {pilot,url}=require('../../scripts/stabilizer-label-pilot.cjs');
 const {intake}=require('./prospective-intake.cjs');
+const {parsePreview,verifiedPreview}=require('./preview-evidence.cjs');
 const key=r=>[r.date,r.venue,r.race].join('/');
 const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
 function validateList(day,list){
@@ -35,7 +36,7 @@ async function acquire(day,list,{fetchDayFn=fetchDay,pilotFn=pilot}={}){
  const present=new Map(rows.map(r=>[key(r),r]));
  // Do not request official pages for results absent from the settled archive.
  const selected=list.filter(r=>present.has(key(r)));
- const evidence=selected.length?await pilotFn(selected):{kind:'stabilizer-candidate-pilot-v1',rows:[]};
+ const evidence=selected.length?await pilotFn(selected,{previewParser:parsePreview}):{kind:'stabilizer-candidate-pilot-v1',rows:[]};
  assert.equal(evidence.rows.length,selected.length);
  assert.deepEqual(evidence.rows.map(key),selected.map(key));
  return {...daily,rows,diagnostics,evidence,requested:list,unavailable:list.filter(r=>!present.has(key(r)))};
@@ -61,7 +62,8 @@ async function smoke(){
  const fields=r=>({distance:r.distance,wind:r.wind,wave:r.wave,windDirection:r.windDirection,boats:r.boats.map(b=>[b.id,b.course,b.st,b.exhibitionCourse,b.exhibitionST])});
  assert.deepEqual(fields(a),fields(old));
  const raw=x.archive.programs.stadiums[22].races[1];
- const previewIdentity=a.boats.every(b=>raw.preview?.racers?.[b.lane]?.number===b.id);
+ const previewIdentity=verifiedPreview(a,raw,e.preview);
+ assert.equal(previewIdentity,true,'official preview identity/ST/course must match all six boats');
  assert.throws(()=>intake(day,x.archive,x.evidence),/prospective cohort/);
  // No prospective output from historical smoke test.
  return {kind:'historical-connection-smoke',date:day,venue:22,race:1,dailyArchive:x.source,archiveFailures:x.failures,archiveRaces:x.diagnostics.total,officialNoticePages:2,notice:e.status,archiveSnapshotFieldsMatch:true,previewIdentityVerified:previewIdentity,prospectiveHistoricalDateRejected:true,warning:'One historical race tested. Not a 2027 observation, not an independent verification of all ST fields, no automatic schedule.'};
