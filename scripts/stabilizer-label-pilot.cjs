@@ -17,32 +17,34 @@ function inspect(html,type){
  if(h==='安定板使用'||h==='')return {status:h?'present-candidate':'absent-display-candidate',distance:Number(m[0].replace(/\D/g,'')),evidence:h};
  return {status:'unknown',reason:'unrecognized race notice'};
 }
-async function retrieve(x,type,fetcher,makeSignal){
+async function retrieve(x,type,fetcher,makeSignal,previewParser){
  const u=url(x,type);
  try{
   const r=await fetcher(u,{redirect:'error',signal:makeSignal(),headers:{Accept:'text/html'}});
   if(!r.ok||!r.headers.get('content-type')?.includes('text/html')||r.url!==u)return {url:u,status:'unknown',reason:'HTTP, content type or URL mismatch'};
-  return {url:u,...inspect(await r.text(),type)};
+  const html=await r.text(), notice=inspect(html,type);
+  const fields=type==='beforeinfo'&&previewParser&&['present-candidate','absent-display-candidate'].includes(notice.status)?previewParser(html):undefined;
+  return {url:u,...notice,...(fields?{fields}:{})};
  }catch(e){return {url:u,status:'unknown',reason:'fetch failed: '+String(e?.cause?.code||e?.name||'Error').slice(0,60)};}
 }
-async function retrieveWithRetry(x,type,fetcher,makeSignal,pause){
- const first=await retrieve(x,type,fetcher,makeSignal);
+async function retrieveWithRetry(x,type,fetcher,makeSignal,pause,previewParser){
+ const first=await retrieve(x,type,fetcher,makeSignal,previewParser);
  if(type!=='raceresult'||!/^fetch failed: (?:TimeoutError|UND_ERR_CONNECT_TIMEOUT|ETIMEDOUT)$/.test(first.reason||''))return {...first,attempts:1};
  await pause(3000);
- return {...await retrieve(x,type,fetcher,makeSignal),attempts:2,firstReason:first.reason};
+ return {...await retrieve(x,type,fetcher,makeSignal,previewParser),attempts:2,firstReason:first.reason};
 }
 function combine(a,b){
  if(a.status==='cancelled'||b.status==='cancelled')return 'cancelled';
  if(a.status===b.status&&a.distance===b.distance&&['present-candidate','absent-display-candidate'].includes(a.status))return a.status;
  return 'unknown';
 }
-async function pilot(list,{fetcher=fetch,pause=ms=>new Promise(r=>setTimeout(r,ms)),makeSignal=()=>AbortSignal.timeout(15000)}={}){
+async function pilot(list,{fetcher=fetch,pause=ms=>new Promise(r=>setTimeout(r,ms)),makeSignal=()=>AbortSignal.timeout(15000),previewParser}={}){
  if(!Array.isArray(list)||!list.length||list.length>12||!list.every(valid))throw Error('pilot requires 1–12 explicit race identities');
  if(new Set(list.map(x=>url(x,'raceresult'))).size!==list.length)throw Error('duplicate race');
  const rows=[];
  for(const x of list){
-  const a=await retrieveWithRetry(x,'raceresult',fetcher,makeSignal,pause);await pause(1500);
-  const b=await retrieveWithRetry(x,'beforeinfo',fetcher,makeSignal,pause);await pause(1500);
+  const a=await retrieveWithRetry(x,'raceresult',fetcher,makeSignal,pause,previewParser);await pause(1500);
+  const b=await retrieveWithRetry(x,'beforeinfo',fetcher,makeSignal,pause,previewParser);await pause(1500);
   rows.push({...x,observedAt:new Date().toISOString(),status:combine(a,b),result:a,preview:b,reviewRequired:true});
  }
  return {kind:'stabilizer-candidate-pilot-v1',rows};
