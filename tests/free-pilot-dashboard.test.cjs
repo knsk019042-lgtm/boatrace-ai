@@ -25,3 +25,13 @@ test('coverage separates confirmed cancellation from actual observations',()=>{
  assert.match(headline(summary),/その他除外 4R/);
  assert.match(headline({...summary,cancelled_count:undefined}),/対象 180R/);
 });
+
+test('coverage rate excludes future races and confirmed cancellations',()=>{
+ const start=html.indexOf('function solFreeCoverageHeadline('),end=html.indexOf('function solFreeCoverageDraw(',start);
+ const headline=vm.runInNewContext(html.slice(start,end)+'\nsolFreeCoverageHeadline',{v5pct:v=>(v*100).toFixed(1)+'%'});
+ const s={target_count:156,observed_count:42,cancelled_count:12,cancelled_observed_count:0,normal_races:29,future_count:98,missing_count:4,pending_count:13,excluded_count:12};
+ assert.match(headline(s),/91\.3%/);
+ assert.match(headline(s),/42\/46R/);
+ assert.match(headline({...s,observed_count:0,missing_count:0,future_count:144}),/判定済み記録率 —/);
+ assert.match(headline({...s,observed_count:44,cancelled_observed_count:2}),/42\/46R/);
+});
