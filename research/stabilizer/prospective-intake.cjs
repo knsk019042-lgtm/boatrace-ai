@@ -1,6 +1,7 @@
 // Offline prospective observation intake; no network, database writes, or prediction changes.
 // Start 2027-01-01 so the 2026 independent evaluation data stays untouched.
 const {merge,official}=require('../../scripts/stabilizer-join.cjs');
+const {verifiedPreview}=require('./preview-evidence.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const crypto=require('node:crypto');
@@ -30,7 +31,7 @@ function intake(day,archive,evidence){
     if(!row){ledger.push({key:k,status:'result-ineligible-or-unavailable',plateEvidenceStatus:e?.status??'not-collected'});continue;}
     const sourceOK=labels.includes(e?.status)&&e.result?.url===official(day,row.venue,row.race,'raceresult')&&e.preview?.url===official(day,row.venue,row.race,'beforeinfo')&&e.result?.status===e.status&&e.preview?.status===e.status&&e.result?.distance===row.distance&&e.preview?.distance===row.distance&&typeof e.observedAt==='string'&&Number.isFinite(Date.parse(e.observedAt))&&e.result?.evidence===(e.status==='present-candidate'?'安定板使用':'')&&e.preview?.evidence===(e.status==='present-candidate'?'安定板使用':'');
     const candidate=sourceOK?e.status:'unknown';
-    const previewIdentity=row.boats.every(b=>r.preview?.racers?.[b.lane]?.number===b.id);
+    const previewIdentity=sourceOK&&verifiedPreview(row,r,e.preview);
     // Missing or unverified preview identity is never treated as zero ST or an observed course.
     const boats=row.boats.map(b=>({...b,exhibitionST:previewIdentity?b.exhibitionST:null,exhibitionCourse:previewIdentity?b.exhibitionCourse:null}));
     const eligible=labels.includes(candidate)&&!row.incident&&[1200,1800].includes(row.distance)&&row.wind!==null&&row.wave!==null&&row.windDirection!==null&&row.winningCourse!==null;
@@ -45,11 +46,12 @@ function selfTest(){
  const date='2027-01-02';
  const racers=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{number:4000+i,rank_number:1}]));
  const result=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{number:4000+i,entry_number:i+1,course_number:i+1,place_number:i+1,start_timing:.15}]));
- const preview=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{number:4000+i,course_number:i+1,start_timing:.12}]));
+ const preview=Object.fromEntries(Array.from({length:6},(_,i)=>[i+1,{entry_number:i+1,course_number:i+1,start_timing:.12}]));
  const race={date,stadium_number:17,race_number:1,distance:1800,racers,result:{racers:result,wind_speed:4,wave_height:4,wind_direction_number:1},preview:{racers:preview}};
  const archive={programs:{stadiums:{17:{races:{1:race}}}}};
  const x={date,venue:17,race:1,status:'present-candidate',observedAt:date+'T10:00:00Z'};
  for(const [k,t] of [['result','raceresult'],['preview','beforeinfo']])x[k]={url:official(date,17,1,t),status:x.status,distance:1800,evidence:'安定板使用'};
+ x.preview.fields={kind:'official-preview-fields-v1',sha256:'a'.repeat(64),boats:Array.from({length:6},(_,i)=>({lane:i+1,id:4000+i,course:i+1,st:12}))};
  const good=intake(date,archive,{rows:[x]});
  assert.equal(good.counts['candidate-complete'],1);assert.equal(good.observations[0].boats[0].exhibitionST,12);
  assert.equal(intake(date,archive,{rows:[]}).observations[0].candidate,'unknown');
@@ -62,7 +64,15 @@ function selfTest(){
  assert.throws(()=>intake(date,archive,{rows:[x,x]}));
  assert.throws(()=>intake('2026-12-26',archive,{rows:[]}));
  assert.throws(()=>intake('2027-01-03',archive,{rows:[]}));
- console.log('Prospective intake self-test: 8 scenarios passed; synthetic data only');
+ const noFields=structuredClone(x);delete noFields.preview.fields;
+ assert.equal(intake(date,archive,{rows:[noFields]}).observations[0].boats[0].exhibitionST,null);
+ const wrong=structuredClone(x);wrong.preview.fields.boats[0].st=13;
+ assert.equal(intake(date,archive,{rows:[wrong]}).observations[0].boats[0].exhibitionST,null);
+ const wrongId=structuredClone(x);wrongId.preview.fields.boats[0].id=9999;
+ assert.equal(intake(date,archive,{rows:[wrongId]}).observations[0].previewIdentityVerified,false);
+ const wrongCourse=structuredClone(x);wrongCourse.preview.fields.boats[0].course=2;
+ assert.equal(intake(date,archive,{rows:[wrongCourse]}).observations[0].previewIdentityVerified,false);
+ console.log('Prospective intake self-test: 12 scenarios passed; synthetic data only');
 }
 module.exports={intake,selfTest};
 if(require.main===module){
