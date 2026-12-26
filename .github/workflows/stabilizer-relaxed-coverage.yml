@@ -1,0 +1,93 @@
+name: Stabilizer comparison tolerance coverage
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-relaxed-coverage.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-repeat-targeted
+          run-id: 51892726830
+          github-token: ${{ github.token }}
+          path: input
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-source-excerpts
+          run-id: 51885947301
+          github-token: ${{ github.token }}
+          path: sources
+      - name: Compare fixed nested tolerances without computing ST effects
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const circular=(a,b,n)=>Math.min(Math.abs(a-b),n-Math.abs(a-b));
+          const policies=[
+           {name:'exact',month:0,direction:0,wind:0,wave:0},
+           {name:'near_weather',month:0,direction:0,wind:1,wave:1},
+           {name:'wider_weather',month:0,direction:0,wind:2,wave:2},
+           {name:'adjacent_month',month:1,direction:0,wind:2,wave:2},
+           {name:'adjacent_direction',month:1,direction:1,wind:2,wave:2}
+          ];
+          function analyze(rows){
+           const seen=new Set(),groups=new Map();let races=0;
+           for(const r of rows){
+            if(seen.has(key(r)))throw Error('duplicate race');seen.add(key(r));
+            if(!r.settled||r.incident||!['present-candidate','absent-display-candidate'].includes(r.candidate)||![1200,1800].includes(r.distance)||!Number.isFinite(r.wind)||!Number.isFinite(r.wave)||!Number.isInteger(Number(r.windDirection))||Number(r.windDirection)<1||Number(r.windDirection)>16||r.boats?.length!==6||new Set(r.boats.map(b=>b.id)).size!==6||new Set(r.boats.map(b=>b.course)).size!==6||r.boats.some(b=>!Number.isInteger(b.id)||!Number.isInteger(b.course)||b.course<1||b.course>6||!Number.isInteger(b.st)||b.st<0||b.st>100))continue;
+            races++;
+            for(const b of r.boats){
+             const k=[b.id,r.venue,b.course,r.distance].join('/');
+             if(!groups.has(k))groups.set(k,{id:b.id,p:[],a:[]});
+             groups.get(k)[r.candidate==='present-candidate'?'p':'a'].push({key:key(r),date:r.date,month:Number(r.date.slice(5,7)),direction:Number(r.windDirection),wind:r.wind,wave:r.wave});
+            }
+           }
+           const levels=policies.map(policy=>{
+            const matches=[];
+            for(const [k,g] of groups){
+             const p=new Map(),a=new Map();let links=0;
+             for(const x of g.p)for(const y of g.a){
+              if(circular(x.month,y.month,12)>policy.month||circular(x.direction,y.direction,16)>policy.direction||Math.abs(x.wind-y.wind)>policy.wind||Math.abs(x.wave-y.wave)>policy.wave)continue;
+              p.set(x.key,x);a.set(y.key,y);links++;
+             }
+             if(p.size)matches.push({key:k,id:g.id,p:[...p.values()],a:[...a.values()],links});
+            }
+            const thresholds=[[1,1],[2,2],[5,3],[10,5],[30,10]].map(([starts,dates])=>{
+             const pass=matches.filter(g=>['p','a'].every(s=>g[s].length>=starts&&new Set(g[s].map(x=>x.date)).size>=dates));
+             return {startsPerSide:starts,datesPerSide:dates,groups:pass.length,racers:new Set(pass.map(g=>g.id)).size};
+            });
+            return {...policy,groups:matches.length,racers:new Set(matches.map(g=>g.id)).size,presentStarts:matches.reduce((s,g)=>s+g.p.length,0),absentDisplayStarts:matches.reduce((s,g)=>s+g.a.length,0),links:matches.reduce((s,g)=>s+g.links,0),thresholds};
+           });
+           for(let i=1;i<levels.length;i++){assert.ok(levels[i].presentStarts>=levels[i-1].presentStarts);assert.ok(levels[i].absentDisplayStarts>=levels[i-1].absentDisplayStarts);}
+           return {races,starts:races*6,levels};
+          }
+          const p={date:'2025-12-26',venue:24,race:1,distance:1800,wind:4,wave:4,windDirection:'16',settled:true,incident:false,candidate:'present-candidate',boats:Array.from({length:6},(_,i)=>({id:3000+i,course:i+1,st:15}))};
+          const a={...p,date:'2025-01-26',windDirection:'1',candidate:'absent-display-candidate'};
+          assert.equal(analyze([p,a]).levels[0].groups,0);
+          assert.equal(analyze([p,a]).levels[4].groups,6);
+          assert.equal(analyze([p,{...a,date:'2025-12-27',windDirection:'16',wind:5}]).levels[1].groups,6);
+          assert.equal(analyze([p,{...a,date:'2025-12-27',windDirection:'16',wind:7}]).levels[4].groups,0);
+          assert.throws(()=>analyze([p,p]));
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const rows=read('input/cumulative-targeted.json'),excerpts=read('sources/source-excerpts.json').rows;
+          const {url}=require('./scripts/stabilizer-label-pilot.cjs');
+          const sources=new Map(excerpts.map(e=>[e.url,e]));assert.equal(sources.size,excerpts.length);
+          const verified=rows.filter(r=>['present-candidate','absent-display-candidate'].includes(r.candidate)&&['raceresult','beforeinfo'].every(type=>{const e=sources.get(url(r,type));return e?.outcome==='excerpt-saved'&&e.date===r.date&&e.venue===r.venue&&e.race===r.race&&e.type===type&&e.httpStatus===200&&e.parser?.status===r.candidate&&e.parser?.distance===r.distance&&typeof e.excerpt==='string'&&(r.candidate==='present-candidate'?e.excerpt.includes('安定板使用'):!e.excerpt.includes('安定板使用'));}));
+          const report={allCandidates:analyze(rows),noticeConsistent:analyze(verified),warning:'Coverage only. All policies retain same racer, venue, actual course and distance. Adjacent month/direction use circular distance; direction unit is one archive code, not verified bearing. Unique starts with at least one counterpart, not independent pairs or common homogeneous strata; repeated starts can be in different weather conditions. No ST effect estimates, individual rankings, prediction or production changes. 2026 excluded.'};
+          fs.writeFileSync('relaxed-coverage.json',JSON.stringify(report,null,2));console.log('Relaxed coverage',JSON.stringify(report));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-relaxed-coverage
+          path: relaxed-coverage.json
+          retention-days: 30
