@@ -1,4 +1,4 @@
-name: One-time context comparison
+name: Multi-day context comparison
 on:
   push:
     branches: ['research/context-7-vs-30-offline']
@@ -15,5 +15,5 @@ jobs:
           persist-credentials: false
       - name: Synthetic tests
         run: node --test tests/free-context-compare.test.cjs
-      - name: Offline paired comparison (2026-12-25)
-        run: node lib/free-context-compare.cjs 2026-12-25
+      - name: Offline paired comparison (December 19-25)
+        run: node scripts/research-context-week.cjs
