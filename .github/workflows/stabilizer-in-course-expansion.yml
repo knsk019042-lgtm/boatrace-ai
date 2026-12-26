@@ -1,0 +1,122 @@
+name: Stabilizer in-course historical expansion
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-in-course-expansion.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: stabilizer-research-pilot
+  cancel-in-progress: false
+jobs:
+  expansion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-targeted-diagnostics
+          run-id: 51864206495
+          github-token: ${{ github.token }}
+          path: input
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-source-review-manifest
+          run-id: 51871517956
+          github-token: ${{ github.token }}
+          path: manifest
+      - name: Select additional historical races by weather and grade without outcome ranking
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const {merge}=require('./scripts/stabilizer-join.cjs');
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const weather=r=>[r.venue,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');
+          const venues=[24,17,1,13];
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          function choose(rows,base,manifest){
+           const targets=new Set(manifest.venueOverlap.map(g=>g.stratum));
+           const prior=new Set(base.map(key)), oldDates=new Set(base.map(r=>r.venue+'/'+r.date));
+           const anchors=base.filter(r=>targets.has(weather(r))&&['present-candidate','absent-display-candidate'].includes(r.candidate));
+           const grades=new Set(anchors.map(r=>weather(r)+'/'+r.boats.find(b=>b.course===1)?.grade));
+           const eligible=rows.filter(r=>targets.has(weather(r))&&!prior.has(key(r))&&!oldDates.has(r.venue+'/'+r.date)&&r.settled&&!r.incident&&Number.isInteger(r.winningCourse)&&r.boats?.length===6&&new Set(r.boats.map(b=>b.course)).size===6);
+           const chosen=[],counts={};
+           for(const v of venues){
+            const pool=eligible.filter(r=>r.venue===v),days=new Set(),strata=new Set();
+            counts[v]={eligible:pool.length,selected:0};
+            while(counts[v].selected<3&&pool.length){
+             const score=r=>Number(!strata.has(weather(r)))*4+Number(grades.has(weather(r)+'/'+r.boats.find(b=>b.course===1)?.grade))*2;
+             pool.sort((a,b)=>score(b)-score(a)||key(a).localeCompare(key(b)));
+             const r=pool.shift();if(days.has(r.date))continue;
+             days.add(r.date);strata.add(weather(r));chosen.push(r);counts[v].selected++;
+            }
+           }
+           return {chosen,counts};
+          }
+          (async()=>{
+           const base=read('input/cumulative-targeted.json'),manifest=read('manifest/review-manifest.json');
+           const dates=[];for(let y=2020;y<=2025;y++)for(const d of [2,5,8,11,14,17,20,23,26,29])dates.push(y+'-12-'+String(d).padStart(2,'0'));
+           const days=[],coverage=[];
+           for(const d of dates){
+            let found=null;
+            for(const root of ['api','api-archive','api-mirror']){
+             try{
+              const res=await fetch('https://boatraceopenapi.github.io/'+root+'/v1/'+d.slice(0,4)+'/'+d.replaceAll('-','')+'.json',{redirect:'error',signal:AbortSignal.timeout(12000)});
+              if(!res.ok)continue;
+              const j=await res.json(),races=Object.values(j.programs?.stadiums||{}).flatMap(v=>Object.values(v.races||{}));
+              if(!races.length||races.some(r=>r.date!==d))continue;
+              found=j;break;
+             }catch(e){}
+            }
+            coverage.push({date:d,available:!!found});if(found)days.push(found);
+           }
+           const archive=merge(days,[]),{chosen,counts}=choose(archive.rows,base,manifest);
+           assert.ok(chosen.length<=12);
+           assert.equal(new Set(chosen.map(r=>r.venue+'/'+r.date)).size,chosen.length);
+           assert.ok(chosen.every(r=>r.date<'2026-01-01'));
+           fs.writeFileSync('selected.json',JSON.stringify(chosen,null,2));
+           fs.writeFileSync('races.json',JSON.stringify(chosen.map(r=>({date:r.date,venue:r.venue,race:r.race})),null,2));
+           const report={coverage,archiveDiagnostics:archive.diagnostics,counts,selected:chosen.length,rule:'Fixed December dates 2020–2025, existing exact weather strata, new venue-days, at most 3 per venue, grade overlap preference, no ST or winner ranking; settled-race eligibility filter.'};
+           fs.writeFileSync('selection-report.json',JSON.stringify(report,null,2));console.log('In-course expansion selection',JSON.stringify({...report,coverage:coverage.filter(x=>!x.available),availableDates:days.length}));
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - name: Obtain bounded candidate labels
+        run: |
+          if [ "$(node -p "require('./races.json').length")" -gt 0 ]; then
+            node scripts/stabilizer-label-pilot.cjs races.json > labels.json
+          else
+            echo '{"rows":[]}' > labels.json
+          fi
+          node <<'NODE'
+          const fs=require('node:fs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const rows=read('selected.json'),base=read('input/cumulative-targeted.json');
+          const labels=rows.length?read('labels.json').rows:[];
+          const lm=new Map(labels.map(r=>[key(r),r]));
+          const added=rows.map(r=>{
+           const e=lm.get(key(r));
+           const candidate=e&&e.result.distance===r.distance&&e.preview.distance===r.distance&&e.result.status===e.status&&e.preview.status===e.status&&['present-candidate','absent-display-candidate'].includes(e.status)?e.status:'unknown';
+           return {...r,label:'unknown',candidate,evidence:e||null,reviewRequired:true};
+          });
+          const all=[...base,...added];if(new Set(all.map(key)).size!==all.length)throw Error('duplicate');
+          const counts={};for(const r of added){const v=counts[r.venue]??={};v[r.candidate]=(v[r.candidate]||0)+1;}
+          const report={added:added.length,counts,combined:all.length,warning:'Candidate labels only; not independent validation or a population sample; 2026 remains untouched.'};
+          fs.writeFileSync('expanded-candidates.json',JSON.stringify(all,null,2));fs.writeFileSync('expansion-summary.json',JSON.stringify(report,null,2));console.log('In-course expansion summary',JSON.stringify(report));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-in-course-expansion
+          path: |
+            selected.json
+            races.json
+            labels.json
+            selection-report.json
+            expanded-candidates.json
+            expansion-summary.json
+          retention-days: 30
