@@ -1,0 +1,72 @@
+name: Stabilizer seasonal distance coverage
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-season-distance-coverage.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-notice-seed
+          run-id: 51912764114
+          github-token: ${{ github.token }}
+          path: input
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-seasonal-source-excerpts
+          run-id: 51913543974
+          github-token: ${{ github.token }}
+          path: sources
+      - name: Audit comparison availability separately by season and distance
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const {url}=require('./scripts/stabilizer-label-pilot.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const season=r=>{const m=Number(r.date.slice(5,7));return m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'autumn':'winter';};
+          function audit(rows,excerpts){
+           assert.equal(new Set(rows.map(key)).size,rows.length);
+           const sources=new Map(excerpts.map(e=>[e.url,e]));assert.equal(sources.size,excerpts.length);
+           const valid=r=>r.settled&&!r.incident&&['present-candidate','absent-display-candidate'].includes(r.candidate)&&[1200,1800].includes(r.distance)&&Number.isFinite(r.wind)&&Number.isFinite(r.wave)&&r.windDirection!=null&&r.boats?.length===6&&new Set(r.boats.map(b=>b.id)).size===6&&new Set(r.boats.map(b=>b.course)).size===6&&r.boats.every(b=>Number.isInteger(b.id)&&Number.isInteger(b.course)&&b.course>=1&&b.course<=6&&Number.isInteger(b.st)&&b.st>=0&&b.st<=100);
+           const eligible=rows.filter(valid);
+           const verified=eligible.filter(r=>['raceresult','beforeinfo'].every(type=>{const e=sources.get(url(r,type));return e?.outcome==='excerpt-saved'&&e.date===r.date&&e.venue===r.venue&&e.race===r.race&&e.type===type&&e.httpStatus===200&&e.parser?.status===r.candidate&&e.parser?.distance===r.distance&&typeof e.excerpt==='string'&&(r.candidate==='present-candidate'?e.excerpt.includes('安定板使用'):!e.excerpt.includes('安定板使用'));}));
+           function describe(rs){
+            const cells=[];
+            for(const se of ['spring','summer','autumn','winter'])for(const distance of [1200,1800]){
+             const selected=rs.filter(r=>season(r)===se&&r.distance===distance);
+             const p=selected.filter(r=>r.candidate==='present-candidate'),a=selected.filter(r=>r.candidate==='absent-display-candidate');
+             const days=x=>new Set(x.map(r=>r.date+'/'+r.venue)).size;
+             const strata=new Map();
+             for(const r of selected)for(const b of r.boats){
+              const k=[b.id,r.venue,b.course,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');
+              if(!strata.has(k))strata.set(k,{id:b.id,p:new Set(),a:new Set()});
+              strata.get(k)[r.candidate==='present-candidate'?'p':'a'].add(r.date);
+             }
+             const both=[...strata.values()].filter(g=>g.p.size&&g.a.size);
+             cells.push({season:se,distance,present:p.length,absentDisplay:a.length,presentVenueDays:days(p),absentDisplayVenueDays:days(a),commonVenues:[...new Set(p.map(r=>r.venue))].filter(v=>a.some(r=>r.venue===v)).length,exactRacers:new Set(both.map(g=>g.id)).size,repeatStrata:both.filter(g=>g.p.size>=2&&g.a.size>=2).length});
+            }
+            return {races:rs.length,cells};
+           }
+           return {allCandidates:describe(eligible),noticeConsistent:describe(verified),warning:'Coverage only. Same-date races are not independent. Distances and seasons separate; no prevalence, ST effect or predictive use. No 2026 data.'};
+          }
+          const r={date:'2025-04-13',venue:22,race:1,distance:1200,wind:4,wave:4,windDirection:'1',settled:true,incident:false,candidate:'present-candidate',boats:Array.from({length:6},(_,i)=>({id:3000+i,course:i+1,st:15}))};
+          const t=audit([r],[]);assert.equal(t.allCandidates.cells[0].present,1);assert.equal(t.noticeConsistent.races,0);assert.equal(t.allCandidates.cells[1].present,0);assert.throws(()=>audit([r,r],[]));
+          const report=audit(read('input/cumulative-targeted.json'),read('sources/source-excerpts.json').rows);
+          fs.writeFileSync('season-distance-coverage.json',JSON.stringify(report,null,2));console.log('Season distance coverage',JSON.stringify(report));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-season-distance-coverage
+          path: season-distance-coverage.json
+          retention-days: 30
