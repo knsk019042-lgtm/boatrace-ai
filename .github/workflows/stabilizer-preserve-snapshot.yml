@@ -1,0 +1,106 @@
+name: Preserve stabilizer research snapshot
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-preserve-snapshot.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: stabilizer-research-snapshot
+  cancel-in-progress: false
+jobs:
+  preserve:
+    if: github.ref == 'refs/heads/research/stabilizer-sample-study'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: research/stabilizer-sample-study
+          persist-credentials: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-nonwinter-controls
+          run-id: 51915150853
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/stabilizer/stabilizer-nonwinter-controls
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-nonwinter-control-audit
+          run-id: 51916380146
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/stabilizer/stabilizer-nonwinter-control-audit
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-official-archive-pilot
+          run-id: 51917366018
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/stabilizer/stabilizer-official-archive-pilot
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-expanded-in-course-summary
+          run-id: 51886465280
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/stabilizer/stabilizer-expanded-in-course-summary
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-st-gap-summary
+          run-id: 51886774158
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/stabilizer/stabilizer-st-gap-summary
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-season-distance-coverage
+          run-id: 51914133445
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/stabilizer/stabilizer-season-distance-coverage
+      - name: Validate and preserve selected JSON files with checksums
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+          const inputs=[{"run":51915150853,"id":17898388932,"name":"stabilizer-nonwinter-controls","files":["cumulative-targeted.json","target-summary.json","target-archive.json","target-labels.json","target-races.json"]},{"run":51916380146,"id":17899856779,"name":"stabilizer-nonwinter-control-audit","files":["source-excerpts.json","control-weather-audit.json"]},{"run":51917366018,"id":17900242024,"name":"stabilizer-official-archive-pilot","files":["official-archive-pilot.json"]},{"run":51886465280,"id":17887937775,"name":"stabilizer-expanded-in-course-summary","files":["in-course-summary.json"]},{"run":51886774158,"id":17887549962,"name":"stabilizer-st-gap-summary","files":["st-gap-summary.json"]},{"run":51914133445,"id":17898661734,"name":"stabilizer-season-distance-coverage","files":["season-distance-coverage.json"]}];
+          const dest='research/stabilizer/snapshots/2026-12-26';
+          const read=(name,file)=>JSON.parse(fs.readFileSync(path.join(process.env.RUNNER_TEMP,'stabilizer',name,file),'utf8'));
+          const rows=read(inputs[0].name,'cumulative-targeted.json');
+          const sources=read(inputs[1].name,'source-excerpts.json').rows;
+          assert.equal(rows.length,145);
+          assert.equal(new Set(rows.map(r=>[r.date,r.venue,r.race].join('/'))).size,145);
+          assert.ok(rows.every(r=>/^202[0-5]-\d\d-\d\d$/.test(r.date)));
+          assert.equal(rows.filter(r=>r.candidate==='present-candidate').length,49);
+          assert.equal(rows.filter(r=>r.candidate==='absent-display-candidate').length,93);
+          assert.equal(sources.length,130);
+          assert.equal(new Set(sources.map(e=>e.url)).size,130);
+          assert.ok(sources.every(e=>e.outcome==='excerpt-saved'&&typeof e.excerpt==='string'&&/^[a-f0-9]{64}$/.test(e.sha256)));
+          assert.ok(!fs.existsSync(dest),'Snapshot already exists; do not overwrite');
+          fs.mkdirSync(dest,{recursive:true});
+          const entries=[];
+          for(const group of inputs){
+           for(const file of group.files){
+            const source=path.join(process.env.RUNNER_TEMP,'stabilizer',group.name,file);
+            const bytes=fs.readFileSync(source);
+            assert.ok(bytes.length>0&&bytes.length<5000000);
+            JSON.parse(bytes.toString('utf8'));
+            const out=path.join(group.name,file);
+            fs.mkdirSync(path.dirname(path.join(dest,out)),{recursive:true});
+            fs.writeFileSync(path.join(dest,out),bytes,{flag:'wx'});
+            entries.push({file:out,bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex'),run:group.run,artifact:group.id});
+           }
+          }
+          const manifest={snapshot:'2026-12-26',races:rows.length,noticePages:sources.length,entries,warning:'Selected original research JSON artifacts, not full official HTML, source archive bytes, or every intermediate artifact. Unreviewed candidate labels. Not for production.'};
+          fs.writeFileSync(path.join(dest,'manifest.json'),JSON.stringify(manifest,null,2)+'\n',{flag:'wx'});
+          console.log('Snapshot validated',JSON.stringify({files:entries.length,races:rows.length,pages:sources.length,bytes:entries.reduce((s,x)=>s+x.bytes,0)}));
+          NODE
+      - name: Commit only the verified research snapshot
+        run: |
+          set -eu
+          test "$GITHUB_REF" = refs/heads/research/stabilizer-sample-study
+          test "$(git branch --show-current)" = research/stabilizer-sample-study
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- research/stabilizer/snapshots/2026-12-26
+          git diff --cached --name-only
+          git commit -m "Preserve verified December 26 stabilizer research snapshot"
+          git push origin HEAD:refs/heads/research/stabilizer-sample-study
+          echo "Snapshot commit $(git rev-parse HEAD)"
