@@ -1,0 +1,75 @@
+name: Stabilizer official ST pilot audit
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-st-source-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-st-source-pilot
+          run-id: 51887061187
+          github-token: ${{ github.token }}
+          path: input
+      - name: Strictly parse saved official sections and compare ST and course
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const {url}=require('./scripts/stabilizer-label-pilot.cjs');
+          function parse(text,type){
+           const m=type==='raceresult'?/スタート情報\s+([\s\S]*?)\s+勝式/.exec(text):/スタート展示\s+コース\s+並び\s+ST\s+([\s\S]*?)\s+水面気象情報/.exec(text);
+           if(!m)return null;
+           const pattern=/([1-6])\s+(F?\.\d{2})(?:\s+(?:逃げ|差し|まくり差し|まくり|抜き|恵まれ))?(?=\s|$)/g;
+           const found=[...m[1].matchAll(pattern)];
+           if(found.length!==6||new Set(found.map(x=>x[1])).size!==6||m[1].replace(pattern,'').trim()!=='')return null;
+           return found.map((x,i)=>({lane:Number(x[1]),course:i+1,st:(x[2].startsWith('F')?-1:1)*Number(x[2].slice(-2))}));
+          }
+          const fields={raceresult:['st','course'],beforeinfo:['exhibitionST','exhibitionCourse']};
+          function audit(rows){
+           const totals={st:{checked:0,matched:0},course:{checked:0,matched:0},exhibitionST:{checked:0,matched:0},exhibitionCourse:{checked:0,matched:0}};
+           const results=[];
+           for(const r of rows){
+            const record={date:r.date,venue:r.venue,race:r.race,pages:[]};
+            for(const type of Object.keys(fields)){
+             const p=r.pages.find(x=>x.type===type),report={type,outcome:'unverified',mismatch:[]};
+             if(p?.url===url(r,type)&&p.httpStatus===200&&p.outcome==='section-saved'&&p.notice?.status===r.candidate){
+              const candidates=p.excerpts.map(x=>parse(x,type)).filter(Boolean);
+              if(candidates.length===1&&r.archive.length===6&&new Set(r.archive.map(b=>b.lane)).size===6){
+               const [st,course]=fields[type];report.outcome='compared';
+               for(const b of candidates[0]){
+                const a=r.archive.find(x=>x.lane===b.lane);
+                for(const [field,value] of [[st,b.st],[course,b.course]]){
+                 totals[field].checked++;
+                 if(a?.[field]===value)totals[field].matched++;
+                 else report.mismatch.push({lane:b.lane,field,archive:a?.[field],official:value});
+                }
+               }
+              }
+             }
+             record.pages.push(report);
+            }
+            results.push(record);
+           }
+           return {races:rows.length,totals,results,warning:'Pilot only; registration numbers not verified by these sections. No generalization, forecast or model changes.'};
+          }
+          assert.deepEqual(parse('スタート展示 コース 並び ST 1 F.04 4 .04 2 .32 3 .11 5 .02 6 .16 水面気象情報','beforeinfo')[0],{lane:1,course:1,st:-4});
+          assert.equal(parse('スタート情報 1 .12 2 .13 勝式','raceresult'),null);
+          assert.equal(parse('スタート情報 1 .17 4 .22 2 .15 まくり差し 3 .14 5 .20 6 .19 勝式','raceresult')[2].course,3);
+          const report=audit(JSON.parse(fs.readFileSync('input/st-source-pilot.json','utf8')).rows);
+          fs.writeFileSync('st-source-audit.json',JSON.stringify(report,null,2));console.log('ST source audit',JSON.stringify(report));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-st-source-audit
+          path: st-source-audit.json
+          retention-days: 30
