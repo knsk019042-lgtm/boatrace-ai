@@ -1,0 +1,107 @@
+name: Stabilizer nonwinter comparison source and weather audit
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-nonwinter-control-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: stabilizer-research-pilot
+  cancel-in-progress: false
+jobs:
+  excerpt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-seasonal-source-excerpts
+          run-id: 51913543974
+          github-token: ${{ github.token }}
+          path: prior
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-nonwinter-controls
+          run-id: 51915150853
+          github-token: ${{ github.token }}
+          path: input
+      - name: Preserve official notices for five controls and audit weather differences
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const crypto=require('node:crypto');
+          const {url,inspect}=require('./scripts/stabilizer-label-pilot.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));const list=read('input/target-races.json');
+          const pause=ms=>new Promise(r=>setTimeout(r,ms));
+          function extract(html){
+           const t=html.replace(/<!--[\s\S]*?-->/g,' ').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;|&#160;|&#xA0;/gi,' ').normalize('NFKC').replace(/\s+/g,' ').trim();
+           const header=/締切予定時刻/.exec(t);
+           const distance=/\b(?:1200|1800|600)\s*m\b/.exec(t);
+           if(!header||!distance)return null;
+           const tail=t.slice(distance.index+distance[0].length);
+           const boundary=/出走表\s+オッズ\s+直前情報/.exec(tail);
+           if(!boundary||boundary.index>180)return null;
+           return t.slice(Math.max(0,distance.index-60),distance.index+distance[0].length+boundary.index+boundary[0].length);
+          }
+          const assert=require('node:assert/strict');
+          assert.equal(list.length,5);
+          assert.match(extract('締切予定時刻 1800m 安定板使用 出走表 オッズ 直前情報'),/安定板使用/);
+          assert.equal(extract('安定板使用'),null);
+          assert.match(extract('締切予定時刻 1800m 出走表 オッズ 直前情報'),/1800m 出走表/);
+          (async()=>{
+           const rows=JSON.parse(fs.readFileSync('prior/source-excerpts.json','utf8')).rows;
+           const existing=new Set(rows.map(x=>x.url));
+           for(const r of list)for(const type of ['raceresult','beforeinfo']){
+            const u=url(r,type);
+            if(existing.has(u))throw Error('duplicate source '+u);
+            const item={...r,type,url:u,observedAt:new Date().toISOString(),review:'pending'};
+            try{
+             const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{Accept:'text/html'}});
+             item.httpStatus=res.status;
+             if(!res.ok||res.url!==u||!res.headers.get('content-type')?.includes('text/html'))item.outcome='unavailable';
+             else{
+              const html=await res.text();
+              if(html.length>2000000)item.outcome='oversize';
+              else{
+               item.sha256=crypto.createHash('sha256').update(html).digest('hex');
+               item.excerpt=extract(html);
+               item.parser=inspect(html,type);
+               item.outcome=item.excerpt?'excerpt-saved':'unrecognized-header';
+              }
+             }
+            }catch(e){item.outcome='unavailable';item.reason=String(e?.cause?.code||e?.name||'Error').slice(0,80);}
+            rows.push(item);
+            await pause(1500);
+           }
+           const report={rows,warning:'Excerpt is normalized page text, not independent human review. An empty notice is not proof of non-use.'};
+           fs.writeFileSync('source-excerpts.json',JSON.stringify(report,null,2));
+           const added=rows.slice(-list.length*2);
+           const consistent=e=>e.outcome==='excerpt-saved'&&e.parser?.status==='absent-display-candidate'&&e.parser?.distance===1800&&!e.excerpt?.includes('安定板使用');
+           console.log('Control source consistency',JSON.stringify({pages:added.length,saved:added.filter(e=>e.outcome==='excerpt-saved').length,consistent:added.filter(consistent).length,issues:added.filter(e=>!consistent(e)).map(e=>({date:e.date,venue:e.venue,race:e.race,type:e.type,outcome:e.outcome,status:e.parser?.status}))}));
+           const key=r=>[r.date,r.venue,r.race].join('/');
+           const data=read('input/cumulative-targeted.json');
+           const sourceMap=new Map(rows.map(e=>[e.url,e]));
+           const controlKeys=new Set(list.map(key));
+           const controls=data.filter(r=>controlKeys.has(key(r))&&r.candidate==='absent-display-candidate'&&['raceresult','beforeinfo'].every(t=>{const e=sourceMap.get(url(r,t));return e&&consistent(e);}));
+           const anchors=data.filter(r=>r.distance===1800&&['04','07'].includes(r.date.slice(5,7))&&r.candidate==='present-candidate'&&['raceresult','beforeinfo'].every(t=>{const e=sourceMap.get(url(r,t));return e?.outcome==='excerpt-saved'&&e.parser?.status===r.candidate&&e.parser?.distance===1800&&e.excerpt?.includes('安定板使用');}));
+           const pairs=[];
+           for(const c of controls)for(const a of anchors){
+             if(a.venue!==c.venue||a.date.slice(5,7)!==c.date.slice(5,7)||a.distance!==c.distance)continue;
+             for(const b of c.boats)if(a.boats.some(q=>q.id===b.id&&q.course===b.course))pairs.push({anchor:key(a),control:key(c),racer:b.id,course:b.course,sameDirection:a.windDirection===c.windDirection,windDifference:Math.abs(a.wind-c.wind),waveDifference:Math.abs(a.wave-c.wave)});
+           }
+           const weather={anchors:anchors.length,verifiedControls:controls.length,links:pairs.length,racers:new Set(pairs.map(p=>p.racer)).size,sameDirection:pairs.filter(p=>p.sameDirection).length,withinWind1:pairs.filter(p=>p.windDifference<=1).length,withinWave1:pairs.filter(p=>p.waveDifference<=1).length,withinAll:pairs.filter(p=>p.sameDirection&&p.windDifference<=1&&p.waveDifference<=1).length,windDifferences:[...new Set(pairs.map(p=>p.windDifference))].sort((a,b)=>a-b),waveDifferences:[...new Set(pairs.map(p=>p.waveDifference))].sort((a,b)=>a-b),warning:'Links are not independent observations. Absence of notice is not proof of non-use. Coverage only; no ST effect estimates.'};
+           fs.writeFileSync('control-weather-audit.json',JSON.stringify({...weather,pairs},null,2));console.log('Control weather audit',JSON.stringify(weather));
+           console.log('Cumulative excerpt coverage',JSON.stringify({pages:rows.length,saved:rows.filter(x=>x.outcome==='excerpt-saved').length,unavailable:rows.filter(x=>x.outcome!=='excerpt-saved').length}));
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-nonwinter-control-audit
+          path: |
+            source-excerpts.json
+            control-weather-audit.json
+          retention-days: 30
