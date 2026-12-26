@@ -1,0 +1,24 @@
+name: Test stabilizer prospective daily pipeline
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-prospective-daily-test.yml','research/stabilizer/prospective-daily.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.ref == 'refs/heads/research/stabilizer-sample-study'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test daily pipeline and all offline regressions
+        run: |
+          node --check research/stabilizer/prospective-daily.cjs
+          node research/stabilizer/prospective-daily.cjs --self-test
+          node research/stabilizer/prospective-bundle.cjs --self-test
+          node research/stabilizer/prospective-selector.cjs --self-test
+          node research/stabilizer/prospective-intake.cjs --self-test
