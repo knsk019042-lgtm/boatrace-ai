@@ -15,3 +15,8 @@ test('relative race links and empty extra label cells preserve identity',()=>{
  assert.equal(parse(html,day,23),null);
 });
 test('ambiguous extra nonempty label cells rejected',()=>{assert.equal(parse(fixture().replace('レース</th>','レース</th><td>別情報</td>'),day,24),null);});
+
+test('official requests have bounded longer timeout and retry cooldown',()=>{
+ const {timeoutMs,retryDelayMs}=require('../lib/official-schedule.cjs');
+ assert.equal(timeoutMs,12000);assert.equal(retryDelayMs,30000);
+});
