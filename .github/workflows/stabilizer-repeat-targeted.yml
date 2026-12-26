@@ -1,0 +1,132 @@
+name: Stabilizer repeat-observation targeted research
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-repeat-targeted.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: stabilizer-research-pilot
+  cancel-in-progress: false
+jobs:
+  targeted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-in-course-expansion
+          run-id: 51885297801
+          github-token: ${{ github.token }}
+          path: input
+      - name: Find additional starts by the same racer under comparable conditions
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {merge}=require('./scripts/stabilizer-join.cjs');
+          const base=JSON.parse(fs.readFileSync('input/expanded-candidates.json','utf8'));
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const stratum=(r,b)=>[b.id,r.venue,b.course,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');
+          const coarse=(r,b)=>[b.id,r.venue,b.course,r.distance].join('/');
+          (async()=>{
+            const known=base.filter(r=>['present-candidate','absent-display-candidate'].includes(r.candidate)&&r.settled&&!r.incident&&Number.isFinite(r.wind)&&Number.isFinite(r.wave)&&r.windDirection!=null&&r.distance!=null&&r.boats?.length===6);
+            const strata=new Map();
+            for(const r of known)for(const b of r.boats){
+              const k=stratum(r,b);
+              if(!strata.has(k))strata.set(k,{p:[],a:[],broad:coarse(r,b),r});
+              strata.get(k)[r.candidate==='present-candidate'?'p':'a'].push(r);
+            }
+            const targets=new Map([...strata].filter(([,g])=>g.p.length&&g.a.length));
+            if(!targets.size)throw Error('no existing exact comparison strata');
+            const months=[...new Set([...targets.values()].map(g=>g.r.date.slice(5,7)))].sort();
+            const dates=[];
+            // Fixed calendar grid, chosen without ST or finishing-position ranking.
+            for(const day of [1,4,7,10,13,16,19,22,25,28])for(const month of months)for(let year=2020;year<=2025;year++){
+              const d=year+'-'+month+'-'+String(day).padStart(2,'0');
+              if(dates.length<80)dates.push(d);
+            }
+            dates.sort();
+            const days=[],coverage=[];
+            for(const d of dates){
+              let found=null;
+              for(const root of ['api','api-archive','api-mirror']){
+                try{
+                  const res=await fetch('https://boatraceopenapi.github.io/'+root+'/v1/'+d.slice(0,4)+'/'+d.replaceAll('-','')+'.json',{redirect:'error',signal:AbortSignal.timeout(12000)});
+                  if(!res.ok)continue;
+                  const j=await res.json();
+                  const races=Object.values(j.programs?.stadiums||{}).flatMap(v=>Object.values(v.races||{}));
+                  if(!races.length||races.some(r=>r.date!==d))continue;
+                  found=j;break;
+                }catch(e){/* unavailable date is recorded */}
+              }
+              coverage.push({date:d,available:!!found});if(found)days.push(found);
+            }
+            const prior=new Set(base.map(key)), archive=merge(days,[]);
+            const existingVenueDays=new Set(base.map(r=>r.venue+'/'+r.date));
+            const options=archive.rows.filter(r=>!prior.has(key(r))&&!existingVenueDays.has(r.venue+'/'+r.date)&&r.settled&&!r.incident&&r.wind!==null&&r.wave!==null&&r.windDirection!==null&&r.winningCourse!==null&&r.distance!==null).map(r=>{
+              const e=r.boats.filter(b=>targets.has(stratum(r,b))).map(b=>stratum(r,b));
+              const n=r.boats.flatMap(b=>[...targets].filter(([k,g])=>g.broad===coarse(r,b)&&g.r.date.slice(5,7)===r.date.slice(5,7)&&g.r.windDirection===r.windDirection&&Math.abs(g.r.wind-r.wind)<=1&&Math.abs(g.r.wave-r.wave)<=1&&!e.includes(k)).map(([k])=>k));
+              return {r,e:[...new Set(e)],n:[...new Set(n)]};
+            }).filter(x=>x.e.length||x.n.length);
+            const chosen=[],usedDates=new Set(),covered=new Set(),available=options.slice();
+            while(chosen.length<12&&available.length){
+              const score=x=>100*x.e.filter(k=>!covered.has(k)).length+30*x.e.length+5*x.n.filter(k=>!covered.has(k)).length+x.n.length;
+              available.sort((a,b)=>score(b)-score(a)||key(a.r).localeCompare(key(b.r)));
+              const x=available.shift(),d=x.r.venue+'/'+x.r.date;if(usedDates.has(d))continue;
+              chosen.push(x);x.e.forEach(k=>covered.add(k));usedDates.add(d);
+            }
+            const rows=chosen.map(x=>({...x.r,exactAnchorMatches:x.e.length,nearAnchorMatches:x.n.length}));
+            fs.writeFileSync('target-races.json',JSON.stringify(rows.map(r=>({date:r.date,venue:r.venue,race:r.race})),null,2));
+            const report={targetStrata:targets.size,months,coverage,archiveDiagnostics:archive.diagnostics,eligibleOptions:options.length,exactOptions:options.filter(x=>x.e.length).length,selected:rows.length,selectedExact:rows.filter(r=>r.exactAnchorMatches).length,selectedNear:rows.filter(r=>r.nearAnchorMatches).length,rows};
+            fs.writeFileSync('target-archive.json',JSON.stringify(report,null,2));
+            console.log('Target search',JSON.stringify({...report,rows:undefined}));
+            // Zero eligible races is a valid research outcome.
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - name: Obtain official candidate labels and recompute coverage
+        run: |
+          if [ "$(node -p "require('./target-races.json').length")" -gt 0 ]; then
+            node scripts/stabilizer-label-pilot.cjs target-races.json > target-labels.json
+          else
+            echo '{"rows":[]}' > target-labels.json
+          fi
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {study}=require('./scripts/stabilizer-racer-coverage.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const base=read('input/expanded-candidates.json');
+          const a=read('target-archive.json'), b=read('target-labels.json');
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const labels=new Map(b.rows.map(r=>[key(r),r]));
+          const rows=a.rows.map(r=>{
+            const e=labels.get(key(r));
+            const candidate=e&&e.result.distance===r.distance&&e.preview.distance===r.distance&&e.result.status===e.status&&e.preview.status===e.status&&['present-candidate','absent-display-candidate'].includes(e.status)?e.status:'unknown';
+            return {...r,label:'unknown',candidate,evidence:e||null,reviewRequired:true};
+          });
+          const all=[...base,...rows];
+          if(new Set(all.map(key)).size!==all.length)throw Error('duplicate cumulative race');
+          const counts={};for(const r of rows)counts[r.candidate]=(counts[r.candidate]||0)+1;
+          const {audit}=require('./research/stabilizer/near-coverage.cjs');
+          const repeat=rs=>{const m=new Map();for(const r of rs.filter(r=>['present-candidate','absent-display-candidate'].includes(r.candidate)&&r.settled&&!r.incident&&Number.isFinite(r.wind)&&Number.isFinite(r.wave)&&Number.isFinite(r.distance)&&r.windDirection!=null))for(const b of r.boats){const k=[b.id,r.venue,b.course,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');if(!m.has(k))m.set(k,{p:new Set(),a:new Set()});m.get(k)[r.candidate==='present-candidate'?'p':'a'].add(r.date);}const g=[...m.values()];return {both:g.filter(x=>x.p.size&&x.a.size).length,twoDistinctDatesEach:g.filter(x=>x.p.size>=2&&x.a.size>=2).length};};
+          const report={added:rows.length,counts,before:study(base),after:study(all),nearBefore:audit(base),nearAfter:audit(all),repeatBefore:repeat(base),repeatAfter:repeat(all)};
+          fs.writeFileSync('target-summary.json',JSON.stringify(report,null,2));
+          fs.writeFileSync('cumulative-targeted.json',JSON.stringify(all,null,2));
+          console.log('Targeted coverage',JSON.stringify({...report,before:{...report.before,matchedCoverage:undefined},after:{...report.after,matchedCoverage:undefined}}));
+          NODE
+      - name: Preserve targeted results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-repeat-targeted
+          path: |
+            target-races.json
+            target-archive.json
+            target-labels.json
+            target-summary.json
+            cumulative-targeted.json
+          retention-days: 30
