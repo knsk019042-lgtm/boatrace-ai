@@ -1,0 +1,102 @@
+name: Verify preview lane registration and ST linkage
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-preview-identity-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: stabilizer-research-pilot
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/research/stabilizer-sample-study'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Strictly match registration links, lane and exhibition start fields
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const {url,inspect}=require('./scripts/stabilizer-label-pilot.cjs');
+          const base='research/stabilizer/snapshots/2026-12-26';
+          const read=p=>JSON.parse(fs.readFileSync(base+'/'+p,'utf8'));
+          const rows=read('stabilizer-nonwinter-controls/cumulative-targeted.json');
+          const sources=new Map(read('stabilizer-nonwinter-control-audit/source-excerpts.json').rows.map(e=>[e.url,e]));
+          const plain=s=>s.replace(/<!--[\s\S]*?-->/g,' ').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;|&#160;|&#xA0;/gi,' ').normalize('NFKC').replace(/\s+/g,' ').trim();
+          function identities(html){
+           const tables=[...html.matchAll(/<table\b[^>]*>[\s\S]*?<\/table>/gi)].map(m=>m[0]).filter(t=>{const head=plain(t).slice(0,180);return /枠\s+写真\s+ボートレーサー/.test(head)&&/展示\s*タイム/.test(head);});
+           if(tables.length!==1)return null;
+           const bodies=[...tables[0].matchAll(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/gi)];
+           if(bodies.length!==6)return null;
+           const result=[];
+           for(const body of bodies){
+            const lane=/^([1-6])\s/.exec(plain(body[1]));if(!lane)return null;
+            const ids=new Set();
+            for(const m of body[1].matchAll(/\bhref\s*=\s*["']([^"']+)["']/gi)){
+             let u;try{u=new URL(m[1].replace(/&amp;/gi,'&'),'https://www.boatrace.jp');}catch{continue;}
+             if(u.protocol!=='https:'||u.hostname!=='www.boatrace.jp'||!/^\/owpc\/pc\/data\/racersearch\/profile\/?$/.test(u.pathname))continue;
+             const values=[...u.searchParams.getAll('toban'),...u.searchParams.getAll('toban_no')];
+             if(values.length!==1||!/^\d{4}$/.test(values[0]))return null;
+             ids.add(Number(values[0]));
+            }
+            if(ids.size!==1)return null;
+            result.push({lane:Number(lane[1]),id:[...ids][0]});
+           }
+           if(new Set(result.map(r=>r.lane)).size!==6||new Set(result.map(r=>r.id)).size!==6)return null;
+           return result;
+          }
+          function starts(html){
+           const m=/スタート展示\s+コース\s+並び\s+ST\s+([\s\S]*?)\s+水面気象情報/.exec(plain(html));
+           if(!m)return null;
+           const re=/([1-6])\s+(F?\.\d{2})(?=\s|$)/g;
+           const a=[...m[1].matchAll(re)];
+           if(a.length!==6||new Set(a.map(x=>x[1])).size!==6||m[1].replace(re,'').trim()!=='')return null;
+           return a.map((x,i)=>({lane:Number(x[1]),course:i+1,st:(x[2].startsWith('F')?-1:1)*Number(x[2].slice(-2))}));
+          }
+          const fixture='<table><thead><tr><th>枠 写真 ボートレーサー 体重 展示 タイム</th></tr></thead>'+Array.from({length:6},(_,i)=>'<tbody><tr><td>'+(i+1)+'</td><td><a href="/owpc/pc/data/racersearch/profile?toban='+(4000+i)+'">選手</a></td></tr></tbody>').join('')+'</table>';
+          assert.equal(identities(fixture).length,6);
+          assert.equal(identities(fixture.replace('4001','4000')),null);
+          assert.equal(identities(fixture.replace('>2</td>','>1</td>')),null);
+          assert.equal(identities(fixture.replace('toban=4001','toban=abc')),null);
+          assert.deepEqual(starts('スタート展示 コース 並び ST 2 F.01 1 .04 3 .12 4 .15 5 .08 6 .19 水面気象情報')[0],{lane:2,course:1,st:-1});
+          assert.equal(starts('スタート展示 コース 並び ST 1 .04 2 .11 水面気象情報'),null);
+          const eligible=rows.filter(r=>r.boats?.length===6&&['present-candidate','absent-display-candidate'].includes(r.candidate)&&['beforeinfo','raceresult'].every(t=>{const e=sources.get(url(r,t));return e?.outcome==='excerpt-saved'&&e.parser?.status===r.candidate&&e.parser?.distance===r.distance;}));
+          const first=eligible.find(r=>r.date==='2025-04-13'&&r.venue===22&&r.race===1);assert.ok(first);
+          const list=[first],used=new Set([first.venue]);
+          for(const label of ['absent-display-candidate','present-candidate','absent-display-candidate']){
+           const r=eligible.filter(r=>r.candidate===label&&!used.has(r.venue)).sort((a,b)=>a.date.localeCompare(b.date)||a.venue-b.venue||a.race-b.race)[0];
+           if(r){list.push(r);used.add(r.venue);}
+          }
+          assert.equal(list.length,4);
+          (async()=>{
+           const results=[];
+           for(const r of list){
+            const u=url(r,'beforeinfo'),item={date:r.date,venue:r.venue,race:r.race,url:u,candidate:r.candidate};
+            try{
+             const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{Accept:'text/html'}});
+             if(!res.ok||res.url!==u||!res.headers.get('content-type')?.includes('text/html'))throw Error('unexpected response');
+             const html=await res.text();if(html.length>2000000)throw Error('oversize');
+             item.sha256=crypto.createHash('sha256').update(html).digest('hex');item.notice=inspect(html,'beforeinfo');
+             const ids=identities(html),st=starts(html);
+             item.identityParsed=!!ids;item.startParsed=!!st;
+             if(item.notice.status!==r.candidate||item.notice.distance!==r.distance||!ids||!st)throw Error('notice or parser mismatch');
+             item.boats=ids.map(i=>{const a=r.boats.find(b=>b.lane===i.lane),b=st.find(b=>b.lane===i.lane);return {lane:i.lane,id:i.id,course:b?.course,st:b?.st,idMatch:a?.id===i.id,courseMatch:a?.exhibitionCourse===b?.course,stMatch:a?.exhibitionST===b?.st};});
+             item.outcome=item.boats.every(b=>b.idMatch&&b.courseMatch&&b.stMatch)?'matched':'mismatch';
+            }catch(e){item.outcome='unverified';item.reason=String(e.message||e.name).slice(0,160);}
+            results.push(item);await new Promise(r=>setTimeout(r,1500));
+           }
+           const compared=results.flatMap(r=>r.boats||[]);
+           const report={races:results.length,matchedRaces:results.filter(r=>r.outcome==='matched').length,comparedBoats:compared.length,registrationMatches:compared.filter(b=>b.idMatch).length,courseMatches:compared.filter(b=>b.courseMatch).length,stMatches:compared.filter(b=>b.stMatch).length,results,warning:'Small historical pilot; no prospective collection or production changes. Failed or ambiguous parser outputs remain unverified.'};
+           fs.writeFileSync('preview-identity-audit.json',JSON.stringify(report,null,2));console.log('Preview identity audit',JSON.stringify(report));
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-preview-identity-audit
+          path: preview-identity-audit.json
+          retention-days: 30
