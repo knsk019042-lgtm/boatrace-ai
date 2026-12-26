@@ -8,3 +8,10 @@ test('reads official changed times by race number',()=>{const out=parse(fixture(
 test('rejects mismatched day and venue and invalid times',()=>{assert.equal(parse(fixture(times,'20261225'),day,24),null);assert.equal(parse(fixture(times,'20261226',23),day,24),null);assert.equal(parse(fixture(times.map((x,i)=>i===3?'29:10':x)),day,24),null);});
 test('does not infer a deadline for cancelled or blank cells',()=>{const out=parse(fixture(times.map((x,i)=>i===6?'中止':i===7?'-':x)),day,24);assert.equal(out[7],undefined);assert.equal(out[8],undefined);assert.equal(out[6],'18:43');});
 test('does not accept a table with mismatched race-number headers',()=>{assert.equal(parse(fixture().replace('>2R<','>3R<'),day,24),null);});
+
+test('relative race links and empty extra label cells preserve identity',()=>{
+ const html=fixture().replaceAll('/owpc/pc/race/racelist?','?').replaceAll('&amp;','&#38;').replace('レース</th>','レース</th><td>&nbsp;</td>').replace('締切予定時刻</th>','締切予定時刻</th><td></td>');
+ assert.equal(parse(html,day,24)[7],'19:03');
+ assert.equal(parse(html,day,23),null);
+});
+test('ambiguous extra nonempty label cells rejected',()=>{assert.equal(parse(fixture().replace('レース</th>','レース</th><td>別情報</td>'),day,24),null);});
