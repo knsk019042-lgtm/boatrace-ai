@@ -1,0 +1,43 @@
+name: Stabilizer expanded in-course exploratory summary
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-in-course-expanded-summary.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  summary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-in-course-expansion
+          run-id: 51885297801
+          github-token: ${{ github.token }}
+          path: input
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-source-review-manifest
+          run-id: 51871517956
+          github-token: ${{ github.token }}
+          path: manifest
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-source-excerpts
+          run-id: 51885947301
+          github-token: ${{ github.token }}
+          path: sources
+      - name: Run tested in-course cohort analysis
+        run: |
+          node research/stabilizer/in-course-summary.cjs input/expanded-candidates.json manifest/review-manifest.json sources/source-excerpts.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-expanded-in-course-summary
+          path: in-course-summary.json
+          retention-days: 30
