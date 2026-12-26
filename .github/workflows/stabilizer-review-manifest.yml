@@ -118,6 +118,37 @@ jobs:
           const report=balance(rows,selected);
           fs.writeFileSync('grade-balance.json',JSON.stringify(report,null,2));
           console.log('Grade balance',JSON.stringify(report));
+          const {url,combine}=require('./scripts/stabilizer-label-pilot.cjs');
+          function evidenceAudit(rows,priority,groups){
+            const prioritySet=new Set(priority.map(r=>r.key));
+            const outcomes=[],byScope={all:{},priority:{},inCourse:{}};
+            const inc=(o,k)=>o[k]=(o[k]||0)+1;
+            for(const r of rows){
+              const key=[r.date,r.venue,r.race].join('/');
+              const e=r.evidence;let state='consistent-candidate';
+              if(!['present-candidate','absent-display-candidate'].includes(r.candidate))state='unknown-label';
+              else if(!e||!e.result||!e.preview)state='missing-evidence';
+              else if(e.date!==r.date||e.venue!==r.venue||e.race!==r.race||e.result.url!==url(r,'raceresult')||e.preview.url!==url(r,'beforeinfo'))state='identity-or-url-mismatch';
+              else if(e.status!==r.candidate||combine(e.result,e.preview)!==r.candidate||e.result.distance!==r.distance||e.preview.distance!==r.distance)state='status-or-distance-mismatch';
+              else if([e.result,e.preview].some(x=>x.evidence!==(r.candidate==='present-candidate'?'安定板使用':'')))state='notice-mismatch';
+              else if(!Number.isFinite(Date.parse(e.observedAt)))state='missing-observation-time';
+              inc(byScope.all,state);
+              if(prioritySet.has(key))inc(byScope.priority,state);
+              if(groups.has(groupKey(r))&&['present-candidate','absent-display-candidate'].includes(r.candidate))inc(byScope.inCourse,state);
+              outcomes.push({key,state,priority:prioritySet.has(key),candidate:r.candidate});
+            }
+            return {byScope,outcomes,warning:'Checks stored parser metadata only; neither original HTML nor independent human review. No absent label is proven by an empty notice.'};
+          }
+          const makeEvidence=r=>({...r,observedAt:'2026-12-26T00:00:00Z',status:r.candidate,result:{url:url(r,'raceresult'),status:r.candidate,distance:r.distance,evidence:'安定板使用'},preview:{url:url(r,'beforeinfo'),status:r.candidate,distance:r.distance,evidence:'安定板使用'}});
+          const ev=makeEvidence(p),row={...p,evidence:ev};
+          assert.equal(evidenceAudit([row],[],test).byScope.all['consistent-candidate'],1);
+          assert.equal(evidenceAudit([{...row,evidence:null}],[],test).byScope.all['missing-evidence'],1);
+          assert.equal(evidenceAudit([{...row,evidence:{...ev,preview:{...ev.preview,url:'invalid'}}}],[],test).byScope.all['identity-or-url-mismatch'],1);
+          assert.equal(evidenceAudit([{...row,evidence:{...ev,result:{...ev.result,distance:1200}}}],[],test).byScope.all['status-or-distance-mismatch'],1);
+          assert.equal(evidenceAudit([{...row,evidence:{...ev,result:{...ev.result,evidence:''}}}],[],test).byScope.all['notice-mismatch'],1);
+          const evReport=evidenceAudit(rows,m.raceReview,selected);
+          fs.writeFileSync('evidence-audit.json',JSON.stringify(evReport,null,2));
+          console.log('Evidence consistency',JSON.stringify(evReport.byScope));
           NODE
       - uses: actions/upload-artifact@v4
         with:
@@ -125,4 +156,5 @@ jobs:
           path: |
             review-manifest.json
             grade-balance.json
+            evidence-audit.json
           retention-days: 30
