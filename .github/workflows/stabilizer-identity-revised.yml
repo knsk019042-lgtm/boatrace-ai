@@ -1,0 +1,66 @@
+name: Stabilizer identity audit revised parser
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-identity-revised.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-identity-audit
+          run-id: 51891323080
+          github-token: ${{ github.token }}
+          path: input
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-in-course-expansion
+          run-id: 51885297801
+          github-token: ${{ github.token }}
+          path: archive
+      - name: Retest saved result sections with optional last-place race times
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          function parse(s){
+           if(typeof s!=='string')return null;
+           const re=/(?:^|\s)([1-6])\s+([1-6])\s+(\d{4})\s+([^\d]+?)(?:\s+(\d{1,2}'\d{2}"\d))?(?=\s+[1-6]\s+[1-6]\s+\d{4}\s|$)/g;
+           const a=[...s.matchAll(re)];
+           if(a.length!==6||s.replace(re,'').trim()!==''||new Set(a.map(x=>x[1])).size!==6||new Set(a.map(x=>x[2])).size!==6||new Set(a.map(x=>x[3])).size!==6)return null;
+           if(a.some(x=>!x[4].trim()||!x[5]&&Number(x[1])<=4))return null;
+           return a.map(x=>({rank:Number(x[1]),lane:Number(x[2]),id:Number(x[3]),timeRecorded:!!x[5]}));
+          }
+          const fixture=Array.from({length:6},(_,i)=>(i+1)+' '+(6-i)+' '+(3000+i)+' 選手 名'+(i<4?' 1\'52"'+i:'')).join(' ');
+          assert.equal(parse(fixture).length,6);
+          assert.equal(parse(fixture)[4].timeRecorded,false);
+          assert.equal(parse(fixture.replace('3001','3000')),null);
+          assert.equal(parse(fixture.replace('1\'52"0','')),null);
+          assert.equal(parse(fixture+' 7'),null);
+          const rows=read('archive/expanded-candidates.json');
+          const prior=read('input/identity-audit.json');
+          const results=prior.results.map(item=>{
+           if(item.outcome!=='unverified')return item;
+           const r=rows.find(x=>key(x)===key(item));
+           const a=parse(item.excerpt);
+           if(!r||!a||item.notice?.status!==r.candidate||item.notice?.distance!==r.distance||r.boats?.length!==6||new Set(r.boats.map(b=>b.lane)).size!==6)return item;
+           const mismatch=[];
+           for(const b of a){const q=r.boats.find(x=>x.lane===b.lane);if(q?.id!==b.id)mismatch.push({lane:b.lane,field:'id',archive:q?.id,official:b.id});}
+           return {...item,outcome:'compared',parsed:a,mismatch,parserRevision:'optional time for fifth/sixth place only'};
+          });
+          const compared=results.filter(r=>r.outcome==='compared');
+          const report={targetRaces:results.length,comparedRaces:compared.length,compared:compared.length*6,matched:compared.reduce((n,r)=>n+6-r.mismatch.length,0),results,warning:'Saved official result sections only; preview identity and other races remain unverified.'};
+          fs.writeFileSync('identity-audit-revised.json',JSON.stringify(report,null,2));console.log('Revised identity audit',JSON.stringify({...report,results:results.map(r=>({date:r.date,venue:r.venue,race:r.race,outcome:r.outcome,mismatch:r.mismatch,parserRevision:r.parserRevision}))}));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-identity-revised
+          path: identity-audit-revised.json
+          retention-days: 30
