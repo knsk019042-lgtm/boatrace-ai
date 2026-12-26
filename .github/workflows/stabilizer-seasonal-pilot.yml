@@ -1,0 +1,139 @@
+name: Stabilizer seasonal coverage pilot
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-seasonal-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: stabilizer-research-pilot
+  cancel-in-progress: false
+jobs:
+  targeted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-repeat-targeted
+          run-id: 51892726830
+          github-token: ${{ github.token }}
+          path: input
+      - name: Select bounded historical sample across seasons and weather bands
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {merge}=require('./scripts/stabilizer-join.cjs');
+          const base=JSON.parse(fs.readFileSync('input/cumulative-targeted.json','utf8'));
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const stratum=(r,b)=>[b.id,r.venue,b.course,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');
+          const coarse=(r,b)=>[b.id,r.venue,b.course,r.distance].join('/');
+          (async()=>{
+            const known=base.filter(r=>['present-candidate','absent-display-candidate'].includes(r.candidate)&&r.settled&&!r.incident&&r.boats?.length===6);
+            const groups=new Map();
+            for(const r of known)for(const b of r.boats){
+              const k=coarse(r,b);
+              if(!groups.has(k))groups.set(k,{p:0,a:0});
+              groups.get(k)[r.candidate==='present-candidate'?'p':'a']++;
+            }
+            const dates=[];
+            // One fixed day per calendar month per year; no outcome-based date selection.
+            for(let year=2020;year<=2025;year++)for(let month=1;month<=12;month++){
+              const d=[8,15,22][(year-2020+month-1)%3];
+              dates.push(year+'-'+String(month).padStart(2,'0')+'-'+String(d).padStart(2,'0'));
+            }
+            dates.sort();
+            const days=[],coverage=[];
+            for(const d of dates){
+              let found=null;
+              for(const root of ['api','api-archive','api-mirror']){
+                try{
+                  const res=await fetch('https://boatraceopenapi.github.io/'+root+'/v1/'+d.slice(0,4)+'/'+d.replaceAll('-','')+'.json',{redirect:'error',signal:AbortSignal.timeout(12000)});
+                  if(!res.ok)continue;
+                  const j=await res.json();
+                  const races=Object.values(j.programs?.stadiums||{}).flatMap(v=>Object.values(v.races||{}));
+                  if(!races.length||races.some(r=>r.date!==d))continue;
+                  found=j;break;
+                }catch(e){/* unavailable date is recorded */}
+              }
+              coverage.push({date:d,available:!!found});if(found)days.push(found);
+            }
+            const assert=require('node:assert/strict');
+            const prior=new Set(base.map(key)), archive=merge(days,[]);
+            const existingVenueDays=new Set(base.map(r=>r.venue+'/'+r.date));
+            const season=r=>{const m=Number(r.date.slice(5,7));return m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'autumn':'winter';};
+            // Sampling bands are arbitrary coverage strata, not official plate-use thresholds.
+            const band=r=>r.wind>=5||r.wave>=5?'high':r.wind>=3||r.wave>=3?'middle':'low';
+            const options=archive.rows.filter(r=>!prior.has(key(r))&&!existingVenueDays.has(r.venue+'/'+r.date)&&r.settled&&!r.incident&&Number.isFinite(r.wind)&&Number.isFinite(r.wave)&&r.windDirection!==null&&r.winningCourse!==null&&r.distance===1800).map(r=>{
+              const overlap=r.boats.filter(b=>groups.has(coarse(r,b))).length;
+              const both=r.boats.filter(b=>{const g=groups.get(coarse(r,b));return g?.p>0&&g?.a>0;}).length;
+              return {r,season:season(r),band:band(r),overlap,both};
+            });
+            const chosen=[],usedDays=new Set(),usedVenues=new Set(),usedMonths=new Set(),cells=[];
+            for(const se of ['spring','summer','autumn','winter'])for(const ba of ['high','middle','low']){
+              const candidates=options.filter(x=>x.season===se&&x.band===ba);
+              const pool=candidates.filter(x=>!usedDays.has(x.r.venue+'/'+x.r.date));
+              const score=x=>100*Number(!usedMonths.has(x.r.date.slice(5,7)))+50*Number(!usedVenues.has(x.r.venue))+10*x.both+x.overlap;
+              pool.sort((a,b)=>score(b)-score(a)||key(a.r).localeCompare(key(b.r)));
+              const x=pool[0];cells.push({season:se,band:ba,eligible:candidates.length,selected:x?key(x.r):null});
+              if(!x)continue;
+              chosen.push(x);usedDays.add(x.r.venue+'/'+x.r.date);usedVenues.add(x.r.venue);usedMonths.add(x.r.date.slice(5,7));
+            }
+            assert.ok(chosen.length<=12);
+            assert.equal(new Set(chosen.map(x=>x.r.venue+'/'+x.r.date)).size,chosen.length);
+            assert.equal(new Set(chosen.map(x=>x.season+'/'+x.band)).size,chosen.length);
+            const rows=chosen.map(x=>({...x.r,samplingSeason:x.season,samplingBand:x.band,knownRacerCourseMatches:x.overlap,bothConditionRacerCourseMatches:x.both}));
+            fs.writeFileSync('target-races.json',JSON.stringify(rows.map(r=>({date:r.date,venue:r.venue,race:r.race})),null,2));
+            const report={coverage,archiveDiagnostics:archive.diagnostics,eligibleOptions:options.length,selected:rows.length,cells,rows,warning:'One candidate per seasonal weather band. Selection uses weather, identity and coverage only; valid settled races only. Not a representative sample or an official plate threshold.'};
+            fs.writeFileSync('target-archive.json',JSON.stringify(report,null,2));
+            console.log('Target search',JSON.stringify({...report,rows:undefined}));
+            // Zero eligible races is a valid research outcome.
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - name: Obtain official candidate labels and recompute coverage
+        run: |
+          if [ "$(node -p "require('./target-races.json').length")" -gt 0 ]; then
+            node scripts/stabilizer-label-pilot.cjs target-races.json > target-labels.json
+          else
+            echo '{"rows":[]}' > target-labels.json
+          fi
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {study}=require('./scripts/stabilizer-racer-coverage.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const base=read('input/cumulative-targeted.json');
+          const a=read('target-archive.json'), b=read('target-labels.json');
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const labels=new Map(b.rows.map(r=>[key(r),r]));
+          const rows=a.rows.map(r=>{
+            const e=labels.get(key(r));
+            const candidate=e&&e.result.distance===r.distance&&e.preview.distance===r.distance&&e.result.status===e.status&&e.preview.status===e.status&&['present-candidate','absent-display-candidate'].includes(e.status)?e.status:'unknown';
+            return {...r,label:'unknown',candidate,evidence:e||null,reviewRequired:true};
+          });
+          const all=[...base,...rows];
+          if(new Set(all.map(key)).size!==all.length)throw Error('duplicate cumulative race');
+          const counts={};for(const r of rows)counts[r.candidate]=(counts[r.candidate]||0)+1;
+          const {audit}=require('./research/stabilizer/near-coverage.cjs');
+          const repeat=rs=>{const m=new Map();for(const r of rs.filter(r=>['present-candidate','absent-display-candidate'].includes(r.candidate)&&r.settled&&!r.incident&&Number.isFinite(r.wind)&&Number.isFinite(r.wave)&&Number.isFinite(r.distance)&&r.windDirection!=null))for(const b of r.boats){const k=[b.id,r.venue,b.course,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');if(!m.has(k))m.set(k,{p:new Set(),a:new Set()});m.get(k)[r.candidate==='present-candidate'?'p':'a'].add(r.date);}const g=[...m.values()];return {both:g.filter(x=>x.p.size&&x.a.size).length,twoDistinctDatesEach:g.filter(x=>x.p.size>=2&&x.a.size>=2).length};};
+          const bySeason={};for(const r of rows){const c=bySeason[r.samplingSeason]??={};c[r.candidate]=(c[r.candidate]||0)+1;}const report={added:rows.length,counts,bySeason,before:study(base),after:study(all),nearBefore:audit(base),nearAfter:audit(all),repeatBefore:repeat(base),repeatAfter:repeat(all)};
+          fs.writeFileSync('target-summary.json',JSON.stringify(report,null,2));
+          fs.writeFileSync('cumulative-targeted.json',JSON.stringify(all,null,2));
+          console.log('Targeted coverage',JSON.stringify({...report,before:{...report.before,matchedCoverage:undefined},after:{...report.after,matchedCoverage:undefined}}));
+          NODE
+      - name: Preserve targeted results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-seasonal-pilot
+          path: |
+            target-races.json
+            target-archive.json
+            target-labels.json
+            target-summary.json
+            cumulative-targeted.json
+          retention-days: 30
