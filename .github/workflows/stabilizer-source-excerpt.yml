@@ -1,0 +1,74 @@
+name: Stabilizer source excerpt preservation pilot
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-source-excerpt.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: stabilizer-research-pilot
+  cancel-in-progress: false
+jobs:
+  excerpt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Preserve notice excerpts for two previously selected races
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const crypto=require('node:crypto');
+          const {url,inspect}=require('./scripts/stabilizer-label-pilot.cjs');
+          const list=[{date:'2024-12-27',venue:17,race:10},{date:'2024-12-25',venue:17,race:12}];
+          const pause=ms=>new Promise(r=>setTimeout(r,ms));
+          function extract(html){
+           const t=html.replace(/<!--[\s\S]*?-->/g,' ').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;|&#160;|&#xA0;/gi,' ').normalize('NFKC').replace(/\s+/g,' ').trim();
+           const header=/締切予定時刻/.exec(t);
+           const distance=/\b(?:1200|1800|600)\s*m\b/.exec(t);
+           if(!header||!distance)return null;
+           const tail=t.slice(distance.index+distance[0].length);
+           const boundary=/出走表\s+オッズ\s+直前情報/.exec(tail);
+           if(!boundary||boundary.index>180)return null;
+           return t.slice(Math.max(0,distance.index-60),distance.index+distance[0].length+boundary.index+boundary[0].length);
+          }
+          const assert=require('node:assert/strict');
+          assert.match(extract('締切予定時刻 1800m 安定板使用 出走表 オッズ 直前情報'),/安定板使用/);
+          assert.equal(extract('安定板使用'),null);
+          assert.match(extract('締切予定時刻 1800m 出走表 オッズ 直前情報'),/1800m 出走表/);
+          (async()=>{
+           const rows=[];
+           for(const r of list)for(const type of ['raceresult','beforeinfo']){
+            const u=url(r,type);
+            const item={...r,type,url:u,observedAt:new Date().toISOString(),review:'pending'};
+            try{
+             const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{Accept:'text/html'}});
+             item.httpStatus=res.status;
+             if(!res.ok||res.url!==u||!res.headers.get('content-type')?.includes('text/html'))item.outcome='unavailable';
+             else{
+              const html=await res.text();
+              if(html.length>2000000)item.outcome='oversize';
+              else{
+               item.sha256=crypto.createHash('sha256').update(html).digest('hex');
+               item.excerpt=extract(html);
+               item.parser=inspect(html,type);
+               item.outcome=item.excerpt?'excerpt-saved':'unrecognized-header';
+              }
+             }
+            }catch(e){item.outcome='unavailable';item.reason=String(e?.cause?.code||e?.name||'Error').slice(0,80);}
+            rows.push(item);
+            await pause(1500);
+           }
+           const report={rows,warning:'Excerpt is normalized page text, not independent human review. An empty notice is not proof of non-use.'};
+           fs.writeFileSync('source-excerpts.json',JSON.stringify(report,null,2));
+           console.log('Source excerpts',JSON.stringify(report));
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-source-excerpts
+          path: source-excerpts.json
+          retention-days: 30
