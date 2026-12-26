@@ -19,3 +19,5 @@ jobs:
         run: node scripts/research-context-display.cjs
       - name: Packed cache round-trip and equivalence (December 25)
         run: node scripts/research-context-cache.cjs
+      - name: Offline snapshot restore parity (December 25)
+        run: node scripts/research-model-snapshot.cjs
