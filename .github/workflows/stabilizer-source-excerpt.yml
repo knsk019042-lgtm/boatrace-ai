@@ -20,7 +20,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: stabilizer-source-excerpts
-          run-id: 51876230215
+          run-id: 51876923385
           github-token: ${{ github.token }}
           path: prior
       - name: Preserve notice excerpts for four additional priority races
@@ -29,7 +29,7 @@ jobs:
           const fs=require('node:fs');
           const crypto=require('node:crypto');
           const {url,inspect}=require('./scripts/stabilizer-label-pilot.cjs');
-          const list=[{date:'2024-12-27',venue:13,race:12},{date:'2024-12-28',venue:13,race:8},{date:'2025-12-30',venue:24,race:7},{date:'2024-12-28',venue:17,race:6}];
+          const list=[{date:'2024-12-26',venue:17,race:10},{date:'2021-12-17',venue:17,race:4},{date:'2021-12-27',venue:17,race:1},{date:'2021-12-28',venue:1,race:9}];
           const pause=ms=>new Promise(r=>setTimeout(r,ms));
           function extract(html){
            const t=html.replace(/<!--[\s\S]*?-->/g,' ').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;|&#160;|&#xA0;/gi,' ').normalize('NFKC').replace(/\s+/g,' ').trim();
