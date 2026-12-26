@@ -1,0 +1,57 @@
+name: Diagnose stabilizer preview racer identity
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-preview-identity-diagnostic.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: stabilizer-research-pilot
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/research/stabilizer-sample-study'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Inspect archive preview field names and official preview tables
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const {fetchDay}=require('./research/stabilizer/prospective-bridge.cjs');
+          const {url,inspect}=require('./scripts/stabilizer-label-pilot.cjs');
+          const race={date:'2025-04-13',venue:22,race:1};
+          const plain=s=>s.replace(/<!--[\s\S]*?-->/g,' ').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;|&#160;|&#xA0;/gi,' ').normalize('NFKC').replace(/\s+/g,' ').trim();
+          (async()=>{
+           const {archive,source}=await fetchDay(race.date);
+           const raw=archive.programs.stadiums[22].races[1];
+           const rows=Array.from({length:6},(_,i)=>{
+            const lane=i+1,p=raw.preview?.racers?.[lane],r=raw.racers?.[lane];
+            return {lane,expectedId:r?.number,previewKeys:Object.keys(p||{}).sort(),previewIdentityFieldPresent:Object.hasOwn(p||{},'number'),previewIdentityFieldType:typeof p?.number,previewIdentityFieldMatches:p?.number===r?.number};
+           });
+           const u=url(race,'beforeinfo'),res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{Accept:'text/html'}});
+           assert.ok(res.ok&&res.url===u&&res.headers.get('content-type')?.includes('text/html'));
+           const html=await res.text();assert.ok(html.length<2000000);
+           const notice=inspect(html,'beforeinfo');assert.equal(notice.status,'present-candidate');assert.equal(notice.distance,1800);
+           // Inspect table boundaries without assuming archive lane order identifies a racer.
+           const tables=[...html.matchAll(/<table\b[^>]*>[\s\S]*?<\/table>/gi)].map((m,i)=>{
+            const t=plain(m[0]);
+            const knownIds=rows.filter(r=>new RegExp('(?:^|\\s)'+r.expectedId+'(?:\\s|/|$)').test(t)).map(r=>r.expectedId);
+            const links=[...m[0].matchAll(/(?:href\s*=\s*["'][^"']*?(?:toban|toban_no)=)(\d{4})/gi)].map(x=>Number(x[1]));
+            const bodies=[...m[0].matchAll(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/gi)].map(b=>({text:plain(b[1]).slice(0,320),rowCount:[...b[1].matchAll(/<tr\b/gi)].length,knownIds:rows.filter(r=>new RegExp('(?:^|\\s)'+r.expectedId+'(?:\\s|/|$)').test(plain(b[1]))).map(r=>r.expectedId)}));
+            return {tableIndex:i,heading:t.slice(0,180),knownIds,registrationLinks:[...new Set(links)],bodies:bodies.slice(0,8)};
+           }).filter(t=>t.knownIds.length||t.registrationLinks.length||/スタート展示|展示タイム|選手/.test(t.heading)).slice(0,8);
+           const start=/スタート展示\s+コース\s+並び\s+ST\s+([\s\S]*?)\s+水面気象情報/.exec(plain(html));
+           const report={race,archiveSource:source,archiveRows:rows,officialURL:u,officialSHA256:crypto.createHash('sha256').update(html).digest('hex'),notice,tables,startSection:start?.[1].slice(0,250)??null,warning:'One historical race; diagnostic only. IDs in a table are not yet proof of lane identity. No prospective data or model changes.'};
+           fs.writeFileSync('preview-identity-diagnostic.json',JSON.stringify(report,null,2));console.log('Preview identity diagnostic',JSON.stringify(report));
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-preview-identity-diagnostic
+          path: preview-identity-diagnostic.json
+          retention-days: 30
