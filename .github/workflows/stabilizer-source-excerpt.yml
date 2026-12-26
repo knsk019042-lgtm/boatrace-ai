@@ -12,18 +12,24 @@ concurrency:
 jobs:
   excerpt:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Preserve notice excerpts for two previously selected races
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-source-excerpts
+          run-id: 51873277743
+          github-token: ${{ github.token }}
+          path: prior
+      - name: Preserve notice excerpts for four additional priority races
         run: |
           node <<'NODE'
           const fs=require('node:fs');
           const crypto=require('node:crypto');
           const {url,inspect}=require('./scripts/stabilizer-label-pilot.cjs');
-          const list=[{date:'2024-12-27',venue:17,race:10},{date:'2024-12-25',venue:17,race:12}];
+          const list=[{date:'2024-12-27',venue:17,race:12},{date:'2024-12-29',venue:13,race:6},{date:'2021-12-27',venue:1,race:4},{date:'2022-12-24',venue:13,race:4}];
           const pause=ms=>new Promise(r=>setTimeout(r,ms));
           function extract(html){
            const t=html.replace(/<!--[\s\S]*?-->/g,' ').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;|&#160;|&#xA0;/gi,' ').normalize('NFKC').replace(/\s+/g,' ').trim();
@@ -40,9 +46,11 @@ jobs:
           assert.equal(extract('安定板使用'),null);
           assert.match(extract('締切予定時刻 1800m 出走表 オッズ 直前情報'),/1800m 出走表/);
           (async()=>{
-           const rows=[];
+           const rows=JSON.parse(fs.readFileSync('prior/source-excerpts.json','utf8')).rows;
+           const existing=new Set(rows.map(x=>x.url));
            for(const r of list)for(const type of ['raceresult','beforeinfo']){
             const u=url(r,type);
+            if(existing.has(u))throw Error('duplicate source '+u);
             const item={...r,type,url:u,observedAt:new Date().toISOString(),review:'pending'};
             try{
              const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{Accept:'text/html'}});
@@ -65,6 +73,7 @@ jobs:
            const report={rows,warning:'Excerpt is normalized page text, not independent human review. An empty notice is not proof of non-use.'};
            fs.writeFileSync('source-excerpts.json',JSON.stringify(report,null,2));
            console.log('Source excerpts',JSON.stringify(report));
+           console.log('Cumulative excerpt coverage',JSON.stringify({pages:rows.length,saved:rows.filter(x=>x.outcome==='excerpt-saved').length,unavailable:rows.filter(x=>x.outcome!=='excerpt-saved').length}));
           })().catch(e=>{console.error(e.message);process.exitCode=1});
           NODE
       - uses: actions/upload-artifact@v4
