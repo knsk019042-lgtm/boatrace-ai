@@ -1,0 +1,11 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),{gzipSync}=require('node:zlib'),{createHash}=require('node:crypto');
+const {seal,open,MAX_GZIP,MAX_RAW}=require('../lib/research-snapshot-envelope.cjs');
+const expected={day:'2026-12-25',source:'a'.repeat(64)};
+const packed={version:'research-model-packed-v1',...expected,displayOnly:true,w:[0.1,-0.2],context:{players:[]}};
+const fresh=()=>seal(packed);
+test('envelope round trip',()=>assert.deepEqual(open(JSON.parse(JSON.stringify(fresh())),expected),packed));
+test('reject stale source, day, format and model',()=>{for(const edit of [e=>e.day='2026-12-24',e=>e.source='b'.repeat(64),e=>e.format='old',e=>e.model='old']){const e=fresh();edit(e);assert.throws(()=>open(e,expected),/identity/)}});
+test('reject corrupt, truncated and noncanonical payloads',()=>{for(const edit of [e=>{const b=Buffer.from(e.payload,'base64');b[20]^=1;e.payload=b.toString('base64')},e=>e.payload=e.payload.slice(0,-4),e=>e.payload=' '+e.payload.slice(1),e=>e.sha256='0'.repeat(64)]){const e=fresh();edit(e);assert.throws(()=>open(e,expected),/snapshot envelope/)}});
+test('reject oversized declared lengths and bounded inflate',()=>{for(const edit of [e=>e.rawBytes=MAX_RAW+1,e=>e.compressedBytes=MAX_GZIP+1,e=>e.rawBytes=1]){const e=fresh();edit(e);assert.throws(()=>open(e,expected),/snapshot envelope/)}});
+test('reject valid-checksum payload with incorrect internal identity or malformed JSON',()=>{for(const raw of [JSON.stringify({...packed,day:'2026-12-24'}),JSON.stringify({...packed,source:'b'.repeat(64)}),JSON.stringify({...packed,displayOnly:false}),'{bad']){const e=fresh(),b=gzipSync(raw);e.rawBytes=Buffer.byteLength(raw);e.compressedBytes=b.length;e.sha256=createHash('sha256').update(b).digest('hex');e.payload=b.toString('base64');assert.throws(()=>open(e,expected),/snapshot envelope/)}});

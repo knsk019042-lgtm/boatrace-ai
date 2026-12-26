@@ -14,7 +14,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Synthetic tests
-        run: node --test tests/free-context-compare.test.cjs tests/free-context-cache.test.cjs tests/free-context-loader.test.cjs
+        run: node --test tests/free-context-compare.test.cjs tests/free-context-cache.test.cjs tests/free-context-loader.test.cjs tests/research-snapshot-envelope.test.cjs
       - name: Display-only isolation retry (December 25)
         run: node scripts/research-context-display.cjs
       - name: Packed cache round-trip and equivalence (December 25)
