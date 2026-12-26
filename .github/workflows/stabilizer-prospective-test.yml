@@ -1,0 +1,21 @@
+name: Test prospective stabilizer intake
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-prospective-test.yml','research/stabilizer/prospective-intake.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  self-test:
+    if: github.ref == 'refs/heads/research/stabilizer-sample-study'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check syntax and run offline synthetic cases
+        run: |
+          node --check research/stabilizer/prospective-intake.cjs
+          node research/stabilizer/prospective-intake.cjs --self-test
