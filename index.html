@@ -1258,7 +1258,9 @@ function solFreeCoverageHeadline(s){
  const c=s.cancelled_count,co=s.cancelled_observed_count,known=Number.isSafeInteger(c)&&c>=0&&c<=s.excluded_count&&Number.isSafeInteger(co)&&co>=0&&co<=Math.min(c,s.observed_count);
  if(!known)return '対象 '+s.target_count+'R・記録 '+s.observed_count+'R・締切前 '+s.future_count+'R・未記録 '+s.missing_count+'R・結果待ち '+s.pending_count+'R・精算除外 '+s.excluded_count+'R';
  const held=s.target_count-c,observed=s.observed_count-co;
- return '予定 '+s.target_count+'R・中止 '+c+'R・中止除く '+held+'R・記録 '+observed+'R（'+(held?v5pct(observed/held):'—')+'）・精算済み '+s.normal_races+'R・締切前 '+s.future_count+'R・未記録 '+s.missing_count+'R・結果待ち '+s.pending_count+'R・その他除外 '+(s.excluded_count-c)+'R';
+ const assessed=observed+s.missing_count;
+ const rate=Number.isSafeInteger(assessed)&&assessed>0&&assessed<=held?v5pct(observed/assessed):'—';
+ return '予定 '+s.target_count+'R・中止 '+c+'R・中止除く '+held+'R・記録 '+observed+'R（判定済み記録率 '+rate+'、'+observed+'/'+assessed+'R）・精算済み '+s.normal_races+'R・締切前 '+s.future_count+'R・未記録 '+s.missing_count+'R・結果待ち '+s.pending_count+'R・その他除外 '+(s.excluded_count-c)+'R';
 }
 function solFreeCoverageDraw(){
  const select=$('solFreeCoverageDay'),body=$('solFreeCoverageRows'),status=$('solFreeCoverageStatus'),prev=select.value;
