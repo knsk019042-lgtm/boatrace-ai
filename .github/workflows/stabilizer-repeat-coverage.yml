@@ -1,0 +1,83 @@
+name: Stabilizer repeated observation coverage
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-repeat-coverage.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-in-course-expansion
+          run-id: 51885297801
+          github-token: ${{ github.token }}
+          path: input
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-source-excerpts
+          run-id: 51885947301
+          github-token: ${{ github.token }}
+          path: sources
+      - name: Audit repeated starts and distinct dates at fixed comparison levels
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const {url}=require('./scripts/stabilizer-label-pilot.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const valid=r=>r.settled&&!r.incident&&['present-candidate','absent-display-candidate'].includes(r.candidate)&&Number.isFinite(r.wind)&&Number.isFinite(r.wave)&&[1200,1800].includes(r.distance)&&r.windDirection!=null&&r.boats?.length===6&&new Set(r.boats.map(b=>b.id)).size===6&&new Set(r.boats.map(b=>b.course)).size===6&&r.boats.every(b=>Number.isInteger(b.id)&&Number.isInteger(b.course)&&b.course>=1&&b.course<=6&&Number.isInteger(b.st)&&b.st>=0&&b.st<=100);
+          const definitions={
+           racer:(r,b)=>[b.id],
+           racerVenueCourseDistance:(r,b)=>[b.id,r.venue,b.course,r.distance],
+           plusMonthDirection:(r,b)=>[b.id,r.venue,b.course,r.distance,r.date.slice(5,7),r.windDirection],
+           exact:(r,b)=>[b.id,r.venue,b.course,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave]
+          };
+          function analyze(rows){
+           assert.equal(new Set(rows.map(key)).size,rows.length);
+           const eligible=rows.filter(valid),out={races:eligible.length,starts:eligible.length*6,levels:{}};
+           for(const [name,fn] of Object.entries(definitions)){
+            const groups=new Map();
+            for(const r of eligible)for(const b of r.boats){
+             const k=fn(r,b).join('/');if(!groups.has(k))groups.set(k,{id:b.id,p:[],a:[]});
+             groups.get(k)[r.candidate==='present-candidate'?'p':'a'].push(r.date);
+            }
+            const both=[...groups.values()].filter(g=>g.p.length&&g.a.length);
+            const nDates=(g,s)=>new Set(g[s]).size;
+            const thresholds=[[1,1],[2,2],[5,3],[10,5],[30,10]].map(([starts,dates])=>{
+             const pass=both.filter(g=>['p','a'].every(s=>g[s].length>=starts&&nDates(g,s)>=dates));
+             return {startsPerSide:starts,datesPerSide:dates,groups:pass.length,racers:new Set(pass.map(g=>g.id)).size};
+            });
+            const maxBalancedStarts=Math.max(0,...both.map(g=>Math.min(g.p.length,g.a.length)));
+            const maxBalancedDates=Math.max(0,...both.map(g=>Math.min(nDates(g,'p'),nDates(g,'a'))));
+            out.levels[name]={thresholds,maxBalancedStarts,maxBalancedDates,presentStarts:both.reduce((n,g)=>n+g.p.length,0),absentDisplayStarts:both.reduce((n,g)=>n+g.a.length,0)};
+           }
+           return out;
+          }
+          const r={date:'2025-12-26',venue:24,race:1,distance:1800,wind:4,wave:4,windDirection:'1',settled:true,incident:false,candidate:'present-candidate',boats:Array.from({length:6},(_,i)=>({id:3000+i,course:i+1,st:15}))};
+          const a={...r,date:'2025-12-27',candidate:'absent-display-candidate'};
+          assert.equal(analyze([r,a]).levels.exact.thresholds[0].groups,6);
+          assert.equal(analyze([r,a]).levels.exact.thresholds[1].groups,0);
+          assert.equal(analyze([r,a,{...r,date:'2025-12-28'},{...a,date:'2025-12-29'}]).levels.exact.thresholds[1].groups,6);
+          assert.equal(analyze([r,{...a,wind:5}]).levels.exact.thresholds[0].groups,0);
+          assert.equal(analyze([r,{...a,wind:5}]).levels.plusMonthDirection.thresholds[0].groups,6);
+          assert.throws(()=>analyze([r,r]));
+          const rows=read('input/expanded-candidates.json'),excerpts=read('sources/source-excerpts.json').rows;
+          const sources=new Map(excerpts.map(e=>[e.url,e]));assert.equal(sources.size,excerpts.length);
+          const verified=rows.filter(r=>valid(r)&&['raceresult','beforeinfo'].every(type=>{const e=sources.get(url(r,type));return e?.outcome==='excerpt-saved'&&e.date===r.date&&e.venue===r.venue&&e.race===r.race&&e.type===type&&e.httpStatus===200&&e.parser?.status===r.candidate&&e.parser?.distance===r.distance&&typeof e.excerpt==='string'&&(r.candidate==='present-candidate'?e.excerpt.includes('安定板使用'):!e.excerpt.includes('安定板使用'));}));
+          const report={allCandidates:analyze(rows),noticeConsistent:analyze(verified),warning:'Coverage only, not ST variation estimates. Broad levels do not control for weather or course and cannot substitute for exact comparisons. Two days per side is a coverage milestone, not a reliable variability estimate. 30 starts and 10 dates is a provisional descriptive screening floor, not a power calculation. No individual scores or predictions.'};
+          fs.writeFileSync('repeat-coverage.json',JSON.stringify(report,null,2));console.log('Repeat coverage',JSON.stringify(report));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-repeat-coverage
+          path: repeat-coverage.json
+          retention-days: 30
