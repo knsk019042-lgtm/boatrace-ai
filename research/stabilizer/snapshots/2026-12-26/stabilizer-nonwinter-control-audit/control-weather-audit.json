@@ -1,0 +1,70 @@
+{
+  "anchors": 5,
+  "verifiedControls": 5,
+  "links": 5,
+  "racers": 5,
+  "sameDirection": 1,
+  "withinWind1": 0,
+  "withinWave1": 0,
+  "withinAll": 0,
+  "windDifferences": [
+    3,
+    4,
+    5,
+    8
+  ],
+  "waveDifferences": [
+    3,
+    4,
+    5,
+    8
+  ],
+  "warning": "Links are not independent observations. Absence of notice is not proof of non-use. Coverage only; no ST effect estimates.",
+  "pairs": [
+    {
+      "anchor": "2025-04-13/22/2",
+      "control": "2020-04-16/22/12",
+      "racer": 4080,
+      "course": 6,
+      "sameDirection": false,
+      "windDifference": 4,
+      "waveDifference": 4
+    },
+    {
+      "anchor": "2025-04-13/22/1",
+      "control": "2024-04-06/22/4",
+      "racer": 4084,
+      "course": 3,
+      "sameDirection": false,
+      "windDifference": 3,
+      "waveDifference": 3
+    },
+    {
+      "anchor": "2025-07-10/23/10",
+      "control": "2020-07-17/23/8",
+      "racer": 4947,
+      "course": 3,
+      "sameDirection": false,
+      "windDifference": 5,
+      "waveDifference": 5
+    },
+    {
+      "anchor": "2025-07-10/23/12",
+      "control": "2023-07-13/23/4",
+      "racer": 4938,
+      "course": 1,
+      "sameDirection": false,
+      "windDifference": 5,
+      "waveDifference": 5
+    },
+    {
+      "anchor": "2025-07-10/23/10",
+      "control": "2025-07-07/23/11",
+      "racer": 5188,
+      "course": 1,
+      "sameDirection": true,
+      "windDifference": 8,
+      "waveDifference": 8
+    }
+  ]
+}

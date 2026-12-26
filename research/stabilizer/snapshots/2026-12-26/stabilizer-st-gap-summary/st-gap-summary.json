@@ -1,0 +1,223 @@
+{
+  "sourceCoverage": {
+    "wanted": 49,
+    "consistent": 49,
+    "rejected": []
+  },
+  "exhibitionQuality": {
+    "p": {
+      "starts": 96,
+      "missingST": 0,
+      "missingCourse": 0,
+      "changedCourse": 6,
+      "exhibitionFlying": 20,
+      "eligibleSigned": 90,
+      "eligibleNonFlying": 72
+    },
+    "a": {
+      "starts": 198,
+      "missingST": 0,
+      "missingCourse": 0,
+      "changedCourse": 10,
+      "exhibitionFlying": 50,
+      "eligibleSigned": 188,
+      "eligibleNonFlying": 139
+    }
+  },
+  "gapSigned": {
+    "strata": 13,
+    "racers": 13,
+    "presentStarts": 14,
+    "absentDisplayStarts": 14,
+    "presentVenueDays": 7,
+    "absentDisplayVenueDays": 9,
+    "presentEqualStratumMeanSeconds": 0.11346153846153845,
+    "absentEqualStratumMeanSeconds": 0.10153846153846152,
+    "differenceSeconds": 0.011923076923076923,
+    "signs": {
+      "negative": 5,
+      "positive": 7,
+      "equal": 1
+    },
+    "strataWithTwoStartsEach": 0,
+    "leaveOneGroupOutRange": [
+      -0.005416666666666667,
+      0.030416666666666665
+    ],
+    "leaveOneVenueOut": [
+      {
+        "excludedVenue": 24,
+        "value": 0.030416666666666665
+      },
+      {
+        "excludedVenue": 1,
+        "value": 0.0375
+      },
+      {
+        "excludedVenue": 17,
+        "value": -0.09583333333333334
+      },
+      {
+        "excludedVenue": 13,
+        "value": 0.027272727272727268
+      }
+    ]
+  },
+  "gapNonFlying": {
+    "strata": 7,
+    "racers": 7,
+    "presentStarts": 7,
+    "absentDisplayStarts": 7,
+    "presentVenueDays": 5,
+    "absentDisplayVenueDays": 5,
+    "presentEqualStratumMeanSeconds": 0.03428571428571429,
+    "absentEqualStratumMeanSeconds": 0.09285714285714287,
+    "differenceSeconds": -0.05857142857142857,
+    "signs": {
+      "negative": 4,
+      "positive": 3,
+      "equal": 0
+    },
+    "strataWithTwoStartsEach": 0,
+    "leaveOneGroupOutRange": [
+      -0.085,
+      -0.03333333333333333
+    ],
+    "leaveOneVenueOut": [
+      {
+        "excludedVenue": 24,
+        "value": -0.03333333333333333
+      },
+      {
+        "excludedVenue": 1,
+        "value": -0.015999999999999993
+      },
+      {
+        "excludedVenue": 17,
+        "value": -0.155
+      },
+      {
+        "excludedVenue": 13,
+        "value": -0.05499999999999999
+      }
+    ]
+  },
+  "absoluteGapNonFlying": {
+    "strata": 7,
+    "racers": 7,
+    "presentStarts": 7,
+    "absentDisplayStarts": 7,
+    "presentVenueDays": 5,
+    "absentDisplayVenueDays": 5,
+    "presentEqualStratumMeanSeconds": 0.060000000000000005,
+    "absentEqualStratumMeanSeconds": 0.11285714285714286,
+    "differenceSeconds": -0.05285714285714286,
+    "signs": {
+      "negative": 5,
+      "positive": 2,
+      "equal": 0
+    },
+    "strataWithTwoStartsEach": 0,
+    "leaveOneGroupOutRange": [
+      -0.07333333333333335,
+      -0.03666666666666667
+    ],
+    "leaveOneVenueOut": [
+      {
+        "excludedVenue": 24,
+        "value": -0.043333333333333335
+      },
+      {
+        "excludedVenue": 1,
+        "value": -0.024
+      },
+      {
+        "excludedVenue": 17,
+        "value": -0.11000000000000001
+      },
+      {
+        "excludedVenue": 13,
+        "value": -0.04833333333333334
+      }
+    ]
+  },
+  "relativeActual": {
+    "strata": 13,
+    "racers": 13,
+    "presentStarts": 14,
+    "absentDisplayStarts": 14,
+    "presentVenueDays": 7,
+    "absentDisplayVenueDays": 9,
+    "presentEqualStratumMeanSeconds": -0.0052307692307692315,
+    "absentEqualStratumMeanSeconds": -0.012461538461538458,
+    "differenceSeconds": 0.007230769230769226,
+    "signs": {
+      "negative": 6,
+      "positive": 7,
+      "equal": 0
+    },
+    "strataWithTwoStartsEach": 0,
+    "leaveOneGroupOutRange": [
+      -0.0006666666666666701,
+      0.014166666666666662
+    ],
+    "leaveOneVenueOut": [
+      {
+        "excludedVenue": 24,
+        "value": 0.006666666666666664
+      },
+      {
+        "excludedVenue": 1,
+        "value": 0.018399999999999993
+      },
+      {
+        "excludedVenue": 17,
+        "value": -0.007333333333333341
+      },
+      {
+        "excludedVenue": 13,
+        "value": 0.00563636363636363
+      }
+    ]
+  },
+  "actual": {
+    "strata": 13,
+    "racers": 13,
+    "presentStarts": 14,
+    "absentDisplayStarts": 14,
+    "presentVenueDays": 7,
+    "absentDisplayVenueDays": 9,
+    "presentEqualStratumMeanSeconds": 0.1423076923076923,
+    "absentEqualStratumMeanSeconds": 0.155,
+    "differenceSeconds": -0.012692307692307694,
+    "signs": {
+      "negative": 7,
+      "positive": 6,
+      "equal": 0
+    },
+    "strataWithTwoStartsEach": 0,
+    "leaveOneGroupOutRange": [
+      -0.02125,
+      -0.002916666666666668
+    ],
+    "leaveOneVenueOut": [
+      {
+        "excludedVenue": 24,
+        "value": -0.007083333333333331
+      },
+      {
+        "excludedVenue": 1,
+        "value": -0.013500000000000002
+      },
+      {
+        "excludedVenue": 17,
+        "value": -0.016666666666666666
+      },
+      {
+        "excludedVenue": 13,
+        "value": -0.01590909090909091
+      }
+    ]
+  },
+  "warning": "Selected exploratory cohort. Exhibition flying retained as signed ST only in primary signed analysis; missing and changed course excluded from gap. Quality counters may overlap. Positive gap is later actual than exhibition. Positive relative is later than other five boats. Source notice agreement only, archive ST not independently verified. No prediction or individual ability inference."
+}

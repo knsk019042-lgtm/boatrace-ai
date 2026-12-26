@@ -1,0 +1,302 @@
+{
+  "added": 5,
+  "counts": {
+    "absent-display-candidate": 5
+  },
+  "bySeason": {
+    "spring": {
+      "absent-display-candidate": 2
+    },
+    "summer": {
+      "absent-display-candidate": 3
+    }
+  },
+  "byDistance": {
+    "1800": {
+      "absent-display-candidate": 5
+    }
+  },
+  "byDiscovery": {
+    "racer-only": {
+      "absent-display-candidate": 5
+    }
+  },
+  "before": {
+    "diagnostics": {
+      "races": 137,
+      "boats": 822,
+      "unknown": 3,
+      "invalid": 0,
+      "duplicate": 0
+    },
+    "uniqueRacers": 527,
+    "racersWithBoth": 90,
+    "exactMatchedStrata": 13,
+    "exactMatchedRacers": 13,
+    "adequateRacers": 0,
+    "screeningMinimum": {
+      "startsPerCondition": 30,
+      "datesPerCondition": 10
+    },
+    "matchedCoverage": [
+      {
+        "id": 4501,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 3996,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 4140,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 4553,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 4540,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 4201,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 4538,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 4002,
+        "presentStarts": 2,
+        "absentStarts": 1,
+        "presentDates": 2,
+        "absentDates": 1
+      },
+      {
+        "id": 3572,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 3833,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 3265,
+        "presentStarts": 1,
+        "absentStarts": 2,
+        "presentDates": 1,
+        "absentDates": 2
+      },
+      {
+        "id": 3340,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 5186,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      }
+    ],
+    "warning": "Candidate labels only; exact weather strata are descriptive, not causal. Insufficient sample is not a negative finding. No individual effect estimates or predictive use."
+  },
+  "after": {
+    "diagnostics": {
+      "races": 142,
+      "boats": 852,
+      "unknown": 3,
+      "invalid": 0,
+      "duplicate": 0
+    },
+    "uniqueRacers": 544,
+    "racersWithBoth": 96,
+    "exactMatchedStrata": 13,
+    "exactMatchedRacers": 13,
+    "adequateRacers": 0,
+    "screeningMinimum": {
+      "startsPerCondition": 30,
+      "datesPerCondition": 10
+    },
+    "matchedCoverage": [
+      {
+        "id": 4501,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 3996,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 4140,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 4553,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 4540,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 4201,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 4538,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 4002,
+        "presentStarts": 2,
+        "absentStarts": 1,
+        "presentDates": 2,
+        "absentDates": 1
+      },
+      {
+        "id": 3572,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 3833,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 3265,
+        "presentStarts": 1,
+        "absentStarts": 2,
+        "presentDates": 1,
+        "absentDates": 2
+      },
+      {
+        "id": 3340,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      },
+      {
+        "id": 5186,
+        "presentStarts": 1,
+        "absentStarts": 1,
+        "presentDates": 1,
+        "absentDates": 1
+      }
+    ],
+    "warning": "Candidate labels only; exact weather strata are descriptive, not causal. Insufficient sample is not a negative finding. No individual effect estimates or predictive use."
+  },
+  "nearBefore": {
+    "diagnostics": {
+      "eligibleRaces": 137,
+      "excludedRaces": 3,
+      "duplicateRaces": 0
+    },
+    "exact": {
+      "strata": 13,
+      "racers": 13,
+      "presentStarts": 14,
+      "absentStarts": 14,
+      "adequateRacers": 0
+    },
+    "near": {
+      "strata": 21,
+      "racers": 21,
+      "presentStarts": 26,
+      "absentStarts": 25,
+      "adequateRacers": 0
+    },
+    "nearDefinition": "same racer, venue, actual course, distance, month, wind direction; wind difference <=1 m/s and wave difference <=1 cm",
+    "warning": "Near includes exact. Unique starts with any counterpart, not independent matched pairs; unreviewed candidate labels; descriptive coverage only."
+  },
+  "nearAfter": {
+    "diagnostics": {
+      "eligibleRaces": 142,
+      "excludedRaces": 3,
+      "duplicateRaces": 0
+    },
+    "exact": {
+      "strata": 13,
+      "racers": 13,
+      "presentStarts": 14,
+      "absentStarts": 14,
+      "adequateRacers": 0
+    },
+    "near": {
+      "strata": 21,
+      "racers": 21,
+      "presentStarts": 26,
+      "absentStarts": 25,
+      "adequateRacers": 0
+    },
+    "nearDefinition": "same racer, venue, actual course, distance, month, wind direction; wind difference <=1 m/s and wave difference <=1 cm",
+    "warning": "Near includes exact. Unique starts with any counterpart, not independent matched pairs; unreviewed candidate labels; descriptive coverage only."
+  },
+  "repeatBefore": {
+    "both": 13,
+    "twoDistinctDatesEach": 0
+  },
+  "repeatAfter": {
+    "both": 13,
+    "twoDistinctDatesEach": 0
+  }
+}

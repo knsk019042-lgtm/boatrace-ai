@@ -1,0 +1,189 @@
+{
+  "allCandidates": {
+    "races": 137,
+    "cells": [
+      {
+        "season": "spring",
+        "distance": 1200,
+        "present": 3,
+        "absentDisplay": 0,
+        "presentVenueDays": 1,
+        "absentDisplayVenueDays": 0,
+        "commonVenues": 0,
+        "exactRacers": 0,
+        "repeatStrata": 0
+      },
+      {
+        "season": "spring",
+        "distance": 1800,
+        "present": 2,
+        "absentDisplay": 3,
+        "presentVenueDays": 1,
+        "absentDisplayVenueDays": 3,
+        "commonVenues": 0,
+        "exactRacers": 0,
+        "repeatStrata": 0
+      },
+      {
+        "season": "summer",
+        "distance": 1200,
+        "present": 0,
+        "absentDisplay": 0,
+        "presentVenueDays": 0,
+        "absentDisplayVenueDays": 0,
+        "commonVenues": 0,
+        "exactRacers": 0,
+        "repeatStrata": 0
+      },
+      {
+        "season": "summer",
+        "distance": 1800,
+        "present": 3,
+        "absentDisplay": 7,
+        "presentVenueDays": 1,
+        "absentDisplayVenueDays": 6,
+        "commonVenues": 1,
+        "exactRacers": 0,
+        "repeatStrata": 0
+      },
+      {
+        "season": "autumn",
+        "distance": 1200,
+        "present": 4,
+        "absentDisplay": 0,
+        "presentVenueDays": 2,
+        "absentDisplayVenueDays": 0,
+        "commonVenues": 0,
+        "exactRacers": 0,
+        "repeatStrata": 0
+      },
+      {
+        "season": "autumn",
+        "distance": 1800,
+        "present": 0,
+        "absentDisplay": 3,
+        "presentVenueDays": 0,
+        "absentDisplayVenueDays": 3,
+        "commonVenues": 0,
+        "exactRacers": 0,
+        "repeatStrata": 0
+      },
+      {
+        "season": "winter",
+        "distance": 1200,
+        "present": 11,
+        "absentDisplay": 0,
+        "presentVenueDays": 9,
+        "absentDisplayVenueDays": 0,
+        "commonVenues": 0,
+        "exactRacers": 0,
+        "repeatStrata": 0
+      },
+      {
+        "season": "winter",
+        "distance": 1800,
+        "present": 26,
+        "absentDisplay": 75,
+        "presentVenueDays": 19,
+        "absentDisplayVenueDays": 59,
+        "commonVenues": 6,
+        "exactRacers": 13,
+        "repeatStrata": 0
+      }
+    ]
+  },
+  "noticeConsistent": {
+    "races": 60,
+    "cells": [
+      {
+        "season": "spring",
+        "distance": 1200,
+        "present": 3,
+        "absentDisplay": 0,
+        "presentVenueDays": 1,
+        "absentDisplayVenueDays": 0,
+        "commonVenues": 0,
+        "exactRacers": 0,
+        "repeatStrata": 0
+      },
+      {
+        "season": "spring",
+        "distance": 1800,
+        "present": 2,
+        "absentDisplay": 0,
+        "presentVenueDays": 1,
+        "absentDisplayVenueDays": 0,
+        "commonVenues": 0,
+        "exactRacers": 0,
+        "repeatStrata": 0
+      },
+      {
+        "season": "summer",
+        "distance": 1200,
+        "present": 0,
+        "absentDisplay": 0,
+        "presentVenueDays": 0,
+        "absentDisplayVenueDays": 0,
+        "commonVenues": 0,
+        "exactRacers": 0,
+        "repeatStrata": 0
+      },
+      {
+        "season": "summer",
+        "distance": 1800,
+        "present": 3,
+        "absentDisplay": 0,
+        "presentVenueDays": 1,
+        "absentDisplayVenueDays": 0,
+        "commonVenues": 0,
+        "exactRacers": 0,
+        "repeatStrata": 0
+      },
+      {
+        "season": "autumn",
+        "distance": 1200,
+        "present": 3,
+        "absentDisplay": 0,
+        "presentVenueDays": 1,
+        "absentDisplayVenueDays": 0,
+        "commonVenues": 0,
+        "exactRacers": 0,
+        "repeatStrata": 0
+      },
+      {
+        "season": "autumn",
+        "distance": 1800,
+        "present": 0,
+        "absentDisplay": 0,
+        "presentVenueDays": 0,
+        "absentDisplayVenueDays": 0,
+        "commonVenues": 0,
+        "exactRacers": 0,
+        "repeatStrata": 0
+      },
+      {
+        "season": "winter",
+        "distance": 1200,
+        "present": 0,
+        "absentDisplay": 0,
+        "presentVenueDays": 0,
+        "absentDisplayVenueDays": 0,
+        "commonVenues": 0,
+        "exactRacers": 0,
+        "repeatStrata": 0
+      },
+      {
+        "season": "winter",
+        "distance": 1800,
+        "present": 16,
+        "absentDisplay": 33,
+        "presentVenueDays": 11,
+        "absentDisplayVenueDays": 24,
+        "commonVenues": 4,
+        "exactRacers": 13,
+        "repeatStrata": 0
+      }
+    ]
+  },
+  "warning": "Coverage only. Same-date races are not independent. Distances and seasons separate; no prevalence, ST effect or predictive use. No 2026 data."
+}

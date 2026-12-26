@@ -1,0 +1,703 @@
+{
+  "anchors": [
+    "2025-04-13/22/1",
+    "2025-04-13/22/2",
+    "2025-07-10/23/12",
+    "2025-07-10/23/11",
+    "2025-07-10/23/10"
+  ],
+  "coverage": [
+    {
+      "date": "2020-04-06",
+      "available": true
+    },
+    {
+      "date": "2020-04-10",
+      "available": true
+    },
+    {
+      "date": "2020-04-13",
+      "available": true
+    },
+    {
+      "date": "2020-04-16",
+      "available": true
+    },
+    {
+      "date": "2020-04-20",
+      "available": true
+    },
+    {
+      "date": "2020-07-03",
+      "available": true
+    },
+    {
+      "date": "2020-07-07",
+      "available": true
+    },
+    {
+      "date": "2020-07-10",
+      "available": true
+    },
+    {
+      "date": "2020-07-13",
+      "available": true
+    },
+    {
+      "date": "2020-07-17",
+      "available": true
+    },
+    {
+      "date": "2021-04-06",
+      "available": true
+    },
+    {
+      "date": "2021-04-10",
+      "available": true
+    },
+    {
+      "date": "2021-04-13",
+      "available": true
+    },
+    {
+      "date": "2021-04-16",
+      "available": true
+    },
+    {
+      "date": "2021-04-20",
+      "available": true
+    },
+    {
+      "date": "2021-07-03",
+      "available": true
+    },
+    {
+      "date": "2021-07-07",
+      "available": true
+    },
+    {
+      "date": "2021-07-10",
+      "available": true
+    },
+    {
+      "date": "2021-07-13",
+      "available": true
+    },
+    {
+      "date": "2021-07-17",
+      "available": true
+    },
+    {
+      "date": "2022-04-06",
+      "available": true
+    },
+    {
+      "date": "2022-04-10",
+      "available": true
+    },
+    {
+      "date": "2022-04-13",
+      "available": true
+    },
+    {
+      "date": "2022-04-16",
+      "available": true
+    },
+    {
+      "date": "2022-04-20",
+      "available": true
+    },
+    {
+      "date": "2022-07-03",
+      "available": true
+    },
+    {
+      "date": "2022-07-07",
+      "available": true
+    },
+    {
+      "date": "2022-07-10",
+      "available": true
+    },
+    {
+      "date": "2022-07-13",
+      "available": true
+    },
+    {
+      "date": "2022-07-17",
+      "available": true
+    },
+    {
+      "date": "2023-04-06",
+      "available": true
+    },
+    {
+      "date": "2023-04-10",
+      "available": true
+    },
+    {
+      "date": "2023-04-13",
+      "available": true
+    },
+    {
+      "date": "2023-04-16",
+      "available": true
+    },
+    {
+      "date": "2023-04-20",
+      "available": true
+    },
+    {
+      "date": "2023-07-03",
+      "available": true
+    },
+    {
+      "date": "2023-07-07",
+      "available": true
+    },
+    {
+      "date": "2023-07-10",
+      "available": true
+    },
+    {
+      "date": "2023-07-13",
+      "available": true
+    },
+    {
+      "date": "2023-07-17",
+      "available": true
+    },
+    {
+      "date": "2024-04-06",
+      "available": true
+    },
+    {
+      "date": "2024-04-10",
+      "available": true
+    },
+    {
+      "date": "2024-04-13",
+      "available": true
+    },
+    {
+      "date": "2024-04-16",
+      "available": true
+    },
+    {
+      "date": "2024-04-20",
+      "available": true
+    },
+    {
+      "date": "2024-07-03",
+      "available": true
+    },
+    {
+      "date": "2024-07-07",
+      "available": true
+    },
+    {
+      "date": "2024-07-10",
+      "available": true
+    },
+    {
+      "date": "2024-07-13",
+      "available": true
+    },
+    {
+      "date": "2024-07-17",
+      "available": true
+    },
+    {
+      "date": "2025-04-06",
+      "available": true
+    },
+    {
+      "date": "2025-04-10",
+      "available": true
+    },
+    {
+      "date": "2025-04-13",
+      "available": true
+    },
+    {
+      "date": "2025-04-16",
+      "available": true
+    },
+    {
+      "date": "2025-04-20",
+      "available": true
+    },
+    {
+      "date": "2025-07-03",
+      "available": true
+    },
+    {
+      "date": "2025-07-07",
+      "available": true
+    },
+    {
+      "date": "2025-07-10",
+      "available": true
+    },
+    {
+      "date": "2025-07-13",
+      "available": true
+    },
+    {
+      "date": "2025-07-17",
+      "available": true
+    }
+  ],
+  "archiveDiagnostics": {
+    "total": 9012,
+    "unsettled": 364,
+    "identityMismatch": 0,
+    "invalidST": 0,
+    "unknownLabel": 8648,
+    "missingWeather": 463,
+    "missingCourse": 0,
+    "incident": 321,
+    "matchedLabels": 0,
+    "unusedLabels": 0
+  },
+  "selected": 5,
+  "cells": [
+    {
+      "venue": 22,
+      "eligible": 2,
+      "exactWeather": 0,
+      "exactRacer": 0,
+      "selected": 2
+    },
+    {
+      "venue": 23,
+      "eligible": 4,
+      "exactWeather": 0,
+      "exactRacer": 0,
+      "selected": 3
+    }
+  ],
+  "rows": [
+    {
+      "date": "2020-04-16",
+      "venue": 22,
+      "race": 12,
+      "distance": 1800,
+      "label": "unknown",
+      "evidence": null,
+      "wind": 2,
+      "wave": 2,
+      "windDirection": "12",
+      "winner": 1,
+      "winningCourse": 1,
+      "method": 1,
+      "settled": true,
+      "incident": false,
+      "boats": [
+        {
+          "id": 4324,
+          "lane": 1,
+          "course": 1,
+          "st": 14,
+          "exhibitionST": 0,
+          "exhibitionCourse": 1,
+          "rank": 1,
+          "grade": 1
+        },
+        {
+          "id": 4259,
+          "lane": 2,
+          "course": 2,
+          "st": 14,
+          "exhibitionST": -11,
+          "exhibitionCourse": 2,
+          "rank": 5,
+          "grade": 2
+        },
+        {
+          "id": 4033,
+          "lane": 3,
+          "course": 3,
+          "st": 13,
+          "exhibitionST": -9,
+          "exhibitionCourse": 3,
+          "rank": 3,
+          "grade": 2
+        },
+        {
+          "id": 4600,
+          "lane": 4,
+          "course": 4,
+          "st": 28,
+          "exhibitionST": -4,
+          "exhibitionCourse": 4,
+          "rank": 6,
+          "grade": 3
+        },
+        {
+          "id": 3591,
+          "lane": 5,
+          "course": 5,
+          "st": 17,
+          "exhibitionST": -19,
+          "exhibitionCourse": 5,
+          "rank": 4,
+          "grade": 3
+        },
+        {
+          "id": 4080,
+          "lane": 6,
+          "course": 6,
+          "st": 17,
+          "exhibitionST": 4,
+          "exhibitionCourse": 6,
+          "rank": 2,
+          "grade": 1
+        }
+      ],
+      "samplingSeason": "spring",
+      "exactWeather": false,
+      "nearWeather": false,
+      "exactRacerMatches": 0,
+      "nearRacerMatches": 0,
+      "courseRacerMatches": 1
+    },
+    {
+      "date": "2024-04-06",
+      "venue": 22,
+      "race": 4,
+      "distance": 1800,
+      "label": "unknown",
+      "evidence": null,
+      "wind": 3,
+      "wave": 3,
+      "windDirection": "10",
+      "winner": 5,
+      "winningCourse": 5,
+      "method": 4,
+      "settled": true,
+      "incident": false,
+      "boats": [
+        {
+          "id": 3787,
+          "lane": 1,
+          "course": 1,
+          "st": 21,
+          "exhibitionST": 14,
+          "exhibitionCourse": 1,
+          "rank": 2,
+          "grade": 4
+        },
+        {
+          "id": 4046,
+          "lane": 2,
+          "course": 2,
+          "st": 29,
+          "exhibitionST": 15,
+          "exhibitionCourse": 2,
+          "rank": 6,
+          "grade": 3
+        },
+        {
+          "id": 4084,
+          "lane": 3,
+          "course": 3,
+          "st": 20,
+          "exhibitionST": 16,
+          "exhibitionCourse": 3,
+          "rank": 3,
+          "grade": 1
+        },
+        {
+          "id": 4790,
+          "lane": 4,
+          "course": 4,
+          "st": 27,
+          "exhibitionST": 6,
+          "exhibitionCourse": 4,
+          "rank": 4,
+          "grade": 2
+        },
+        {
+          "id": 2878,
+          "lane": 5,
+          "course": 5,
+          "st": 17,
+          "exhibitionST": -5,
+          "exhibitionCourse": 5,
+          "rank": 1,
+          "grade": 2
+        },
+        {
+          "id": 3981,
+          "lane": 6,
+          "course": 6,
+          "st": 18,
+          "exhibitionST": -1,
+          "exhibitionCourse": 6,
+          "rank": 5,
+          "grade": 3
+        }
+      ],
+      "samplingSeason": "spring",
+      "exactWeather": false,
+      "nearWeather": false,
+      "exactRacerMatches": 0,
+      "nearRacerMatches": 0,
+      "courseRacerMatches": 1
+    },
+    {
+      "date": "2020-07-17",
+      "venue": 23,
+      "race": 8,
+      "distance": 1800,
+      "label": "unknown",
+      "evidence": null,
+      "wind": 5,
+      "wave": 5,
+      "windDirection": "6",
+      "winner": 4,
+      "winningCourse": 4,
+      "method": 5,
+      "settled": true,
+      "incident": false,
+      "boats": [
+        {
+          "id": 4525,
+          "lane": 1,
+          "course": 1,
+          "st": 31,
+          "exhibitionST": 19,
+          "exhibitionCourse": 1,
+          "rank": 6,
+          "grade": 3
+        },
+        {
+          "id": 4004,
+          "lane": 2,
+          "course": 2,
+          "st": 21,
+          "exhibitionST": 17,
+          "exhibitionCourse": 2,
+          "rank": 4,
+          "grade": 3
+        },
+        {
+          "id": 4947,
+          "lane": 3,
+          "course": 3,
+          "st": 17,
+          "exhibitionST": 12,
+          "exhibitionCourse": 3,
+          "rank": 3,
+          "grade": 4
+        },
+        {
+          "id": 4052,
+          "lane": 4,
+          "course": 4,
+          "st": 14,
+          "exhibitionST": 4,
+          "exhibitionCourse": 4,
+          "rank": 1,
+          "grade": 1
+        },
+        {
+          "id": 4556,
+          "lane": 5,
+          "course": 5,
+          "st": 19,
+          "exhibitionST": 11,
+          "exhibitionCourse": 5,
+          "rank": 2,
+          "grade": 1
+        },
+        {
+          "id": 5060,
+          "lane": 6,
+          "course": 6,
+          "st": 21,
+          "exhibitionST": 12,
+          "exhibitionCourse": 6,
+          "rank": 5,
+          "grade": 3
+        }
+      ],
+      "samplingSeason": "summer",
+      "exactWeather": false,
+      "nearWeather": false,
+      "exactRacerMatches": 0,
+      "nearRacerMatches": 0,
+      "courseRacerMatches": 1
+    },
+    {
+      "date": "2023-07-13",
+      "venue": 23,
+      "race": 4,
+      "distance": 1800,
+      "label": "unknown",
+      "evidence": null,
+      "wind": 4,
+      "wave": 4,
+      "windDirection": "14",
+      "winner": 5,
+      "winningCourse": 5,
+      "method": 4,
+      "settled": true,
+      "incident": false,
+      "boats": [
+        {
+          "id": 4938,
+          "lane": 1,
+          "course": 1,
+          "st": 34,
+          "exhibitionST": -1,
+          "exhibitionCourse": 1,
+          "rank": 5,
+          "grade": 1
+        },
+        {
+          "id": 3721,
+          "lane": 2,
+          "course": 2,
+          "st": 19,
+          "exhibitionST": 12,
+          "exhibitionCourse": 2,
+          "rank": 3,
+          "grade": 1
+        },
+        {
+          "id": 3956,
+          "lane": 3,
+          "course": 3,
+          "st": 20,
+          "exhibitionST": 9,
+          "exhibitionCourse": 3,
+          "rank": 6,
+          "grade": 1
+        },
+        {
+          "id": 4953,
+          "lane": 4,
+          "course": 4,
+          "st": 13,
+          "exhibitionST": 4,
+          "exhibitionCourse": 4,
+          "rank": 4,
+          "grade": 1
+        },
+        {
+          "id": 4824,
+          "lane": 5,
+          "course": 5,
+          "st": 15,
+          "exhibitionST": 9,
+          "exhibitionCourse": 5,
+          "rank": 1,
+          "grade": 2
+        },
+        {
+          "id": 4553,
+          "lane": 6,
+          "course": 6,
+          "st": 17,
+          "exhibitionST": 18,
+          "exhibitionCourse": 6,
+          "rank": 2,
+          "grade": 2
+        }
+      ],
+      "samplingSeason": "summer",
+      "exactWeather": false,
+      "nearWeather": false,
+      "exactRacerMatches": 0,
+      "nearRacerMatches": 0,
+      "courseRacerMatches": 1
+    },
+    {
+      "date": "2025-07-07",
+      "venue": 23,
+      "race": 11,
+      "distance": 1800,
+      "label": "unknown",
+      "evidence": null,
+      "wind": 2,
+      "wave": 2,
+      "windDirection": "4",
+      "winner": 6,
+      "winningCourse": 6,
+      "method": 3,
+      "settled": true,
+      "incident": false,
+      "boats": [
+        {
+          "id": 5188,
+          "lane": 1,
+          "course": 1,
+          "st": 21,
+          "exhibitionST": 3,
+          "exhibitionCourse": 1,
+          "rank": 3,
+          "grade": 2
+        },
+        {
+          "id": 4275,
+          "lane": 2,
+          "course": 2,
+          "st": 20,
+          "exhibitionST": 8,
+          "exhibitionCourse": 2,
+          "rank": 6,
+          "grade": 3
+        },
+        {
+          "id": 4680,
+          "lane": 3,
+          "course": 3,
+          "st": 11,
+          "exhibitionST": 1,
+          "exhibitionCourse": 3,
+          "rank": 5,
+          "grade": 3
+        },
+        {
+          "id": 4947,
+          "lane": 4,
+          "course": 4,
+          "st": 17,
+          "exhibitionST": 5,
+          "exhibitionCourse": 4,
+          "rank": 4,
+          "grade": 3
+        },
+        {
+          "id": 4791,
+          "lane": 5,
+          "course": 5,
+          "st": 15,
+          "exhibitionST": 1,
+          "exhibitionCourse": 5,
+          "rank": 2,
+          "grade": 2
+        },
+        {
+          "id": 5019,
+          "lane": 6,
+          "course": 6,
+          "st": 2,
+          "exhibitionST": -3,
+          "exhibitionCourse": 6,
+          "rank": 1,
+          "grade": 3
+        }
+      ],
+      "samplingSeason": "summer",
+      "exactWeather": false,
+      "nearWeather": false,
+      "exactRacerMatches": 0,
+      "nearRacerMatches": 0,
+      "courseRacerMatches": 1
+    }
+  ],
+  "warning": "Candidates selected by venue, calendar month, distance, weather and racer identity; unknown plate labels until official verification. No outcome ranking; distinct new venue-days; no 2026."
+}

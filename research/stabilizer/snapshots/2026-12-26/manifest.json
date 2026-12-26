@@ -1,0 +1,85 @@
+{
+  "snapshot": "2026-12-26",
+  "races": 145,
+  "noticePages": 130,
+  "entries": [
+    {
+      "file": "stabilizer-nonwinter-controls/cumulative-targeted.json",
+      "bytes": 328904,
+      "sha256": "ba836224d395ab54097330e1bdd99610d9a588d6d92289cd43596b2d8ea25b12",
+      "run": 51915150853,
+      "artifact": 17898388932
+    },
+    {
+      "file": "stabilizer-nonwinter-controls/target-summary.json",
+      "bytes": 6881,
+      "sha256": "8a77a7def62a296e5d1ec44a56690299486fefd430393b62ee26b6fe71be7207",
+      "run": 51915150853,
+      "artifact": 17898388932
+    },
+    {
+      "file": "stabilizer-nonwinter-controls/target-archive.json",
+      "bytes": 13822,
+      "sha256": "9bf0b230a68249e7d161c45c5c79bd4cbb3a1eaa008f771c15a2ec4c67b64942",
+      "run": 51915150853,
+      "artifact": 17898388932
+    },
+    {
+      "file": "stabilizer-nonwinter-controls/target-labels.json",
+      "bytes": 3423,
+      "sha256": "0f720316b1d39dc6c5d0d3fff42d3524dc6d54ac397e187ea37753c62c9f77c3",
+      "run": 51915150853,
+      "artifact": 17898388932
+    },
+    {
+      "file": "stabilizer-nonwinter-controls/target-races.json",
+      "bytes": 334,
+      "sha256": "380c4f6049082c3022fc7b33aa2ea3aa9d7f79df5a075bf87296671a700c49a2",
+      "run": 51915150853,
+      "artifact": 17898388932
+    },
+    {
+      "file": "stabilizer-nonwinter-control-audit/source-excerpts.json",
+      "bytes": 87220,
+      "sha256": "6eb2801f5f4068c8e2dfa145d4ff16c57358b76a59f8919518ed1db816bdc2b1",
+      "run": 51916380146,
+      "artifact": 17899856779
+    },
+    {
+      "file": "stabilizer-nonwinter-control-audit/control-weather-audit.json",
+      "bytes": 1456,
+      "sha256": "46d5f1e3eb116c5fdb9404904e181c44d8372f8edf4bf22cf3855c6147c6d711",
+      "run": 51916380146,
+      "artifact": 17899856779
+    },
+    {
+      "file": "stabilizer-official-archive-pilot/official-archive-pilot.json",
+      "bytes": 5962,
+      "sha256": "91054a4482e1a2e15fab20e6d0cd66ec80d830e96dfaa91d6bf4091587413298",
+      "run": 51917366018,
+      "artifact": 17900242024
+    },
+    {
+      "file": "stabilizer-expanded-in-course-summary/in-course-summary.json",
+      "bytes": 4433,
+      "sha256": "5ec79521eb428b5f62b750f2c9a11c7a46a5605b88759226535ab68531aec063",
+      "run": 51886465280,
+      "artifact": 17887937775
+    },
+    {
+      "file": "stabilizer-st-gap-summary/st-gap-summary.json",
+      "bytes": 5428,
+      "sha256": "b1e31af907e2cbf08eb858f803d194bbdb07ee20177ae1c025afce3823add611",
+      "run": 51886774158,
+      "artifact": 17887549962
+    },
+    {
+      "file": "stabilizer-season-distance-coverage/season-distance-coverage.json",
+      "bytes": 4589,
+      "sha256": "d8d38778447066c153f3e4fa05de6b692ffc01cdb95e5b809cb6eb874418f130",
+      "run": 51914133445,
+      "artifact": 17898661734
+    }
+  ],
+  "warning": "Selected original research JSON artifacts, not full official HTML, source archive bytes, or every intermediate artifact. Unreviewed candidate labels. Not for production."
+}

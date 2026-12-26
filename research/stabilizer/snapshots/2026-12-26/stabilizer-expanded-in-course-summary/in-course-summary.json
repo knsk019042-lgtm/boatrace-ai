@@ -1,0 +1,176 @@
+{
+  "sourceCoverage": {
+    "selected": 45,
+    "consistent": 45,
+    "rejected": []
+  },
+  "weather": {
+    "groups": 8,
+    "presentRaces": 16,
+    "absentDisplayRaces": 29,
+    "presentWins": 11,
+    "absentDisplayWins": 15,
+    "equalGroupDifferencePP": 6.5277777777777795,
+    "byVenue": [
+      {
+        "venue": 24,
+        "groups": 2,
+        "presentRaces": 3,
+        "absentDisplayRaces": 5,
+        "presentWins": 2,
+        "absentDisplayWins": 3,
+        "equalGroupDifferencePP": -8.333333333333329
+      },
+      {
+        "venue": 17,
+        "groups": 2,
+        "presentRaces": 5,
+        "absentDisplayRaces": 14,
+        "presentWins": 4,
+        "absentDisplayWins": 5,
+        "equalGroupDifferencePP": 17.77777777777778
+      },
+      {
+        "venue": 1,
+        "groups": 2,
+        "presentRaces": 5,
+        "absentDisplayRaces": 4,
+        "presentWins": 3,
+        "absentDisplayWins": 2,
+        "equalGroupDifferencePP": 25
+      },
+      {
+        "venue": 13,
+        "groups": 2,
+        "presentRaces": 3,
+        "absentDisplayRaces": 6,
+        "presentWins": 2,
+        "absentDisplayWins": 5,
+        "equalGroupDifferencePP": -8.333333333333332
+      }
+    ],
+    "leaveVenueOut": [
+      {
+        "venue": 24,
+        "groups": 6,
+        "presentRaces": 13,
+        "absentDisplayRaces": 24,
+        "presentWins": 9,
+        "absentDisplayWins": 12,
+        "equalGroupDifferencePP": 11.481481481481481
+      },
+      {
+        "venue": 17,
+        "groups": 6,
+        "presentRaces": 11,
+        "absentDisplayRaces": 15,
+        "presentWins": 7,
+        "absentDisplayWins": 10,
+        "equalGroupDifferencePP": 2.77777777777778
+      },
+      {
+        "venue": 1,
+        "groups": 6,
+        "presentRaces": 11,
+        "absentDisplayRaces": 25,
+        "presentWins": 8,
+        "absentDisplayWins": 13,
+        "equalGroupDifferencePP": 0.3703703703703726
+      },
+      {
+        "venue": 13,
+        "groups": 6,
+        "presentRaces": 13,
+        "absentDisplayRaces": 23,
+        "presentWins": 9,
+        "absentDisplayWins": 10,
+        "equalGroupDifferencePP": 11.481481481481483
+      }
+    ]
+  },
+  "weatherAndInGrade": {
+    "groups": 10,
+    "presentRaces": 16,
+    "absentDisplayRaces": 17,
+    "presentWins": 11,
+    "absentDisplayWins": 10,
+    "equalGroupDifferencePP": 21.666666666666668,
+    "byVenue": [
+      {
+        "venue": 24,
+        "groups": 2,
+        "presentRaces": 3,
+        "absentDisplayRaces": 2,
+        "presentWins": 2,
+        "absentDisplayWins": 0,
+        "equalGroupDifferencePP": 50
+      },
+      {
+        "venue": 17,
+        "groups": 3,
+        "presentRaces": 5,
+        "absentDisplayRaces": 5,
+        "presentWins": 4,
+        "absentDisplayWins": 3,
+        "equalGroupDifferencePP": 11.111111111111112
+      },
+      {
+        "venue": 1,
+        "groups": 3,
+        "presentRaces": 5,
+        "absentDisplayRaces": 4,
+        "presentWins": 3,
+        "absentDisplayWins": 2,
+        "equalGroupDifferencePP": 33.333333333333336
+      },
+      {
+        "venue": 13,
+        "groups": 2,
+        "presentRaces": 3,
+        "absentDisplayRaces": 6,
+        "presentWins": 2,
+        "absentDisplayWins": 5,
+        "equalGroupDifferencePP": -8.333333333333332
+      }
+    ],
+    "leaveVenueOut": [
+      {
+        "venue": 24,
+        "groups": 8,
+        "presentRaces": 13,
+        "absentDisplayRaces": 15,
+        "presentWins": 9,
+        "absentDisplayWins": 10,
+        "equalGroupDifferencePP": 14.583333333333334
+      },
+      {
+        "venue": 17,
+        "groups": 7,
+        "presentRaces": 11,
+        "absentDisplayRaces": 12,
+        "presentWins": 7,
+        "absentDisplayWins": 7,
+        "equalGroupDifferencePP": 26.190476190476193
+      },
+      {
+        "venue": 1,
+        "groups": 7,
+        "presentRaces": 11,
+        "absentDisplayRaces": 13,
+        "presentWins": 8,
+        "absentDisplayWins": 8,
+        "equalGroupDifferencePP": 16.666666666666668
+      },
+      {
+        "venue": 13,
+        "groups": 8,
+        "presentRaces": 13,
+        "absentDisplayRaces": 11,
+        "presentWins": 9,
+        "absentDisplayWins": 5,
+        "equalGroupDifferencePP": 29.166666666666668
+      }
+    ]
+  },
+  "warning": "Selected exploratory races, absent display is not explicit non-use. No causal inference, prediction use, or independent confirmation of the original archive result."
+}

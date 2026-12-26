@@ -1,0 +1,211 @@
+{
+  "days": [
+    {
+      "date": "2025-04-13",
+      "url": "https://www1.mbrace.or.jp/od2/K/202504/k250413.lzh",
+      "knownExamples": [
+        [
+          22,
+          1
+        ],
+        [
+          22,
+          2
+        ]
+      ],
+      "archiveSHA256": "d35afa2b3495de6dd7a3bd18783abec7a1d2d7e22d73694246dc4d8f1f1d1a95",
+      "textSHA256": "245ba63381c5ce071895e30c85ce0366d1fbb344b8fc63d11b47d23f43ab1f57",
+      "headers": 140,
+      "uniqueHeaders": 140,
+      "venueCount": 12,
+      "noticeHits": [],
+      "noticeHitCount": 0,
+      "knownExamplesMatched": [
+        {
+          "venue": 22,
+          "race": 1,
+          "distance": 1800,
+          "header": "1R       予選                     H1800m  晴   風  北西  6m  波   6cm"
+        },
+        {
+          "venue": 22,
+          "race": 2,
+          "distance": 1800,
+          "header": "2R       予選                     H1800m  晴   風  北西  6m  波   6cm"
+        }
+      ],
+      "status": "decoded"
+    },
+    {
+      "date": "2025-05-07",
+      "url": "https://www1.mbrace.or.jp/od2/K/202505/k250507.lzh",
+      "knownExamples": [
+        [
+          8,
+          8
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          8,
+          11
+        ]
+      ],
+      "archiveSHA256": "a28f36c9bc5c9074fb693518c755aec197db28232869367d8a971f80255d1c04",
+      "textSHA256": "79d44137cb693b0e30405c532104cd2d14635441e04cdec9b4937adc1d496f82",
+      "headers": 180,
+      "uniqueHeaders": 180,
+      "venueCount": 15,
+      "noticeHits": [],
+      "noticeHitCount": 0,
+      "knownExamplesMatched": [
+        {
+          "venue": 8,
+          "race": 8,
+          "distance": 1200,
+          "header": "8R       一般                     H1200m  晴   風  北西  8m  波   4cm"
+        },
+        {
+          "venue": 8,
+          "race": 9,
+          "distance": 1200,
+          "header": "9R       一般                     H1200m  晴   風  北西  8m  波   4cm"
+        },
+        {
+          "venue": 8,
+          "race": 11,
+          "distance": 1200,
+          "header": "11R       準優勝戦                   H1200m  晴   風  北西  8m  波   4cm"
+        }
+      ],
+      "status": "decoded"
+    },
+    {
+      "date": "2025-07-10",
+      "url": "https://www1.mbrace.or.jp/od2/K/202507/k250710.lzh",
+      "knownExamples": [
+        [
+          23,
+          10
+        ],
+        [
+          23,
+          11
+        ],
+        [
+          23,
+          12
+        ]
+      ],
+      "archiveSHA256": "39d81af29ab15b81346fbc0f10e8d96660f7273087f8361a275501a104bac19c",
+      "textSHA256": "2add5c72973d32491b06d7a3672485d0924c8405a1c602a95816ff3e6a183729",
+      "headers": 156,
+      "uniqueHeaders": 156,
+      "venueCount": 13,
+      "noticeHits": [],
+      "noticeHitCount": 0,
+      "knownExamplesMatched": [
+        {
+          "venue": 23,
+          "race": 10,
+          "distance": 1800,
+          "header": "10R       予選特賞                   H1800m  晴   風  北  10m  波  10cm"
+        },
+        {
+          "venue": 23,
+          "race": 11,
+          "distance": 1800,
+          "header": "11R       宝当特選                   H1800m  晴   風  北   9m  波   9cm"
+        },
+        {
+          "venue": 23,
+          "race": 12,
+          "distance": 1800,
+          "header": "12R       からっキー選                 H1800m  晴   風  北   9m  波   9cm"
+        }
+      ],
+      "status": "decoded"
+    },
+    {
+      "date": "2025-09-07",
+      "url": "https://www1.mbrace.or.jp/od2/K/202509/k250907.lzh",
+      "knownExamples": [
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          3,
+          6
+        ]
+      ],
+      "archiveSHA256": "db070780578331a9f7552df1edb68a4aff9e1bc5a6981004f78c0cca818b4e00",
+      "textSHA256": "2273bc51ce448889f1329999ef19a0a003bd64dfdf844b1e4ad880c88a53cc17",
+      "headers": 132,
+      "uniqueHeaders": 132,
+      "venueCount": 11,
+      "noticeHits": [],
+      "noticeHitCount": 0,
+      "knownExamplesMatched": [
+        {
+          "venue": 3,
+          "race": 4,
+          "distance": 1200,
+          "header": "4R       一般                     H1200m  晴   風  南   9m  波  20cm"
+        },
+        {
+          "venue": 3,
+          "race": 5,
+          "distance": 1200,
+          "header": "5R       一般                     H1200m  晴   風  南   7m  波  20cm"
+        },
+        {
+          "venue": 3,
+          "race": 6,
+          "distance": 1200,
+          "header": "6R       一般                     H1200m  晴   風  南   9m  波  20cm"
+        }
+      ],
+      "status": "decoded"
+    },
+    {
+      "date": "2020-12-14",
+      "url": "https://www1.mbrace.or.jp/od2/K/202012/k201214.lzh",
+      "knownExamples": [],
+      "archiveSHA256": "d022d76aa8f0e5ac141a8e31f7044bd82750866cfb8331a340b6951eab922fe7",
+      "textSHA256": "d1fe9308c354c9c9ff62395c2fe6514671814f6b1cc3ebccbfbe9a5a00724938",
+      "headers": 120,
+      "uniqueHeaders": 120,
+      "venueCount": 10,
+      "noticeHits": [],
+      "noticeHitCount": 0,
+      "knownExamplesMatched": [],
+      "status": "decoded"
+    },
+    {
+      "date": "2025-12-26",
+      "url": "https://www1.mbrace.or.jp/od2/K/202512/k251226.lzh",
+      "knownExamples": [],
+      "archiveSHA256": "1b99db1075084d39358818a79026968651f1f9cd84f61854e04f5f3bb7f062c6",
+      "textSHA256": "a214ea4efe359210a748941e04b5f6462a39030c57d572c1f73743f111f547ec",
+      "headers": 158,
+      "uniqueHeaders": 158,
+      "venueCount": 14,
+      "noticeHits": [],
+      "noticeHitCount": 0,
+      "knownExamplesMatched": [],
+      "status": "decoded"
+    }
+  ],
+  "decoded": 6,
+  "knownNoticeExamples": 11,
+  "matchedKnownHeaders": 11,
+  "noticeHits": 0,
+  "warning": "Pilot only. Missing notice in a distribution file is not evidence of no plate. Verify headers and marker against official race pages before using. No 2026."
+}

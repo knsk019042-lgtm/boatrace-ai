@@ -1,0 +1,2345 @@
+{
+  "rows": [
+    {
+      "date": "2024-12-27",
+      "venue": 17,
+      "race": 10,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241227&jcd=17&rno=10",
+      "observedAt": "2026-12-26T00:49:49.651Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "834ad8adfba464ee8954ea3ab2cb8449b583daf72ebaff763609b78efcc24dab",
+      "excerpt": " 11:41 12:05 12:29 12:53 13:21 13:47 14:18 14:49 15:33 準優勝戦 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-27",
+      "venue": 17,
+      "race": 10,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241227&jcd=17&rno=10",
+      "observedAt": "2026-12-26T00:50:01.629Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "7cbd640578864cf6b5a5649d4d21d4ddcd9b1adf73ff568c72a085c377c659c7",
+      "excerpt": " 11:41 12:05 12:29 12:53 13:21 13:47 14:18 14:49 15:33 準優勝戦 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-25",
+      "venue": 17,
+      "race": 12,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241225&jcd=17&rno=12",
+      "observedAt": "2026-12-26T00:50:12.425Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "77cec8e34cf24785c4968439954243989030b6cba4dbb83831f5846620d39af3",
+      "excerpt": " 11:41 12:08 12:40 13:06 13:39 14:09 14:36 15:01 15:34 ドリーム 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-25",
+      "venue": 17,
+      "race": 12,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241225&jcd=17&rno=12",
+      "observedAt": "2026-12-26T00:50:22.155Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "71885356d7bfc2ae6e3ed1a212063ede41056282d377a4f403260309ed1f40f0",
+      "excerpt": " 11:41 12:08 12:40 13:06 13:39 14:09 14:36 15:01 15:34 ドリーム 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-27",
+      "venue": 17,
+      "race": 12,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241227&jcd=17&rno=12",
+      "observedAt": "2026-12-26T00:53:01.094Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "5f5c740096e97b8f15549126998cacdaf13b0e69aa72e019db0b1a0c69460e22",
+      "excerpt": " 11:41 12:05 12:29 12:53 13:21 13:47 14:18 14:49 15:33 準優勝戦 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-27",
+      "venue": 17,
+      "race": 12,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241227&jcd=17&rno=12",
+      "observedAt": "2026-12-26T00:53:13.139Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "7bd3b7adb766e3e0e2bbc7a274bdbbe1efb1a9bcc0b4a5349a8aa31fcc29075e",
+      "excerpt": " 11:41 12:05 12:29 12:53 13:21 13:47 14:18 14:49 15:33 準優勝戦 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-29",
+      "venue": 13,
+      "race": 6,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241229&jcd=13&rno=6",
+      "observedAt": "2026-12-26T00:53:24.817Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "26152b219fd189fffdfffa7c217b40470ed1d51ea21dfca4d588b6c4cc446cd0",
+      "excerpt": ":06 12:36 13:09 13:38 14:08 14:36 15:11 15:40 16:09 昼どきピンクル 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-29",
+      "venue": 13,
+      "race": 6,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241229&jcd=13&rno=6",
+      "observedAt": "2026-12-26T00:53:34.469Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "e3f3baf591eceed818b6471012fd7b21393607435e36cb794d6ed523c24b2ada",
+      "excerpt": ":06 12:36 13:09 13:38 14:08 14:36 15:11 15:40 16:09 昼どきピンクル 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-27",
+      "venue": 1,
+      "race": 4,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20211227&jcd=01&rno=4",
+      "observedAt": "2026-12-26T00:53:44.188Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "e1463122dfacc0afa1260fe8c5d13d0f7933dbeb461302e7c7f8250b0942e66c",
+      "excerpt": "11 16:40 17:04 17:31 17:58 18:26 19:06 19:37 20:05 20:35 予選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-27",
+      "venue": 1,
+      "race": 4,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20211227&jcd=01&rno=4",
+      "observedAt": "2026-12-26T00:53:55.850Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "3c5624bcb408983456f6e51ce9014792a991c4fe87513753fbdb5e3ba9757950",
+      "excerpt": "11 16:40 17:04 17:31 17:58 18:26 19:06 19:37 20:05 20:35 予選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2022-12-24",
+      "venue": 13,
+      "race": 4,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20221224&jcd=13&rno=4",
+      "observedAt": "2026-12-26T00:54:05.527Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "1c458858c51ca816fb563d960b6f22bafb92f3b82fb3aa482767b73c7bacf3d4",
+      "excerpt": "31 11:59 12:27 12:58 13:33 14:10 14:39 15:10 15:38 16:15 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2022-12-24",
+      "venue": 13,
+      "race": 4,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20221224&jcd=13&rno=4",
+      "observedAt": "2026-12-26T00:54:16.176Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "587236ea8c935616c3df63db6ce0634912ea8b3f67ccb0965cca15af1eb6dbed",
+      "excerpt": "31 11:59 12:27 12:58 13:33 14:10 14:39 15:10 15:38 16:15 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-27",
+      "venue": 17,
+      "race": 3,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20211227&jcd=17&rno=3",
+      "observedAt": "2026-12-26T00:56:48.653Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "a8c640f6d794c0b733592fe388a3134efc46702cf759506af8bf12671c671d36",
+      "excerpt": "14 11:44 12:16 12:44 13:10 13:34 13:58 14:22 14:57 15:35 一般 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-27",
+      "venue": 17,
+      "race": 3,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20211227&jcd=17&rno=3",
+      "observedAt": "2026-12-26T00:56:59.785Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "882ffadeb49c06ad5c3bd1ddf4a3075d9a56beac3b92677d824ede297c93aeeb",
+      "excerpt": "14 11:44 12:16 12:44 13:10 13:34 13:58 14:22 14:57 15:35 一般 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-28",
+      "venue": 17,
+      "race": 10,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241228&jcd=17&rno=10",
+      "observedAt": "2026-12-26T00:57:11.520Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "3dd3092681d9a643c43cadaa8b4284d12194c68e7a054656a7e8fb2a08bcd893",
+      "excerpt": "6 11:32 12:00 12:24 12:53 13:20 13:48 14:19 14:48 15:35 選抜戦 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-28",
+      "venue": 17,
+      "race": 10,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241228&jcd=17&rno=10",
+      "observedAt": "2026-12-26T00:57:23.220Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "a3a2d1688a40459a9fb5704fdf422088fbd8eabdbe2d506b530f61213465a78e",
+      "excerpt": "6 11:32 12:00 12:24 12:53 13:20 13:48 14:19 14:48 15:35 選抜戦 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-26",
+      "venue": 1,
+      "race": 12,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20211226&jcd=01&rno=12",
+      "observedAt": "2026-12-26T00:57:34.911Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "064a8f5effc2b2764497886a06ed5dcf5bcd0e7d91ca3a335bc531ccd8af85b9",
+      "excerpt": ":37 17:01 17:28 17:55 18:22 18:50 19:27 19:57 20:35 桐生ドリーム戦 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-26",
+      "venue": 1,
+      "race": 12,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20211226&jcd=01&rno=12",
+      "observedAt": "2026-12-26T00:57:45.640Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "393f5d44a6b82dd2a125658c11221d4d7ce52f91cfc56112996ee8cd691e6b6c",
+      "excerpt": ":37 17:01 17:28 17:55 18:22 18:50 19:27 19:57 20:35 桐生ドリーム戦 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-12-26",
+      "venue": 24,
+      "race": 1,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20251226&jcd=24&rno=1",
+      "observedAt": "2026-12-26T00:57:57.361Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "09818aa17ea3b539dfa28521b09810799af521b12b03187743053f0573ef1e0e",
+      "excerpt": ":23 16:53 17:23 17:54 18:25 18:57 19:30 20:04 20:40 シリーズ戦予選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-12-26",
+      "venue": 24,
+      "race": 1,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20251226&jcd=24&rno=1",
+      "observedAt": "2026-12-26T00:58:08.115Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "ca62d9045b7d45d58c15cd82ad87febb7dbee169673e42b7d6d24891830f28c6",
+      "excerpt": ":23 16:53 17:23 17:54 18:25 18:57 19:30 20:04 20:40 シリーズ戦予選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-29",
+      "venue": 1,
+      "race": 12,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20201229&jcd=01&rno=12",
+      "observedAt": "2026-12-26T01:08:40.441Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "49f862a54f213cc1af45fd98878710e795e26778498b269f1903494d6fff3a8d",
+      "excerpt": "6:39 17:06 17:34 18:02 18:31 19:00 19:30 20:01 20:33 一般桐生特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-29",
+      "venue": 1,
+      "race": 12,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20201229&jcd=01&rno=12",
+      "observedAt": "2026-12-26T01:08:52.326Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "dfbe61c3486da052e9259e6bda6380064194cc60cefc43d4cf710e09c26a10ac",
+      "excerpt": "6:39 17:06 17:34 18:02 18:31 19:00 19:30 20:01 20:33 一般桐生特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2022-12-27",
+      "venue": 1,
+      "race": 8,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20221227&jcd=01&rno=8",
+      "observedAt": "2026-12-26T01:09:03.055Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "2e4136903ba4c4f6e6a088d1806d039d39b4a3ce06c68a055e439500e0b60d46",
+      "excerpt": "16:40 17:12 17:47 18:14 18:41 19:10 19:41 20:11 20:45 ドラドキ5 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2022-12-27",
+      "venue": 1,
+      "race": 8,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20221227&jcd=01&rno=8",
+      "observedAt": "2026-12-26T01:09:14.754Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "b76c87201ea4553cbfad2059b812e1a8a273e1690278cd3d2b60d4f192e0c411",
+      "excerpt": "16:40 17:12 17:47 18:14 18:41 19:10 19:41 20:11 20:45 ドラドキ5 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2023-12-22",
+      "venue": 1,
+      "race": 2,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20231222&jcd=01&rno=2",
+      "observedAt": "2026-12-26T01:09:25.480Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "61bc639c3d411c5d62dc93e51202f6504503ac717503a91ce80b002a3caa43ef",
+      "excerpt": "11 16:38 17:06 17:39 18:13 18:41 19:07 19:37 20:09 20:35 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2023-12-22",
+      "venue": 1,
+      "race": 2,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20231222&jcd=01&rno=2",
+      "observedAt": "2026-12-26T01:09:36.220Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "5713bcf28bd07187d982e07987167e523819e5ab35bac9379ff9217c958258d9",
+      "excerpt": "11 16:38 17:06 17:39 18:13 18:41 19:07 19:37 20:09 20:35 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-25",
+      "venue": 17,
+      "race": 7,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241225&jcd=17&rno=7",
+      "observedAt": "2026-12-26T01:09:47.931Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "0b2c2c6918cd9bbfbcdeadf9547a6e11a6b75ea615082e3cbb4f8570e5d75bea",
+      "excerpt": "14 11:41 12:08 12:40 13:06 13:39 14:09 14:36 15:01 15:34 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-25",
+      "venue": 17,
+      "race": 7,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241225&jcd=17&rno=7",
+      "observedAt": "2026-12-26T01:09:59.640Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "52e525f130865daa2fc45cb8eb951922bad579162387da10c2da1cd271081124",
+      "excerpt": "14 11:41 12:08 12:40 13:06 13:39 14:09 14:36 15:01 15:34 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-26",
+      "venue": 17,
+      "race": 1,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241226&jcd=17&rno=1",
+      "observedAt": "2026-12-26T01:16:09.103Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "413739fb211b28e549933d20ff682cd5ceb2066377f36be55baab9baa322544d",
+      "excerpt": "1:38 12:02 12:29 12:53 13:21 13:48 14:19 14:49 15:29 ファーストB 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-26",
+      "venue": 17,
+      "race": 1,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241226&jcd=17&rno=1",
+      "observedAt": "2026-12-26T01:16:19.080Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "1e76653078fe2e58f3d501e1ced778016ef63b1b7233a63903974fc204493b98",
+      "excerpt": "1:38 12:02 12:29 12:53 13:21 13:48 14:19 14:49 15:29 ファーストB 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-26",
+      "venue": 17,
+      "race": 12,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241226&jcd=17&rno=12",
+      "observedAt": "2026-12-26T01:16:28.814Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "47074441ef227c6e355c115a96f8525a632f62ea0a02b6cea27bda83bdc2c424",
+      "excerpt": "11:38 12:02 12:29 12:53 13:21 13:48 14:19 14:49 15:29 モンタ特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-26",
+      "venue": 17,
+      "race": 12,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241226&jcd=17&rno=12",
+      "observedAt": "2026-12-26T01:16:38.516Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "8fa50bbeb8337d633ac26c03c40cdbc09057a81d95666a7a4ecaddf3f8616ff4",
+      "excerpt": "11:38 12:02 12:29 12:53 13:21 13:48 14:19 14:49 15:29 モンタ特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-26",
+      "venue": 17,
+      "race": 5,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241226&jcd=17&rno=5",
+      "observedAt": "2026-12-26T01:16:49.240Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "8293cc93820de03f6352f18e2512abdb86036c487d738135a17910a0b4754f3b",
+      "excerpt": "12 11:38 12:02 12:29 12:53 13:21 13:48 14:19 14:49 15:29 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-26",
+      "venue": 17,
+      "race": 5,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241226&jcd=17&rno=5",
+      "observedAt": "2026-12-26T01:17:00.941Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "aed7bf4d88dae2297d10fbe1c525a6e5ef957551142fa30d53dccc29edc66d7c",
+      "excerpt": "12 11:38 12:02 12:29 12:53 13:21 13:48 14:19 14:49 15:29 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-26",
+      "venue": 17,
+      "race": 7,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241226&jcd=17&rno=7",
+      "observedAt": "2026-12-26T01:17:10.676Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "bef40384a2737e499ee0303cf40dfc6bb9af660463901ad661f25329ef8961b8",
+      "excerpt": "12 11:38 12:02 12:29 12:53 13:21 13:48 14:19 14:49 15:29 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-26",
+      "venue": 17,
+      "race": 7,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241226&jcd=17&rno=7",
+      "observedAt": "2026-12-26T01:17:21.376Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "7b02bde98c0a04aa995933a7df59e2941d628b9bcba5a7b8f71a4fcec6d34e9f",
+      "excerpt": "12 11:38 12:02 12:29 12:53 13:21 13:48 14:19 14:49 15:29 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-27",
+      "venue": 13,
+      "race": 12,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241227&jcd=13&rno=12",
+      "observedAt": "2026-12-26T01:22:30.963Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "bcc6df1f93804b546fd38b6adb2ea6103b1cd59c1713fc4d00afd57dd21ef74d",
+      "excerpt": " 11:50 12:24 12:59 13:34 14:09 14:44 15:12 15:40 16:08 予選特選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-27",
+      "venue": 13,
+      "race": 12,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241227&jcd=13&rno=12",
+      "observedAt": "2026-12-26T01:22:42.027Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "ab026c95d5fbf218d692ddfa68c30500480d19b9a69584f1695faca422d561af",
+      "excerpt": " 11:50 12:24 12:59 13:34 14:09 14:44 15:12 15:40 16:08 予選特選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-28",
+      "venue": 13,
+      "race": 8,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241228&jcd=13&rno=8",
+      "observedAt": "2026-12-26T01:22:51.674Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "05b566cdbf6db5ec0605df79166453daf89f64a3ac872e00643dd969cbe5bc4f",
+      "excerpt": "23 11:51 12:31 12:59 13:35 14:03 14:35 15:06 15:38 16:06 一般 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-28",
+      "venue": 13,
+      "race": 8,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241228&jcd=13&rno=8",
+      "observedAt": "2026-12-26T01:23:03.327Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "46cb32ed30ffe6a58887605e69623fe2716f8226c911366e0c89fc58df6ff9ed",
+      "excerpt": "23 11:51 12:31 12:59 13:35 14:03 14:35 15:06 15:38 16:06 一般 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-12-30",
+      "venue": 24,
+      "race": 7,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20251230&jcd=24&rno=7",
+      "observedAt": "2026-12-26T01:23:14.999Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "91feca5fb334c75a09e4cb0e238371d027fed8916daf7b46c9dcd9e39b140c46",
+      "excerpt": "16:21 16:50 17:19 17:48 18:21 18:54 19:28 20:04 20:40 S戦一般戦 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-12-30",
+      "venue": 24,
+      "race": 7,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20251230&jcd=24&rno=7",
+      "observedAt": "2026-12-26T01:23:26.675Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "c0753da9122680b163fe8421a088828473053722ce3d59e183e3ce22643d147d",
+      "excerpt": "16:21 16:50 17:19 17:48 18:21 18:54 19:28 20:04 20:40 S戦一般戦 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-28",
+      "venue": 17,
+      "race": 6,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241228&jcd=17&rno=6",
+      "observedAt": "2026-12-26T01:23:37.382Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "1c2282efbbc4000d5a3fb72897d718390f1a809afe0acbca4425e8f2acb72ebf",
+      "excerpt": "06 11:32 12:00 12:24 12:53 13:20 13:48 14:19 14:48 15:35 一般 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-28",
+      "venue": 17,
+      "race": 6,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241228&jcd=17&rno=6",
+      "observedAt": "2026-12-26T01:23:48.114Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "1ac30086d4ff1a705677aa6ba2b09c81531e8a16467ca6420b31dffd2b4178cc",
+      "excerpt": "06 11:32 12:00 12:24 12:53 13:20 13:48 14:19 14:48 15:35 一般 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-26",
+      "venue": 17,
+      "race": 10,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241226&jcd=17&rno=10",
+      "observedAt": "2026-12-26T01:35:51.126Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "94f7431f05ced05ddc193122969b59d909f07974e5eb62827676345137bfae6f",
+      "excerpt": "12 11:38 12:02 12:29 12:53 13:21 13:48 14:19 14:49 15:29 特賞 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-26",
+      "venue": 17,
+      "race": 10,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241226&jcd=17&rno=10",
+      "observedAt": "2026-12-26T01:36:00.998Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "339b390c5428c83da67e2a4d306b3c867274a622e7cb87be842e6af7e542bdb1",
+      "excerpt": "12 11:38 12:02 12:29 12:53 13:21 13:48 14:19 14:49 15:29 特賞 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-17",
+      "venue": 17,
+      "race": 4,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20211217&jcd=17&rno=4",
+      "observedAt": "2026-12-26T01:36:12.731Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "758124fb20ad421d479b5887e2b3c0e73d934eed68e71e876ba7ff5c3506ae97",
+      "excerpt": "08 11:36 12:04 12:31 12:57 13:27 13:55 14:33 15:02 15:30 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-17",
+      "venue": 17,
+      "race": 4,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20211217&jcd=17&rno=4",
+      "observedAt": "2026-12-26T01:36:24.441Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "e65314328f487b2b3234a6aa43d1e6d08f8773c9b5c6e892c5cd982b2da86288",
+      "excerpt": "08 11:36 12:04 12:31 12:57 13:27 13:55 14:33 15:02 15:30 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-27",
+      "venue": 17,
+      "race": 1,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20211227&jcd=17&rno=1",
+      "observedAt": "2026-12-26T01:36:34.177Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "5b5cea4a0a3b9b667ec7a6acd99b6413da9ec2339ec41b40a1600246c660fb4c",
+      "excerpt": "1:44 12:16 12:44 13:10 13:34 13:58 14:22 14:57 15:35 ファーストB 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-27",
+      "venue": 17,
+      "race": 1,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20211227&jcd=17&rno=1",
+      "observedAt": "2026-12-26T01:36:44.958Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "f84c1993161c637aebea50d9eb37bc22f0b574560ea0c63b71ce71cb794a7d46",
+      "excerpt": "1:44 12:16 12:44 13:10 13:34 13:58 14:22 14:57 15:35 ファーストB 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-28",
+      "venue": 1,
+      "race": 9,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20211228&jcd=01&rno=9",
+      "observedAt": "2026-12-26T01:36:56.668Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "d9d5f4604d813e631a117ff0f21fc0043083668a4c0832e485266c447ccfc080",
+      "excerpt": " 16:37 17:08 17:35 18:02 18:32 19:02 19:33 20:04 20:35 予選特賞 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-28",
+      "venue": 1,
+      "race": 9,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20211228&jcd=01&rno=9",
+      "observedAt": "2026-12-26T01:37:08.405Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "74605da07b61b8789369a89c115cdaf0a18d354af995fe5c10042bd90cf7d093",
+      "excerpt": " 16:37 17:08 17:35 18:02 18:32 19:02 19:33 20:04 20:35 予選特賞 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2023-12-17",
+      "venue": 17,
+      "race": 2,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20231217&jcd=17&rno=2",
+      "observedAt": "2026-12-26T02:07:52.328Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "a31e6ff9ec2918ed33c085be190ec5fe5609f72da33d1afbae9d5a2a5d2e788b",
+      "excerpt": "07 11:33 12:03 12:27 12:51 13:21 13:45 14:13 14:46 15:35 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2023-12-17",
+      "venue": 17,
+      "race": 2,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20231217&jcd=17&rno=2",
+      "observedAt": "2026-12-26T02:08:04.324Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "29842b30a5faf039d3afa7cd57ce2c9bfb45cad9404758545e0aafed14e92e0f",
+      "excerpt": "07 11:33 12:03 12:27 12:51 13:21 13:45 14:13 14:46 15:35 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2023-12-22",
+      "venue": 1,
+      "race": 8,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20231222&jcd=01&rno=8",
+      "observedAt": "2026-12-26T02:08:15.045Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "ee1c66b8c9b96be7e258db1ae7398eaa6044e122fa61172865a6e893a8dc7e6a",
+      "excerpt": "16:38 17:06 17:39 18:13 18:41 19:07 19:37 20:09 20:35 ドラドキ5 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2023-12-22",
+      "venue": 1,
+      "race": 8,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20231222&jcd=01&rno=8",
+      "observedAt": "2026-12-26T02:08:24.812Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "1095a739b5e08330a9c8cd71ed3f5712c85c6267ef99c07b5c60bf46685bd54f",
+      "excerpt": "16:38 17:06 17:39 18:13 18:41 19:07 19:37 20:09 20:35 ドラドキ5 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2023-12-25",
+      "venue": 13,
+      "race": 12,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20231225&jcd=13&rno=12",
+      "observedAt": "2026-12-26T02:08:34.539Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "561fa58537da13840171c62e7f0b89f16d44341ef5806357b7989aab837b5458",
+      "excerpt": "2:10 12:41 13:14 13:42 14:10 14:39 15:10 15:42 16:15 歳忘れ選抜戦 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2023-12-25",
+      "venue": 13,
+      "race": 12,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20231225&jcd=13&rno=12",
+      "observedAt": "2026-12-26T02:08:45.213Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "80132361e7e92800df18105f591edd136f0e2bdcda7b86861ba0a25af711071f",
+      "excerpt": "2:10 12:41 13:14 13:42 14:10 14:39 15:10 15:42 16:15 歳忘れ選抜戦 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2023-12-30",
+      "venue": 1,
+      "race": 12,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20231230&jcd=01&rno=12",
+      "observedAt": "2026-12-26T02:08:56.887Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "e8ce089acddb49800a7921b7f9482ff181e659e2d6bb3991be38446698b49936",
+      "excerpt": "6:47 17:11 17:37 18:04 18:34 19:04 19:35 20:07 20:38 一般桐生特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2023-12-30",
+      "venue": 1,
+      "race": 12,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20231230&jcd=01&rno=12",
+      "observedAt": "2026-12-26T02:09:08.542Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "2ba108c8a6399336659264746f5ee11a779ce3b37ba0ca4c0e03594a62004c19",
+      "excerpt": "6:47 17:11 17:37 18:04 18:34 19:04 19:35 20:07 20:38 一般桐生特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-26",
+      "venue": 17,
+      "race": 4,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241226&jcd=17&rno=4",
+      "observedAt": "2026-12-26T02:09:19.187Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "070cc1f3bb046974c14c43a93ac2e17ea3ed2b3e763480cd629b408af83ad3a6",
+      "excerpt": "12 11:38 12:02 12:29 12:53 13:21 13:48 14:19 14:49 15:29 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-26",
+      "venue": 17,
+      "race": 4,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241226&jcd=17&rno=4",
+      "observedAt": "2026-12-26T02:09:29.840Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "dc3b300396f2b4891154f03bf7e61379b6ab400d1af6ada2dc8f02f5b254accc",
+      "excerpt": "12 11:38 12:02 12:29 12:53 13:21 13:48 14:19 14:49 15:29 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-12-26",
+      "venue": 24,
+      "race": 2,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20251226&jcd=24&rno=2",
+      "observedAt": "2026-12-26T02:09:39.544Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "b710157a1a25947fe4b33ba182a0fdc359032d7360006e451ecb2a77d6e282eb",
+      "excerpt": ":23 16:53 17:23 17:54 18:25 18:57 19:30 20:04 20:40 シリーズ戦予選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-12-26",
+      "venue": 24,
+      "race": 2,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20251226&jcd=24&rno=2",
+      "observedAt": "2026-12-26T02:09:51.259Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "cb7aa3a74512793ccdc579f9bf94d085c4b55a5d47f1db298c447afc6533554c",
+      "excerpt": ":23 16:53 17:23 17:54 18:25 18:57 19:30 20:04 20:40 シリーズ戦予選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-12-31",
+      "venue": 24,
+      "race": 6,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20251231&jcd=24&rno=6",
+      "observedAt": "2026-12-26T02:10:02.906Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "509e4a589bba824ae9b91b0e5a6e1c8c2dceea164edfd0434b805d8391137801",
+      "excerpt": "16:21 16:49 17:18 17:47 18:17 18:48 19:21 19:57 20:40 S戦一般戦 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-12-31",
+      "venue": 24,
+      "race": 6,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20251231&jcd=24&rno=6",
+      "observedAt": "2026-12-26T02:10:12.554Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "25333522e4bbc50c3df524133401b395a3d0a60638463ae0295cd033bd612bba",
+      "excerpt": "16:21 16:49 17:18 17:47 18:17 18:48 19:21 19:57 20:40 S戦一般戦 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-12-31",
+      "venue": 24,
+      "race": 8,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20251231&jcd=24&rno=8",
+      "observedAt": "2026-12-26T02:10:23.252Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "e44def5638706c1b9a8b2321549c017316d8c63d7fb2f652efb0b282e4235ef3",
+      "excerpt": ":21 16:49 17:18 17:47 18:17 18:48 19:21 19:57 20:40 S戦特別選抜戦 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-12-31",
+      "venue": 24,
+      "race": 8,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20251231&jcd=24&rno=8",
+      "observedAt": "2026-12-26T02:10:33.941Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "e7fa83bbcca24c725de6e5fa9f377d987efaf57a160acf5c617a58cbe15ba9ad",
+      "excerpt": ":21 16:49 17:18 17:47 18:17 18:48 19:21 19:57 20:40 S戦特別選抜戦 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-12-26",
+      "venue": 24,
+      "race": 3,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20251226&jcd=24&rno=3",
+      "observedAt": "2026-12-26T02:18:33.590Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "720962e77b381e7ff1a68bbbc756ddc662af55a2f25772c70ee09d6f0426028e",
+      "excerpt": ":23 16:53 17:23 17:54 18:25 18:57 19:30 20:04 20:40 シリーズ戦予選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-12-26",
+      "venue": 24,
+      "race": 3,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20251226&jcd=24&rno=3",
+      "observedAt": "2026-12-26T02:18:44.570Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "f3632e327ff3361f4bd52af10d68692e82f014a1015216644d56f88a534d1868",
+      "excerpt": ":23 16:53 17:23 17:54 18:25 18:57 19:30 20:04 20:40 シリーズ戦予選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-26",
+      "venue": 13,
+      "race": 11,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20201226&jcd=13&rno=11",
+      "observedAt": "2026-12-26T02:18:55.337Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "7592f09b00635c9c98dddd40bab5c268ef528ddbccc9f060a83e900700afc021",
+      "excerpt": " 12:00 12:29 12:59 13:30 14:02 14:35 15:08 15:41 16:10 予選特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-26",
+      "venue": 13,
+      "race": 11,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20201226&jcd=13&rno=11",
+      "observedAt": "2026-12-26T02:19:06.034Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "79e4cbdb230b77d6907a1c0754a2569c76ffbab04d3400d770376f2619fb284e",
+      "excerpt": " 12:00 12:29 12:59 13:30 14:02 14:35 15:08 15:41 16:10 予選特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-28",
+      "venue": 17,
+      "race": 11,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241228&jcd=17&rno=11",
+      "observedAt": "2026-12-26T02:19:16.728Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "2fe58aa41c8f6f9c5dda19ff2b1c0d4e1d61a771afae8027855b2de4554b2b22",
+      "excerpt": "6 11:32 12:00 12:24 12:53 13:20 13:48 14:19 14:48 15:35 選抜戦 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-28",
+      "venue": 17,
+      "race": 11,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241228&jcd=17&rno=11",
+      "observedAt": "2026-12-26T02:19:27.523Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "d6170318f54a7f39cffef76d2527c153596d1fb06822fa816e38231ee9284d85",
+      "excerpt": "6 11:32 12:00 12:24 12:53 13:20 13:48 14:19 14:48 15:35 選抜戦 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-25",
+      "venue": 13,
+      "race": 11,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20211225&jcd=13&rno=11",
+      "observedAt": "2026-12-26T02:19:37.249Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "a6c40015d4bcc937d5828e916e4a0f819a056cd5637b7bebb04d696ea8d42fd6",
+      "excerpt": " 12:00 12:28 12:59 13:37 14:09 14:37 15:06 15:35 16:05 予選特選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-25",
+      "venue": 13,
+      "race": 11,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20211225&jcd=13&rno=11",
+      "observedAt": "2026-12-26T02:19:47.979Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "ca034591935691d994c2713cfdc0b118172663906290d2ee25cf7c1371f1f93b",
+      "excerpt": " 12:00 12:28 12:59 13:37 14:09 14:37 15:06 15:35 16:05 予選特選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2023-12-17",
+      "venue": 24,
+      "race": 1,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20231217&jcd=24&rno=1",
+      "observedAt": "2026-12-26T02:46:20.038Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "b87737ad8a914e0ae758f6cac54d514d596fcc4b78459ebc19f428a2e12f1b9d",
+      "excerpt": "26 16:55 17:22 17:51 18:18 18:46 19:16 19:48 20:16 20:45 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2023-12-17",
+      "venue": 24,
+      "race": 1,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20231217&jcd=24&rno=1",
+      "observedAt": "2026-12-26T02:46:31.961Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "4677b80cfb21e956d96c67aacf950ae5ce726aa8dec33af70b71e30e6976a73d",
+      "excerpt": "26 16:55 17:22 17:51 18:18 18:46 19:16 19:48 20:16 20:45 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-14",
+      "venue": 24,
+      "race": 2,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20201214&jcd=24&rno=2",
+      "observedAt": "2026-12-26T02:46:42.779Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "6d4296705a8f1cb5d4802519db074ec4d17f03a6e4920e921cde5773c51a70b2",
+      "excerpt": "12 16:56 17:24 17:51 18:19 18:49 19:20 19:51 20:20 20:45 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-14",
+      "venue": 24,
+      "race": 2,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20201214&jcd=24&rno=2",
+      "observedAt": "2026-12-26T02:46:52.538Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "566a1eb503fe3e70bd88bdea7da1a2d48613f5374dcc1733fdccf39841ec7917",
+      "excerpt": "12 16:56 17:24 17:51 18:19 18:49 19:20 19:51 20:20 20:45 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-08",
+      "venue": 17,
+      "race": 10,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20201208&jcd=17&rno=10",
+      "observedAt": "2026-12-26T02:47:02.239Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "9fd0d255b10755b1f763a3ed482b9672c2f25c070a49710df662a384561185a8",
+      "excerpt": "14 11:42 12:09 12:39 13:08 13:33 13:59 14:27 14:57 15:30 特賞 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-08",
+      "venue": 17,
+      "race": 10,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20201208&jcd=17&rno=10",
+      "observedAt": "2026-12-26T02:47:11.999Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "0da969c229b94e282d7472574079ab21629a13859a2548c970763f52fdcb08b2",
+      "excerpt": "14 11:42 12:09 12:39 13:08 13:33 13:59 14:27 14:57 15:30 特賞 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-29",
+      "venue": 17,
+      "race": 6,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20201229&jcd=17&rno=6",
+      "observedAt": "2026-12-26T02:47:23.788Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "f7b6f8d753d0f70593087b2b88333d4c89348d377a98df351e7352aa4590bcac",
+      "excerpt": "1:39 12:05 12:37 13:02 13:27 13:55 14:20 14:54 15:30 ランチタイム 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-29",
+      "venue": 17,
+      "race": 6,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20201229&jcd=17&rno=6",
+      "observedAt": "2026-12-26T02:47:35.493Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "51494fe0a707eab322700e329f3f5f6f4634e56ab96f87e21d50a48c8370c451",
+      "excerpt": "1:39 12:05 12:37 13:02 13:27 13:55 14:20 14:54 15:30 ランチタイム 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-14",
+      "venue": 17,
+      "race": 12,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20211214&jcd=17&rno=12",
+      "observedAt": "2026-12-26T02:47:47.219Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "4f9321d710f272e49a1e00c7c7b5ce293d6788a9f682ee9cafd3b81934f9f049",
+      "excerpt": "1:35 12:09 12:48 13:16 13:43 14:07 14:32 14:58 15:30 東洋観光DR 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2021-12-14",
+      "venue": 17,
+      "race": 12,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20211214&jcd=17&rno=12",
+      "observedAt": "2026-12-26T02:47:57.971Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "b76a5ddc37a872ce45582387cd7d7c0b4cc67e541fb75eaede5fee88ec8191ba",
+      "excerpt": "1:35 12:09 12:48 13:16 13:43 14:07 14:32 14:58 15:30 東洋観光DR 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-20",
+      "venue": 1,
+      "race": 9,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20201220&jcd=01&rno=9",
+      "observedAt": "2026-12-26T02:48:08.862Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "8e4958ef2e0ed6ba795f4be555c7425ca3be145cafd7f095005eef8c3fa6ce63",
+      "excerpt": " 16:39 17:06 17:34 18:02 18:31 19:00 19:30 20:01 20:33 予選特賞 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-20",
+      "venue": 1,
+      "race": 9,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20201220&jcd=01&rno=9",
+      "observedAt": "2026-12-26T02:48:19.679Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "71af0932359dbafbff0907870d309eb378c93114c40e3c29aa5a7201c1bc4188",
+      "excerpt": " 16:39 17:06 17:34 18:02 18:31 19:00 19:30 20:01 20:33 予選特賞 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-02",
+      "venue": 1,
+      "race": 12,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20241202&jcd=01&rno=12",
+      "observedAt": "2026-12-26T02:48:29.419Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "d01116aa0082f9ccb1c3bd08541da97491ce172c4799da85ad8c1e21cac847d3",
+      "excerpt": ":54 17:22 17:49 18:18 18:46 19:19 19:49 20:16 20:45 桐生ドリーム戦 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-12-02",
+      "venue": 1,
+      "race": 12,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20241202&jcd=01&rno=12",
+      "observedAt": "2026-12-26T02:48:40.140Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "a532b6ea34c498c2b220ad0c011cea06953467c4f01e2505495f6f180749697a",
+      "excerpt": ":54 17:22 17:49 18:18 18:46 19:19 19:49 20:16 20:45 桐生ドリーム戦 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2022-12-08",
+      "venue": 1,
+      "race": 7,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20221208&jcd=01&rno=7",
+      "observedAt": "2026-12-26T02:48:51.892Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "52f065385335e33e308aed36e897bf757fe57157494402a1e620ec86f40e7c5f",
+      "excerpt": "16:55 17:23 17:52 18:21 18:50 19:19 19:48 20:18 20:45 ドラドキ3 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2022-12-08",
+      "venue": 1,
+      "race": 7,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20221208&jcd=01&rno=7",
+      "observedAt": "2026-12-26T02:49:01.709Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "0405089ab37486f64485be8710a8dcfeca52c3608d58f6c673c98df5da799d3a",
+      "excerpt": "16:55 17:23 17:52 18:21 18:50 19:19 19:48 20:18 20:45 ドラドキ3 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-11",
+      "venue": 13,
+      "race": 9,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20201211&jcd=13&rno=9",
+      "observedAt": "2026-12-26T02:49:12.508Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "1282c8b4ffc90391ae65ae32a884f2e6a6986d7ee2fb1e23b4640e9b0883d3d7",
+      "excerpt": " 12:00 12:29 12:59 13:30 14:01 14:33 15:05 15:37 16:10 一般特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-11",
+      "venue": 13,
+      "race": 9,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20201211&jcd=13&rno=9",
+      "observedAt": "2026-12-26T02:49:22.220Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "af00a69aa93635d4f4ff56944294347406d791d56c912b4549aed442fe70b3ec",
+      "excerpt": " 12:00 12:29 12:59 13:30 14:01 14:33 15:05 15:37 16:10 一般特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-14",
+      "venue": 13,
+      "race": 12,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20201214&jcd=13&rno=12",
+      "observedAt": "2026-12-26T02:49:34.119Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "fe68c1daa2a448b3afd9d32645317ac8971e273ea7bd3856facbdb96f460eee6",
+      "excerpt": " 11:50 12:19 12:49 13:18 13:47 14:18 14:50 15:25 16:05 予選特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-12-14",
+      "venue": 13,
+      "race": 12,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20201214&jcd=13&rno=12",
+      "observedAt": "2026-12-26T02:49:45.867Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "4444c2590a539d5f377db54c3a78ab498f3723b1d89dd5280fd040f90c1186cc",
+      "excerpt": " 11:50 12:19 12:49 13:18 13:47 14:18 14:50 15:25 16:05 予選特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2022-12-08",
+      "venue": 13,
+      "race": 12,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20221208&jcd=13&rno=12",
+      "observedAt": "2026-12-26T02:49:55.609Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "df9efdb4c99dc5f9043c3fc4fea87ea7a6f44903bc807e17e19801952226c3c3",
+      "excerpt": " 11:54 12:24 12:53 13:21 13:50 14:19 14:50 15:28 16:10 予選特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2022-12-08",
+      "venue": 13,
+      "race": 12,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20221208&jcd=13&rno=12",
+      "observedAt": "2026-12-26T02:50:06.355Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "0ce89df600578663014a8cc30ae4cfe6d4024a69b38916c7be40f29d0328b1dd",
+      "excerpt": " 11:54 12:24 12:53 13:21 13:50 14:19 14:50 15:28 16:10 予選特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-04-13",
+      "venue": 22,
+      "race": 1,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20250413&jcd=22&rno=1",
+      "observedAt": "2026-12-26T07:09:33.524Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "65f5daa3a7981835b79bccb1087e861b10486772a8923df5f0f0a28843663351",
+      "excerpt": "28 13:57 14:26 14:55 15:26 15:53 16:24 16:54 17:25 18:00 予選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-04-13",
+      "venue": 22,
+      "race": 1,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20250413&jcd=22&rno=1",
+      "observedAt": "2026-12-26T07:09:45.494Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "83aa52f7cfad9a5862c5c3e5fac3a2cc617085fbe1e55b00fb397289a53cca2f",
+      "excerpt": "28 13:57 14:26 14:55 15:26 15:53 16:24 16:54 17:25 18:00 予選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-04-13",
+      "venue": 22,
+      "race": 2,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20250413&jcd=22&rno=2",
+      "observedAt": "2026-12-26T07:09:55.200Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "69b607d30246fb470d8ac9da14df9a7f53857687ed0f2887eb48dd9f41a4750d",
+      "excerpt": "28 13:57 14:26 14:55 15:26 15:53 16:24 16:54 17:25 18:00 予選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-04-13",
+      "venue": 22,
+      "race": 2,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20250413&jcd=22&rno=2",
+      "observedAt": "2026-12-26T07:10:04.906Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "8853d32c46c0e9b05789749fa9f653301ca3b84e269d48a7aad17fdf3a9301ba",
+      "excerpt": "28 13:57 14:26 14:55 15:26 15:53 16:24 16:54 17:25 18:00 予選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-05-07",
+      "venue": 8,
+      "race": 9,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20250507&jcd=08&rno=9",
+      "observedAt": "2026-12-26T07:10:14.623Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "da2ad270f9cd0775a26a11d93760c8a3693e99263897ca4c6f96d5fc849bef05",
+      "excerpt": "19 11:46 12:17 12:44 13:21 13:48 14:15 14:50 15:25 16:02 一般 1200m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1200,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-05-07",
+      "venue": 8,
+      "race": 9,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20250507&jcd=08&rno=9",
+      "observedAt": "2026-12-26T07:10:25.362Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "2842609c4e16c08b0d39eb5c438681fcd7fd4e226c5d120aa8812feacb390492",
+      "excerpt": "19 11:46 12:17 12:44 13:21 13:48 14:15 14:50 15:25 16:02 一般 1200m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1200,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-05-07",
+      "venue": 8,
+      "race": 11,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20250507&jcd=08&rno=11",
+      "observedAt": "2026-12-26T07:10:36.060Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "bc01956b17b63dec883bff77aed845e0befff3d1f82a1a9a9d16fe5c8d2cc239",
+      "excerpt": " 11:46 12:17 12:44 13:21 13:48 14:15 14:50 15:25 16:02 準優勝戦 1200m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1200,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-05-07",
+      "venue": 8,
+      "race": 11,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20250507&jcd=08&rno=11",
+      "observedAt": "2026-12-26T07:10:48.196Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "6410aeae53482e7baf5183c87400c81ce9e39a86e15211bb3d1b4999fee6cb66",
+      "excerpt": " 11:46 12:17 12:44 13:21 13:48 14:15 14:50 15:25 16:02 準優勝戦 1200m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1200,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-05-07",
+      "venue": 8,
+      "race": 8,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20250507&jcd=08&rno=8",
+      "observedAt": "2026-12-26T07:10:59.904Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "e03f3b9e67e8eda7e2a95ac255da0307089b5fbec251f095b9b5f5d720a2c2d5",
+      "excerpt": "19 11:46 12:17 12:44 13:21 13:48 14:15 14:50 15:25 16:02 一般 1200m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1200,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-05-07",
+      "venue": 8,
+      "race": 8,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20250507&jcd=08&rno=8",
+      "observedAt": "2026-12-26T07:11:10.603Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "ce20bcf3118b05a95f69638eef6609eddbca4cf04c6ef63003f110b8469bd59e",
+      "excerpt": "19 11:46 12:17 12:44 13:21 13:48 14:15 14:50 15:25 16:02 一般 1200m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1200,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-07-10",
+      "venue": 23,
+      "race": 12,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20250710&jcd=23&rno=12",
+      "observedAt": "2026-12-26T07:11:21.300Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "6708bc120b6fce98f5692ac3c246307bdd677186b6a5f162c5fda7d912d9c3b1",
+      "excerpt": ":02 10:32 11:03 11:33 12:03 12:36 13:09 13:50 14:28 からっキー選抜 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-07-10",
+      "venue": 23,
+      "race": 12,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20250710&jcd=23&rno=12",
+      "observedAt": "2026-12-26T07:11:31.023Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "7ffef37946d76689edaf58ceb12e4e926d85d983c99ef8c4fb0f9760b30f5e12",
+      "excerpt": ":02 10:32 11:03 11:33 12:03 12:36 13:09 13:50 14:28 からっキー選抜 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-07-10",
+      "venue": 23,
+      "race": 11,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20250710&jcd=23&rno=11",
+      "observedAt": "2026-12-26T07:11:42.749Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "c7c316d25756e17d13fc0270aac7fc7fb5be224106b8782142dc13085e6476f1",
+      "excerpt": " 10:02 10:32 11:03 11:33 12:03 12:36 13:09 13:50 14:28 宝当特選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-07-10",
+      "venue": 23,
+      "race": 11,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20250710&jcd=23&rno=11",
+      "observedAt": "2026-12-26T07:11:53.495Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "754d9dc75d9428eb5456b256e441fe3fca7d57bf816c8fad246e83b040844e05",
+      "excerpt": " 10:02 10:32 11:03 11:33 12:03 12:36 13:09 13:50 14:28 宝当特選 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-07-10",
+      "venue": 23,
+      "race": 10,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20250710&jcd=23&rno=10",
+      "observedAt": "2026-12-26T07:12:05.207Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "8d766f88b357489a45a109c824dad2cfe10ea2a8efd0c8001953677d38b100d7",
+      "excerpt": " 10:02 10:32 11:03 11:33 12:03 12:36 13:09 13:50 14:28 予選特賞 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-07-10",
+      "venue": 23,
+      "race": 10,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20250710&jcd=23&rno=10",
+      "observedAt": "2026-12-26T07:12:14.965Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "0cfc5d284160b7b37d3b88d29a973ebce2fe7bf3022c7185bd7bd7fae6113d59",
+      "excerpt": " 10:02 10:32 11:03 11:33 12:03 12:36 13:09 13:50 14:28 予選特賞 1800m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1800,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-09-07",
+      "venue": 3,
+      "race": 5,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20250907&jcd=03&rno=5",
+      "observedAt": "2026-12-26T07:12:26.675Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "e49fb5462c71c259560e72fbbc4ce71d4d08d14fedc976f4dbd37d99d7be53a4",
+      "excerpt": "44 14:07 14:40 15:03 15:26 15:51 16:14 16:37 17:00 17:23 一般 1200m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1200,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-09-07",
+      "venue": 3,
+      "race": 5,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20250907&jcd=03&rno=5",
+      "observedAt": "2026-12-26T07:12:38.378Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "5248b411cbdbcd5b416f1b15038b7fa50c7440baaea21dd4b5592ea290848c5d",
+      "excerpt": "44 14:07 14:40 15:03 15:26 15:51 16:14 16:37 17:00 17:23 一般 1200m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1200,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-09-07",
+      "venue": 3,
+      "race": 4,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20250907&jcd=03&rno=4",
+      "observedAt": "2026-12-26T07:12:48.108Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "bf1191203d5ed6a1b30d670a37e8a93755828dd1cc2f1edd7f4f31b64abcba06",
+      "excerpt": "44 14:07 14:40 15:03 15:26 15:51 16:14 16:37 17:00 17:23 一般 1200m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1200,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-09-07",
+      "venue": 3,
+      "race": 4,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20250907&jcd=03&rno=4",
+      "observedAt": "2026-12-26T07:12:58.854Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "d71f6fc1d6c628aa0187c6a875f8364ae6fcadbe50bb60028b8bc55452bc560d",
+      "excerpt": "44 14:07 14:40 15:03 15:26 15:51 16:14 16:37 17:00 17:23 一般 1200m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1200,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-09-07",
+      "venue": 3,
+      "race": 6,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20250907&jcd=03&rno=6",
+      "observedAt": "2026-12-26T07:13:10.586Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "fb2f53043ddc8a83518d25a0611a34ac752242360d2b1e5d97354d2b4da33f64",
+      "excerpt": "44 14:07 14:40 15:03 15:26 15:51 16:14 16:37 17:00 17:23 一般 1200m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1200,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-09-07",
+      "venue": 3,
+      "race": 6,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20250907&jcd=03&rno=6",
+      "observedAt": "2026-12-26T07:13:20.319Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "8fd89c902c850dd1df95970b18322e278de07ecabce5288c748959af04a28168",
+      "excerpt": "44 14:07 14:40 15:03 15:26 15:51 16:14 16:37 17:00 17:23 一般 1200m 安定板使用 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "present-candidate",
+        "distance": 1200,
+        "evidence": "安定板使用"
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-04-16",
+      "venue": 22,
+      "race": 12,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20200416&jcd=22&rno=12",
+      "observedAt": "2026-12-26T07:36:13.937Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "5bcfe5861826db1eb3b89f8f59d21f3eb896137878659259a24f144f7ba91889",
+      "excerpt": " 13:27 13:55 14:25 14:55 15:25 15:55 16:26 16:57 17:30 福岡選抜 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-04-16",
+      "venue": 22,
+      "race": 12,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20200416&jcd=22&rno=12",
+      "observedAt": "2026-12-26T07:36:24.933Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "9cf3796c29ca20e55f3e68943b602da545b7605cf734d59cc9ac6b24016c0a4a",
+      "excerpt": " 13:27 13:55 14:25 14:55 15:25 15:55 16:26 16:57 17:30 福岡選抜 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-04-06",
+      "venue": 22,
+      "race": 4,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20240406&jcd=22&rno=4",
+      "observedAt": "2026-12-26T07:36:34.679Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "e431b56e04a3579d5e6bb44ba4bdda973e8cf5a4bdcc7aec62a8e825468bc78a",
+      "excerpt": "29 13:57 14:25 14:53 15:21 15:51 16:21 16:53 17:25 18:00 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2024-04-06",
+      "venue": 22,
+      "race": 4,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20240406&jcd=22&rno=4",
+      "observedAt": "2026-12-26T07:36:44.386Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "99156aeb1f5bf2bda3fc561d8f08e5ac89be734bf347c91cc9a70181bd53b64b",
+      "excerpt": "29 13:57 14:25 14:53 15:21 15:51 16:21 16:53 17:25 18:00 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-07-17",
+      "venue": 23,
+      "race": 8,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20200717&jcd=23&rno=8",
+      "observedAt": "2026-12-26T07:36:56.119Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "7322cf8090edc6e7d7546d89e5935bcc885c39ea327553591070126983f30e6d",
+      "excerpt": "5 10:15 10:45 11:15 11:47 12:19 12:53 13:28 14:05 14:45 一 般 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2020-07-17",
+      "venue": 23,
+      "race": 8,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20200717&jcd=23&rno=8",
+      "observedAt": "2026-12-26T07:37:06.829Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "107187daceb0e164b7729c156e57dca6d1224724929907f03de0abbaa3e77a22",
+      "excerpt": "5 10:15 10:45 11:15 11:47 12:19 12:53 13:28 14:05 14:45 一 般 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2023-07-13",
+      "venue": 23,
+      "race": 4,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20230713&jcd=23&rno=4",
+      "observedAt": "2026-12-26T07:37:18.570Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "3aac1236ca2f4608bbf4b9e73b16034b8e7037a6c27884b5eb21dd00ed87f695",
+      "excerpt": "36 12:07 12:39 13:11 13:43 14:16 14:49 15:25 16:03 16:45 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2023-07-13",
+      "venue": 23,
+      "race": 4,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20230713&jcd=23&rno=4",
+      "observedAt": "2026-12-26T07:37:29.282Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "6c402ec41ae660c74c557ec18840c1207bdc46d95f4234c1d12f490745782f01",
+      "excerpt": "36 12:07 12:39 13:11 13:43 14:16 14:49 15:25 16:03 16:45 予選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-07-07",
+      "venue": 23,
+      "race": 11,
+      "type": "raceresult",
+      "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20250707&jcd=23&rno=11",
+      "observedAt": "2026-12-26T07:37:39.030Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "fb208759a49bdbbdf842170c5b114b05f14be856ee863903986bbb7416938366",
+      "excerpt": " 10:02 10:33 11:04 11:35 12:06 12:39 13:15 13:51 14:30 宝当特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    },
+    {
+      "date": "2025-07-07",
+      "venue": 23,
+      "race": 11,
+      "type": "beforeinfo",
+      "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20250707&jcd=23&rno=11",
+      "observedAt": "2026-12-26T07:37:50.778Z",
+      "review": "pending",
+      "httpStatus": 200,
+      "sha256": "7befe2a1fb75c6a0accc645e65b29ba3e853ef2f49ac0164b8baa9ac6b56c1b8",
+      "excerpt": " 10:02 10:33 11:04 11:35 12:06 12:39 13:15 13:51 14:30 宝当特選 1800m 出走表 オッズ 直前情報",
+      "parser": {
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": ""
+      },
+      "outcome": "excerpt-saved"
+    }
+  ],
+  "warning": "Excerpt is normalized page text, not independent human review. An empty notice is not proof of non-use."
+}

@@ -1,0 +1,115 @@
+{
+  "kind": "stabilizer-candidate-pilot-v1",
+  "rows": [
+    {
+      "date": "2020-04-16",
+      "venue": 22,
+      "race": 12,
+      "observedAt": "2026-12-26T07:24:57.983Z",
+      "status": "absent-display-candidate",
+      "result": {
+        "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20200416&jcd=22&rno=12",
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": "",
+        "attempts": 1
+      },
+      "preview": {
+        "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20200416&jcd=22&rno=12",
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": "",
+        "attempts": 1
+      },
+      "reviewRequired": true
+    },
+    {
+      "date": "2024-04-06",
+      "venue": 22,
+      "race": 4,
+      "observedAt": "2026-12-26T07:25:19.415Z",
+      "status": "absent-display-candidate",
+      "result": {
+        "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20240406&jcd=22&rno=4",
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": "",
+        "attempts": 1
+      },
+      "preview": {
+        "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20240406&jcd=22&rno=4",
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": "",
+        "attempts": 1
+      },
+      "reviewRequired": true
+    },
+    {
+      "date": "2020-07-17",
+      "venue": 23,
+      "race": 8,
+      "observedAt": "2026-12-26T07:25:39.877Z",
+      "status": "absent-display-candidate",
+      "result": {
+        "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20200717&jcd=23&rno=8",
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": "",
+        "attempts": 1
+      },
+      "preview": {
+        "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20200717&jcd=23&rno=8",
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": "",
+        "attempts": 1
+      },
+      "reviewRequired": true
+    },
+    {
+      "date": "2023-07-13",
+      "venue": 23,
+      "race": 4,
+      "observedAt": "2026-12-26T07:26:03.324Z",
+      "status": "absent-display-candidate",
+      "result": {
+        "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20230713&jcd=23&rno=4",
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": "",
+        "attempts": 1
+      },
+      "preview": {
+        "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20230713&jcd=23&rno=4",
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": "",
+        "attempts": 1
+      },
+      "reviewRequired": true
+    },
+    {
+      "date": "2025-07-07",
+      "venue": 23,
+      "race": 11,
+      "observedAt": "2026-12-26T07:26:26.759Z",
+      "status": "absent-display-candidate",
+      "result": {
+        "url": "https://www.boatrace.jp/owpc/pc/race/raceresult?hd=20250707&jcd=23&rno=11",
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": "",
+        "attempts": 1
+      },
+      "preview": {
+        "url": "https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20250707&jcd=23&rno=11",
+        "status": "absent-display-candidate",
+        "distance": 1800,
+        "evidence": "",
+        "attempts": 1
+      },
+      "reviewRequired": true
+    }
+  ]
+}
