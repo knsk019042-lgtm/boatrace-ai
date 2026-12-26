@@ -1,11 +1,16 @@
 const exhibition = require('../lib/official-exhibition.cjs');
 const cancellations = require('../lib/official-cancellations.cjs');
+const schedule = require('../lib/official-schedule.cjs');
 module.exports = async function handler(req, res) {
   if (req.query?.mode === 'official-exhibition') return exhibition(req, res);
   if (req.method !== 'GET') return res.status(405).json({error:'GET only'});
   const d = req.query.date;
   const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   if(typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d) || d>today || Number.isNaN(Date.parse(d)) || new Date(d).toISOString().slice(0,10)!==d) return res.status(400).json({error:'Invalid date'});
+  if(req.query?.mode==='official-schedule') {
+    if(d!==today)return res.status(400).json({error:'Current date only'});
+    return schedule.handler(req,res,d);
+  }
   const base='https://boatraceopenapi.github.io';
   const dated=`/v1/${d.slice(0,4)}/${d.replaceAll('-','')}.json`;
   const oldYear=Number(d.slice(0,4))<Number(today.slice(0,4))-1;
