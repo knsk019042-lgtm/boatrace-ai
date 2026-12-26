@@ -1,0 +1,79 @@
+name: Stabilizer source-consistent exploratory summary
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-exploratory-summary.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  summary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-targeted-diagnostics
+          run-id: 51864206495
+          github-token: ${{ github.token }}
+          path: input
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-source-excerpts
+          run-id: 51881786108
+          github-token: ${{ github.token }}
+          path: sources
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-source-review-manifest
+          run-id: 51871517956
+          github-token: ${{ github.token }}
+          path: manifest
+      - name: Run source consistency and matched descriptive analysis
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const {url}=require('./scripts/stabilizer-label-pilot.cjs');
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+          const side=r=>r.candidate==='present-candidate'?'p':'a';
+          const weather=r=>[r.venue,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');
+          function analyze(rows,excerpts,priority){
+           const sources=new Map(), seen=new Set(),wanted=new Set(priority.map(r=>r.key)), verified=[],rejected=[];
+           for(const e of excerpts){if(sources.has(e.url))throw Error('duplicate source');sources.set(e.url,e);}
+           for(const r of rows){
+            const k=key(r);if(seen.has(k))throw Error('duplicate race');seen.add(k);
+            if(!wanted.has(k))continue;
+            const good=r.settled&&!r.incident&&['present-candidate','absent-display-candidate'].includes(r.candidate)&&[1200,1800].includes(r.distance)&&Number.isFinite(r.wind)&&Number.isFinite(r.wave)&&r.windDirection!=null&&r.boats?.length===6&&new Set(r.boats.map(b=>b.id)).size===6&&new Set(r.boats.map(b=>b.course)).size===6&&r.boats.every(b=>Number.isInteger(b.course)&&b.course>=1&&b.course<=6&&Number.isInteger(b.st)&&b.st>=0&&b.st<=100)&&['raceresult','beforeinfo'].every(type=>{
+             const e=sources.get(url(r,type));return e&&e.date===r.date&&e.venue===r.venue&&e.race===r.race&&e.type===type&&e.httpStatus===200&&e.outcome==='excerpt-saved'&&typeof e.excerpt==='string'&&e.excerpt.length>0&&e.parser?.status===r.candidate&&e.parser?.distance===r.distance&&(side(r)==='p'?e.excerpt.includes('安定板使用'):!e.excerpt.includes('安定板使用'));
+            });
+            if(good)verified.push(r);else rejected.push(k);
+           }
+           for(const k of wanted)if(!seen.has(k))rejected.push(k);
+           const group=(arr,kfn)=>{const m=new Map();for(const x of arr){const k=kfn(x);if(!m.has(k))m.set(k,{p:[],a:[]});m.get(k)[x.side].push(x);}return [...m.values()].filter(g=>g.p.length&&g.a.length);};
+           const boats=verified.flatMap(r=>r.boats.map(b=>({r,b,side:side(r)})));
+           const st=group(boats,x=>[x.b.id,x.b.course,weather(x.r)].join('/'));
+           const sum=(gs,s)=>gs.reduce((n,g)=>n+g[s].length,0);
+           const stSummary={strata:st.length,racers:new Set(st.flatMap(g=>g.p.map(x=>x.b.id))).size,presentStarts:sum(st,'p'),absentDisplayStarts:sum(st,'a'),equalStratumMeanSTDifferenceSeconds:mean(st.map(g=>(mean(g.p.map(x=>x.b.st))-mean(g.a.map(x=>x.b.st)))/100)),strataWithTwoStartsEach:st.filter(g=>g.p.length>=2&&g.a.length>=2).length};
+           const raceObs=verified.filter(r=>Number.isInteger(r.winningCourse)&&r.winningCourse>=1&&r.winningCourse<=6).map(r=>({r,side:side(r),win:Number(r.winningCourse===1),grade:r.boats.find(b=>b.course===1)?.grade}));
+           const summarize=gs=>({strata:gs.length,presentRaces:sum(gs,'p'),absentDisplayRaces:sum(gs,'a'),presentWins:gs.reduce((s,g)=>s+g.p.reduce((t,x)=>t+x.win,0),0),absentDisplayWins:gs.reduce((s,g)=>s+g.a.reduce((t,x)=>t+x.win,0),0),equalStratumWinRateDifferencePP:mean(gs.map(g=>100*(mean(g.p.map(x=>x.win))-mean(g.a.map(x=>x.win)))))});
+           return {sourceCoverage:{priority:wanted.size,sourceConsistent:verified.length,rejected,displayPresent:verified.filter(r=>side(r)==='p').length,displayAbsent:verified.filter(r=>side(r)==='a').length},exactST:stSummary,inCourseWeather:summarize(group(raceObs,x=>weather(x.r))),inCourseWeatherAndGrade:summarize(group(raceObs.filter(x=>Number.isInteger(x.grade)&&x.grade>0),x=>weather(x.r)+'/'+x.grade)),warning:'Exploratory selected sample; absence of notice is not proof of non-use; no causal inference, individual ratings or prediction use. In-course sample restricted to racer-priority source set. Positive ST difference means later. No uncertainty interval because of dependent and sparse observations.'};
+          }
+          const p={date:'2025-12-26',venue:24,race:1,settled:true,incident:false,distance:1800,wind:5,wave:4,windDirection:'11',winningCourse:1,candidate:'present-candidate',boats:Array.from({length:6},(_,i)=>({id:1000+i,course:i+1,st:20,grade:1}))};
+          const a={...p,date:'2025-12-27',winningCourse:2,candidate:'absent-display-candidate',boats:p.boats.map(b=>({...b,st:15}))};
+          const src=[p,a].flatMap(r=>['raceresult','beforeinfo'].map(type=>({...r,type,url:url(r,type),httpStatus:200,outcome:'excerpt-saved',excerpt:side(r)==='p'?'1800m 安定板使用':'1800m 出走表',parser:{status:r.candidate,distance:r.distance}})));
+          const pri=[p,a].map(r=>({key:key(r)}));const t=analyze([p,a],src,pri);
+          assert.equal(t.sourceCoverage.sourceConsistent,2);assert.equal(t.exactST.strata,6);assert.ok(Math.abs(t.exactST.equalStratumMeanSTDifferenceSeconds-.05)<1e-9);assert.equal(t.inCourseWeather.equalStratumWinRateDifferencePP,100);assert.equal(analyze([p,a],src.slice(1),pri).sourceCoverage.sourceConsistent,1);
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const report=analyze(read('input/cumulative-targeted.json'),read('sources/source-excerpts.json').rows,read('manifest/review-manifest.json').raceReview);
+          fs.writeFileSync('exploratory-summary.json',JSON.stringify(report,null,2));console.log('Exploratory summary',JSON.stringify(report));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-exploratory-summary
+          path: exploratory-summary.json
+          retention-days: 30
