@@ -1,0 +1,98 @@
+name: Stabilizer official registration identity audit
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-identity-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: stabilizer-research-pilot
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-in-course-expansion
+          run-id: 51885297801
+          github-token: ${{ github.token }}
+          path: input
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-st-source-audit
+          run-id: 51890343026
+          github-token: ${{ github.token }}
+          path: east
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-st-source-west-audit
+          run-id: 51890646658
+          github-token: ${{ github.token }}
+          path: west
+      - name: Verify racer registration numbers against official result sections
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const {url,inspect}=require('./scripts/stabilizer-label-pilot.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const rows=read('input/expanded-candidates.json');
+          const selected=[...read('east/st-source-audit.json').results,...read('west/st-source-audit.json').results];
+          assert.equal(selected.length,8);assert.equal(new Set(selected.map(key)).size,8);
+          assert.ok(selected.every(r=>r.pages.length===2&&r.pages.every(p=>p.outcome==='compared'&&p.mismatch.length===0)));
+          function plain(html){return html.replace(/<!--[\s\S]*?-->/g,' ').replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;|&#160;|&#xA0;/gi,' ').normalize('NFKC').replace(/\s+/g,' ').trim()}
+          function extract(html){
+           const t=plain(html),m=/着\s+枠\s+ボートレーサー\s+レースタイム\s+([\s\S]{1,1500}?)\s+スタート情報/.exec(t);
+           return m?m[1]:null;
+          }
+          function parse(s){
+           if(!s)return null;
+           const re=/(?:^|\s)([1-6])\s+([1-6])\s+(\d{4})\s+([^\d]+?)\s+(\d{1,2}'\d{2}"\d)(?=\s|$)/g;
+           const a=[...s.matchAll(re)];
+           if(a.length!==6||s.replace(re,'').trim()!==''||new Set(a.map(x=>x[1])).size!==6||new Set(a.map(x=>x[2])).size!==6||new Set(a.map(x=>x[3])).size!==6)return null;
+           return a.map(x=>({rank:Number(x[1]),lane:Number(x[2]),id:Number(x[3])}));
+          }
+          const fixture=Array.from({length:6},(_,i)=>(i+1)+' '+(6-i)+' '+(3000+i)+' 選手 名 1\'52"'+i).join(' ');
+          assert.equal(parse(fixture).length,6);assert.equal(parse(fixture)[0].lane,6);assert.equal(parse(fixture.replace('3001','3000')),null);assert.equal(extract('着 枠 ボートレーサー レースタイム '+fixture+' スタート情報'),fixture);
+          (async()=>{
+           const results=[];let compared=0,matched=0;
+           for(const x of selected){
+            const r=rows.find(y=>key(y)===key(x));assert.ok(r&&r.boats?.length===6);
+            const u=url(r,'raceresult'),item={date:r.date,venue:r.venue,race:r.race,url:u,observedAt:new Date().toISOString(),outcome:'unavailable',mismatch:[]};
+            try{
+             const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{Accept:'text/html'}});
+             item.httpStatus=res.status;
+             if(res.ok&&res.url===u&&res.headers.get('content-type')?.includes('text/html')){
+              const html=await res.text();
+              if(html.length<=2000000){
+               item.sha256=crypto.createHash('sha256').update(html).digest('hex');item.notice=inspect(html,'raceresult');item.excerpt=extract(html);
+               const a=parse(item.excerpt);
+               item.outcome='unverified';
+               if(a&&item.notice.status===r.candidate&&item.notice.distance===r.distance){
+                item.outcome='compared';item.parsed=a;
+                for(const b of a){
+                 const q=r.boats.find(y=>y.lane===b.lane);compared++;
+                 if(q?.id===b.id)matched++;else item.mismatch.push({lane:b.lane,field:'id',archive:q?.id,official:b.id});
+                }
+               }
+              }
+             }
+            }catch(e){item.reason=String(e?.cause?.code||e?.name||'Error').slice(0,80);}
+            results.push(item);await new Promise(r=>setTimeout(r,1500));
+           }
+           const report={targetRaces:selected.length,comparedRaces:results.filter(r=>r.outcome==='compared').length,compared,matched,results,warning:'Result-page registration number to boat number only; no preview identity verification or population accuracy claim.'};
+           fs.writeFileSync('identity-audit.json',JSON.stringify(report,null,2));console.log('Identity audit summary',JSON.stringify({...report,results:results.map(({excerpt,parsed,...r})=>r)}));
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-identity-audit
+          path: identity-audit.json
+          retention-days: 30
