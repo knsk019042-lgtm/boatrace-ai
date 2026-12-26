@@ -1,0 +1,71 @@
+name: Stabilizer in-course source coverage
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-in-course-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-targeted-diagnostics
+          run-id: 51864206495
+          github-token: ${{ github.token }}
+          path: input
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-source-review-manifest
+          run-id: 51871517956
+          github-token: ${{ github.token }}
+          path: manifest
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-source-excerpts
+          run-id: 51881786108
+          github-token: ${{ github.token }}
+          path: sources
+      - name: Identify missing independent race-source excerpts for in-course cohort
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const group=r=>[r.venue,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');
+          function plan(rows,manifest,excerpts){
+           const wanted=new Set(manifest.venueOverlap.map(g=>g.stratum));
+           const evidence=new Map();
+           for(const e of excerpts){const k=key(e);if(!evidence.has(k))evidence.set(k,[]);evidence.get(k).push(e);}
+           const selected=rows.filter(r=>wanted.has(group(r))&&r.settled&&!r.incident&&['present-candidate','absent-display-candidate'].includes(r.candidate)&&r.boats?.length===6&&new Set(r.boats.map(b=>b.course)).size===6&&r.boats.every(b=>Number.isInteger(b.course)&&b.course>=1&&b.course<=6));
+           if(new Set(selected.map(key)).size!==selected.length)throw Error('duplicate race');
+           const todo=[],confirmed=[],counts={};
+           for(const r of selected){
+            const e=evidence.get(key(r))||[];
+            const ok=['raceresult','beforeinfo'].every(t=>e.some(x=>x.type===t&&x.outcome==='excerpt-saved'&&x.parser?.status===r.candidate&&x.parser?.distance===r.distance));
+            const item={date:r.date,venue:r.venue,race:r.race,candidate:r.candidate,stratum:group(r)};
+            (ok?confirmed:todo).push(item);
+            const c=counts[r.candidate]??={races:0,dates:new Set(),meetings:new Set(),confirmed:0};
+            c.races++;c.dates.add(r.date);c.meetings.add(r.venue+'/'+r.date);c.confirmed+=Number(ok);
+           }
+           return {total:selected.length,confirmed:confirmed.length,remaining:todo.length,counts:Object.fromEntries(Object.entries(counts).map(([k,v])=>[k,{...v,dates:v.dates.size,meetings:v.meetings.size}])),todo,warning:'Venue-date units are not independent meetings. Missing excerpts remain unconfirmed. No effect estimation.'};
+          }
+          const p={date:'2025-12-26',venue:24,race:1,distance:1800,wind:5,wave:4,windDirection:'11',settled:true,incident:false,candidate:'present-candidate',boats:Array.from({length:6},(_,i)=>({course:i+1}))};
+          const a={...p,date:'2025-12-27',candidate:'absent-display-candidate'};
+          const t=plan([p,a],{venueOverlap:[{stratum:group(p)}]},['raceresult','beforeinfo'].map(type=>({...p,type,outcome:'excerpt-saved',parser:{status:p.candidate,distance:1800}})));
+          assert.equal(t.total,2);assert.equal(t.confirmed,1);assert.equal(t.remaining,1);
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const result=plan(read('input/cumulative-targeted.json'),read('manifest/review-manifest.json'),read('sources/source-excerpts.json').rows);
+          fs.writeFileSync('in-course-review-plan.json',JSON.stringify(result,null,2));console.log('In-course source coverage',JSON.stringify(result));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-in-course-review-plan
+          path: in-course-review-plan.json
+          retention-days: 30
