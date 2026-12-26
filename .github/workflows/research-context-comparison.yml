@@ -21,3 +21,5 @@ jobs:
         run: node scripts/research-context-cache.cjs
       - name: Offline snapshot restore parity (December 25)
         run: node scripts/research-model-snapshot.cjs
+      - name: Offline edge display and ST snapshot parity (December 25)
+        run: node scripts/research-edge-snapshot.cjs
