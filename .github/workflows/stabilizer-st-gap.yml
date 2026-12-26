@@ -1,0 +1,87 @@
+name: Stabilizer exhibition versus actual ST research
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-st-gap.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  summary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-in-course-expansion
+          run-id: 51885297801
+          github-token: ${{ github.token }}
+          path: input
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-source-excerpts
+          run-id: 51885947301
+          github-token: ${{ github.token }}
+          path: sources
+      - name: Test and calculate matched ST gap and relative ST
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const {url}=require('./scripts/stabilizer-label-pilot.cjs');
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+          const side=r=>r.candidate==='present-candidate'?'p':'a';
+          const weather=r=>[r.venue,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');
+          function analyze(rows,excerpts){
+           const sources=new Map(),seen=new Set(),verified=[],rejected=[];
+           for(const e of excerpts){if(sources.has(e.url))throw Error('duplicate source');sources.set(e.url,e);}
+           const wanted=new Set(excerpts.map(key));
+           for(const r of rows){
+            const k=key(r);if(seen.has(k))throw Error('duplicate race');seen.add(k);if(!wanted.has(k))continue;
+            const good=r.settled&&!r.incident&&['present-candidate','absent-display-candidate'].includes(r.candidate)&&[1200,1800].includes(r.distance)&&Number.isFinite(r.wind)&&Number.isFinite(r.wave)&&r.windDirection!=null&&r.boats?.length===6&&new Set(r.boats.map(b=>b.id)).size===6&&new Set(r.boats.map(b=>b.course)).size===6&&r.boats.every(b=>Number.isInteger(b.course)&&b.course>=1&&b.course<=6&&Number.isInteger(b.st)&&b.st>=0&&b.st<=100)&&['raceresult','beforeinfo'].every(type=>{
+             const e=sources.get(url(r,type));return e&&key(e)===k&&e.type===type&&e.httpStatus===200&&e.outcome==='excerpt-saved'&&typeof e.excerpt==='string'&&e.excerpt.length>0&&e.parser?.status===r.candidate&&e.parser?.distance===r.distance&&(side(r)==='p'?e.excerpt.includes('安定板使用'):!e.excerpt.includes('安定板使用'));
+            });
+            if(good)verified.push(r);else rejected.push(k);
+           }
+           for(const k of wanted)if(!seen.has(k))rejected.push(k);
+           const counts={p:{starts:0,missingST:0,missingCourse:0,changedCourse:0,exhibitionFlying:0,eligibleSigned:0,eligibleNonFlying:0},a:{starts:0,missingST:0,missingCourse:0,changedCourse:0,exhibitionFlying:0,eligibleSigned:0,eligibleNonFlying:0}};
+           const boats=verified.flatMap(r=>r.boats.map(b=>{
+            const c=counts[side(r)];c.starts++;
+            const hasST=Number.isInteger(b.exhibitionST)&&Math.abs(b.exhibitionST)<=100;
+            const hasCourse=Number.isInteger(b.exhibitionCourse)&&b.exhibitionCourse>=1&&b.exhibitionCourse<=6;
+            if(!hasST)c.missingST++;if(!hasCourse)c.missingCourse++;if(hasCourse&&b.course!==b.exhibitionCourse)c.changedCourse++;if(hasST&&b.exhibitionST<0)c.exhibitionFlying++;
+            const eligible=hasST&&hasCourse&&b.course===b.exhibitionCourse;
+            if(eligible){c.eligibleSigned++;if(b.exhibitionST>=0)c.eligibleNonFlying++;}
+            return {r,b,side:side(r),eligible,gap:eligible?b.st-b.exhibitionST:null,relative:b.st-mean(r.boats.filter(q=>q.id!==b.id).map(q=>q.st))};
+           }));
+           function summary(obs,metric){
+            const m=new Map();
+            for(const x of obs){const k=[x.b.id,x.b.course,weather(x.r)].join('/');if(!m.has(k))m.set(k,{p:[],a:[]});m.get(k)[x.side].push(x);}
+            const groups=[...m.values()].filter(g=>g.p.length&&g.a.length);
+            const delta=g=>(mean(g.p.map(metric))-mean(g.a.map(metric)))/100;
+            const ds=groups.map(delta),loo=groups.length>1?groups.map((_,i)=>mean(ds.filter((_,j)=>i!==j))):[];
+            const total=s=>groups.reduce((n,g)=>n+g[s].length,0);
+            const dates=s=>new Set(groups.flatMap(g=>g[s].map(x=>x.r.venue+'/'+x.r.date))).size;
+            return {strata:groups.length,racers:new Set(groups.map(g=>g.p[0].b.id)).size,presentStarts:total('p'),absentDisplayStarts:total('a'),presentVenueDays:dates('p'),absentDisplayVenueDays:dates('a'),presentEqualStratumMeanSeconds:mean(groups.map(g=>mean(g.p.map(metric))/100)),absentEqualStratumMeanSeconds:mean(groups.map(g=>mean(g.a.map(metric))/100)),differenceSeconds:mean(ds),signs:{negative:ds.filter(x=>x<-1e-9).length,positive:ds.filter(x=>x>1e-9).length,equal:ds.filter(x=>Math.abs(x)<=1e-9).length},strataWithTwoStartsEach:groups.filter(g=>g.p.length>=2&&g.a.length>=2).length,leaveOneGroupOutRange:loo.length?[Math.min(...loo),Math.max(...loo)]:null,leaveOneVenueOut:[...new Set(groups.map(g=>g.p[0].r.venue))].map(v=>({excludedVenue:v,value:mean(groups.filter(g=>g.p[0].r.venue!==v).map(delta))}))};
+           }
+           const eligible=boats.filter(x=>x.eligible);
+           return {sourceCoverage:{wanted:wanted.size,consistent:verified.length,rejected},exhibitionQuality:counts,gapSigned:summary(eligible,x=>x.gap),gapNonFlying:summary(eligible.filter(x=>x.b.exhibitionST>=0),x=>x.gap),absoluteGapNonFlying:summary(eligible.filter(x=>x.b.exhibitionST>=0),x=>Math.abs(x.gap)),relativeActual:summary(boats,x=>x.relative),actual:summary(boats,x=>x.b.st),warning:'Selected exploratory cohort. Exhibition flying retained as signed ST only in primary signed analysis; missing and changed course excluded from gap. Quality counters may overlap. Positive gap is later actual than exhibition. Positive relative is later than other five boats. Source notice agreement only, archive ST not independently verified. No prediction or individual ability inference.'};
+          }
+          const p={date:'2025-12-26',venue:24,race:1,settled:true,incident:false,distance:1800,wind:5,wave:4,windDirection:'11',candidate:'present-candidate',boats:Array.from({length:6},(_,i)=>({id:1000+i,course:i+1,st:20,exhibitionCourse:i+1,exhibitionST:i===0?-5:10}))};
+          const a={...p,date:'2025-12-27',candidate:'absent-display-candidate',boats:p.boats.map((b,i)=>({...b,st:15,exhibitionST:10,exhibitionCourse:i===1?3:b.course}))};
+          const src=[p,a].flatMap(r=>['raceresult','beforeinfo'].map(type=>({...r,type,url:url(r,type),httpStatus:200,outcome:'excerpt-saved',excerpt:side(r)==='p'?'1800m 安定板使用':'1800m 出走表',parser:{status:r.candidate,distance:r.distance}})));
+          const t=analyze([p,a],src);
+          assert.equal(t.sourceCoverage.consistent,2);assert.equal(t.gapSigned.strata,5);assert.equal(t.gapNonFlying.strata,4);assert.equal(t.exhibitionQuality.a.changedCourse,1);assert.equal(t.exhibitionQuality.p.exhibitionFlying,1);assert.ok(Math.abs(t.gapNonFlying.differenceSeconds-.05)<1e-9);assert.equal(t.relativeActual.differenceSeconds,0);assert.equal(analyze([p,a],src.slice(1)).sourceCoverage.consistent,1);
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const report=analyze(read('input/expanded-candidates.json'),read('sources/source-excerpts.json').rows);
+          fs.writeFileSync('st-gap-summary.json',JSON.stringify(report,null,2));console.log('ST gap summary',JSON.stringify(report));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-st-gap-summary
+          path: st-gap-summary.json
+          retention-days: 30
