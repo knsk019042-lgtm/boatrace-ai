@@ -55,6 +55,9 @@
           "type": "schedule/v1beta"
         }
       ]
+    },
+    "api/races.js": {
+      "maxDuration": 30
     }
   },
   "crons": [
