@@ -1,0 +1,68 @@
+name: Collect prospective stabilizer research sample
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths:
+      - '.github/workflows/stabilizer-prospective-collect.yml'
+      - 'research/stabilizer/prospective-request.json'
+permissions:
+  contents: read
+concurrency:
+  group: stabilizer-prospective-collection
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/research/stabilizer-sample-study'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      requested_day: ${{ steps.request.outputs.day }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run offline integration test and validate request
+        id: request
+        run: |
+          node research/stabilizer/prospective-daily.cjs --self-test
+          node <<'NODE'
+          const fs=require('node:fs');
+          const f='research/stabilizer/prospective-request.json';
+          if(!fs.existsSync(f)){console.log('No request: test only');process.exit(0);}
+          const r=JSON.parse(fs.readFileSync(f,'utf8'));
+          const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+          if(r.policy!=='stabilizer-prospective-pilot-v1'||typeof r.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.day)||!Number.isFinite(Date.parse(r.day))||new Date(r.day).toISOString().slice(0,10)!==r.day||r.day<'2027-01-01'||r.day>=today)throw Error('Invalid completed prospective JST date');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'day='+r.day+'\n');
+          NODE
+  collect:
+    if: needs.validate.outputs.requested_day != '' && github.ref == 'refs/heads/research/stabilizer-sample-study'
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: research/stabilizer-sample-study
+          persist-credentials: true
+      - name: Collect and preserve one requested completed day
+        env:
+          DAY: ${{ needs.validate.outputs.requested_day }}
+        run: |
+          set -euo pipefail
+          test "$(git branch --show-current)" = "research/stabilizer-sample-study"
+          node -e 'const r=require("./research/stabilizer/prospective-request.json");if(r.day!==process.env.DAY||r.policy!=="stabilizer-prospective-pilot-v1")throw Error("Request changed; no collection");'
+          node research/stabilizer/prospective-daily.cjs "$DAY" research/stabilizer/prospective-data
+          FILE="research/stabilizer/prospective-data/stabilizer-prospective-pilot-v1/${DAY:0:4}/${DAY:5:2}/$DAY.json"
+          test -f "$FILE"
+          git add -- "$FILE"
+          if git diff --cached --quiet; then
+            echo "Day already preserved"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Preserve prospective stabilizer sample $DAY" -- "$FILE"
+          git push origin HEAD:refs/heads/research/stabilizer-sample-study
+          git ls-remote --exit-code origin refs/heads/research/stabilizer-sample-study
