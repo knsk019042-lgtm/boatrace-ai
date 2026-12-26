@@ -1,0 +1,147 @@
+name: Stabilizer spring summer comparison coverage
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-nonwinter-controls.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: stabilizer-research-pilot
+  cancel-in-progress: false
+jobs:
+  targeted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-notice-seed
+          run-id: 51912764114
+          github-token: ${{ github.token }}
+          path: input
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-seasonal-source-excerpts
+          run-id: 51913543974
+          github-token: ${{ github.token }}
+          path: sources
+      - name: Select spring and summer 1800m comparison candidates
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {merge}=require('./scripts/stabilizer-join.cjs');
+          const base=JSON.parse(fs.readFileSync('input/cumulative-targeted.json','utf8'));
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const stratum=(r,b)=>[b.id,r.venue,b.course,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');
+          const coarse=(r,b)=>[b.id,r.venue,b.course,r.distance].join('/');
+          (async()=>{
+            const {url}=require('./scripts/stabilizer-label-pilot.cjs');
+            const sources=new Map(JSON.parse(fs.readFileSync('sources/source-excerpts.json','utf8')).rows.map(e=>[e.url,e]));
+            const season=r=>{const m=Number(r.date.slice(5,7));return m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'autumn':'winter';};
+            const anchors=base.filter(r=>r.distance===1800&&['spring','summer'].includes(season(r))&&r.candidate==='present-candidate'&&['raceresult','beforeinfo'].every(type=>{const e=sources.get(url(r,type));return e?.outcome==='excerpt-saved'&&e.parser?.status===r.candidate&&e.parser?.distance===1800&&e.excerpt?.includes('安定板使用');}));
+            if(!anchors.length)throw Error('no source-consistent spring/summer anchors');
+            const monthDays=[...new Set(anchors.map(r=>r.date.slice(5)))].sort();
+            const dates=[];
+            for(const offset of [-7,-3,0,3,7])for(const md of monthDays)for(let year=2020;year<=2025;year++){
+              const d=new Date(Date.parse(year+'-'+md)+offset*86400000).toISOString().slice(0,10);
+              if(d.slice(5,7)!==md.slice(0,2)||dates.includes(d)||dates.length>=60)continue;
+              dates.push(d);
+            }
+            dates.sort();
+            const days=[],coverage=[];
+            for(const d of dates){
+              let found=null;
+              for(const root of ['api','api-archive','api-mirror']){
+                try{
+                  const res=await fetch('https://boatraceopenapi.github.io/'+root+'/v1/'+d.slice(0,4)+'/'+d.replaceAll('-','')+'.json',{redirect:'error',signal:AbortSignal.timeout(12000)});
+                  if(!res.ok)continue;
+                  const j=await res.json();
+                  const races=Object.values(j.programs?.stadiums||{}).flatMap(v=>Object.values(v.races||{}));
+                  if(!races.length||races.some(r=>r.date!==d))continue;
+                  found=j;break;
+                }catch(e){/* unavailable date is recorded */}
+              }
+              coverage.push({date:d,available:!!found});if(found)days.push(found);
+            }
+            const assert=require('node:assert/strict');
+            const prior=new Set(base.map(key)), archive=merge(days,[]);
+            const oldDays=new Set(base.map(r=>r.venue+'/'+r.date));
+            const exact=(r,a)=>r.windDirection===a.windDirection&&r.wind===a.wind&&r.wave===a.wave;
+            const near=(r,a)=>r.windDirection===a.windDirection&&Math.abs(r.wind-a.wind)<=1&&Math.abs(r.wave-a.wave)<=1;
+            const candidates=archive.rows.filter(r=>!prior.has(key(r))&&!oldDays.has(r.venue+'/'+r.date)&&r.settled&&!r.incident&&Number.isFinite(r.wind)&&Number.isFinite(r.wave)&&r.windDirection!=null&&r.distance===1800&&r.winningCourse!==null).map(r=>{
+              const similar=anchors.filter(a=>a.venue===r.venue&&a.date.slice(5,7)===r.date.slice(5,7));
+              const overlap=r.boats.filter(b=>similar.some(a=>a.boats.some(q=>q.id===b.id&&q.course===b.course))).length;
+              const exactRacer=r.boats.filter(b=>similar.some(a=>exact(r,a)&&a.boats.some(q=>q.id===b.id&&q.course===b.course))).length;
+              const nearRacer=r.boats.filter(b=>similar.some(a=>near(r,a)&&a.boats.some(q=>q.id===b.id&&q.course===b.course))).length;
+              return {r,similar:similar.length,exact:similar.some(a=>exact(r,a)),near:similar.some(a=>near(r,a)),overlap,exactRacer,nearRacer};
+            }).filter(x=>x.similar);
+            const chosen=[],usedDays=new Set(),cells=[];
+            const venues=[...new Set(anchors.map(a=>a.venue))];
+            for(const v of venues){
+              const pool=candidates.filter(x=>x.r.venue===v&&(x.near||x.overlap));
+              const score=x=>100*x.exactRacer+40*x.nearRacer+20*Number(x.exact)+10*Number(x.near)+x.overlap;
+              pool.sort((a,b)=>score(b)-score(a)||key(a.r).localeCompare(key(b.r)));
+              let n=0;
+              for(const x of pool){
+                if(n>=Math.floor(12/venues.length))break;
+                const d=x.r.venue+'/'+x.r.date;if(usedDays.has(d))continue;
+                usedDays.add(d);chosen.push(x);n++;
+              }
+              cells.push({venue:v,eligible:pool.length,exactWeather:pool.filter(x=>x.exact).length,exactRacer:pool.filter(x=>x.exactRacer).length,selected:n});
+            }
+            const rows=chosen.map(x=>({...x.r,samplingSeason:season(x.r),exactWeather:x.exact,nearWeather:x.near,exactRacerMatches:x.exactRacer,nearRacerMatches:x.nearRacer,courseRacerMatches:x.overlap}));
+            assert.ok(rows.length<=12&&rows.every(r=>r.date<'2026-01-01'&&r.distance===1800));
+            fs.writeFileSync('target-races.json',JSON.stringify(rows.map(r=>({date:r.date,venue:r.venue,race:r.race})),null,2));
+            const report={anchors:anchors.map(key),coverage,archiveDiagnostics:archive.diagnostics,selected:rows.length,cells,rows,warning:'Candidates selected by venue, calendar month, distance, weather and racer identity; unknown plate labels until official verification. No outcome ranking; distinct new venue-days; no 2026.'};
+            fs.writeFileSync('target-archive.json',JSON.stringify(report,null,2));
+            console.log('Target search',JSON.stringify({...report,rows:undefined}));
+            // Zero eligible races is a valid research outcome.
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - name: Obtain official candidate labels and recompute coverage
+        run: |
+          if [ "$(node -p "require('./target-races.json').length")" -gt 0 ]; then
+            node scripts/stabilizer-label-pilot.cjs target-races.json > target-labels.json
+          else
+            echo '{"rows":[]}' > target-labels.json
+          fi
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {study}=require('./scripts/stabilizer-racer-coverage.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const base=read('input/cumulative-targeted.json');
+          const a=read('target-archive.json'), b=read('target-labels.json');
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const labels=new Map(b.rows.map(r=>[key(r),r]));
+          const rows=a.rows.map(r=>{
+            const e=labels.get(key(r));
+            const candidate=e&&e.result.distance===r.distance&&e.preview.distance===r.distance&&e.result.status===e.status&&e.preview.status===e.status&&['present-candidate','absent-display-candidate'].includes(e.status)?e.status:'unknown';
+            return {...r,label:'unknown',candidate,evidence:e||null,reviewRequired:true};
+          });
+          const all=[...base,...rows];
+          if(new Set(all.map(key)).size!==all.length)throw Error('duplicate cumulative race');
+          const counts={};for(const r of rows)counts[r.candidate]=(counts[r.candidate]||0)+1;
+          const {audit}=require('./research/stabilizer/near-coverage.cjs');
+          const repeat=rs=>{const m=new Map();for(const r of rs.filter(r=>['present-candidate','absent-display-candidate'].includes(r.candidate)&&r.settled&&!r.incident&&Number.isFinite(r.wind)&&Number.isFinite(r.wave)&&Number.isFinite(r.distance)&&r.windDirection!=null))for(const b of r.boats){const k=[b.id,r.venue,b.course,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');if(!m.has(k))m.set(k,{p:new Set(),a:new Set()});m.get(k)[r.candidate==='present-candidate'?'p':'a'].add(r.date);}const g=[...m.values()];return {both:g.filter(x=>x.p.size&&x.a.size).length,twoDistinctDatesEach:g.filter(x=>x.p.size>=2&&x.a.size>=2).length};};
+          const bySeason={},byDistance={},byDiscovery={};for(const r of rows){for(const [obj,k] of [[bySeason,r.samplingSeason],[byDistance,r.distance],[byDiscovery,r.exactRacerMatches?'exact-racer':r.nearRacerMatches?'near-racer':r.exactWeather?'exact-weather':r.nearWeather?'near-weather':'racer-only']]){const c=obj[k]??={};c[r.candidate]=(c[r.candidate]||0)+1;}}const report={added:rows.length,counts,bySeason,byDistance,byDiscovery,before:study(base),after:study(all),nearBefore:audit(base),nearAfter:audit(all),repeatBefore:repeat(base),repeatAfter:repeat(all)};
+          fs.writeFileSync('target-summary.json',JSON.stringify(report,null,2));
+          fs.writeFileSync('cumulative-targeted.json',JSON.stringify(all,null,2));
+          console.log('Targeted coverage',JSON.stringify({...report,before:{...report.before,matchedCoverage:undefined},after:{...report.after,matchedCoverage:undefined}}));
+          NODE
+      - name: Preserve targeted results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-nonwinter-controls
+          path: |
+            target-races.json
+            target-archive.json
+            target-labels.json
+            target-summary.json
+            cumulative-targeted.json
+          retention-days: 30
