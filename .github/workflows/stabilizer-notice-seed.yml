@@ -1,0 +1,127 @@
+name: Stabilizer official notice seeded historical pilot
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-notice-seed.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: stabilizer-research-pilot
+  cancel-in-progress: false
+jobs:
+  targeted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-seasonal-pilot
+          run-id: 51912088721
+          github-token: ${{ github.token }}
+          path: input
+      - name: Select explicitly indexed official notice races and neighboring candidates
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {merge}=require('./scripts/stabilizer-join.cjs');
+          const base=JSON.parse(fs.readFileSync('input/cumulative-targeted.json','utf8'));
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const stratum=(r,b)=>[b.id,r.venue,b.course,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');
+          const coarse=(r,b)=>[b.id,r.venue,b.course,r.distance].join('/');
+          (async()=>{
+            // Public official pages with explicit notice, inspected during source discovery.
+            const seeds=[
+              {date:'2025-04-13',venue:22,race:1,source:'https://www.boatrace.jp/owpc/pc/race/beforeinfo?hd=20250413&jcd=22&rno=1'},
+              {date:'2025-05-07',venue:8,race:10,source:'https://boatrace.jp/owpc/pc/race/racelist?hd=20250507&jcd=08&rno=10'},
+              {date:'2025-07-10',venue:23,race:12,source:'https://www.boatrace.jp/owpc/pc/race/odds3t?hd=20250710&jcd=23&rno=12'},
+              {date:'2025-09-07',venue:3,race:5,source:'https://www.boatrace.jp/owpc/pc/race/odds3t?hd=20250907&jcd=03&rno=5'}
+            ];
+            const dates=[...new Set(seeds.map(r=>r.date))];
+            dates.sort();
+            const days=[],coverage=[];
+            for(const d of dates){
+              let found=null;
+              for(const root of ['api','api-archive','api-mirror']){
+                try{
+                  const res=await fetch('https://boatraceopenapi.github.io/'+root+'/v1/'+d.slice(0,4)+'/'+d.replaceAll('-','')+'.json',{redirect:'error',signal:AbortSignal.timeout(12000)});
+                  if(!res.ok)continue;
+                  const j=await res.json();
+                  const races=Object.values(j.programs?.stadiums||{}).flatMap(v=>Object.values(v.races||{}));
+                  if(!races.length||races.some(r=>r.date!==d))continue;
+                  found=j;break;
+                }catch(e){/* unavailable date is recorded */}
+              }
+              coverage.push({date:d,available:!!found});if(found)days.push(found);
+            }
+            const assert=require('node:assert/strict');
+            const prior=new Set(base.map(key)), archive=merge(days,[]);
+            const map=new Map(archive.rows.map(r=>[key(r),r]));
+            const selected=new Map(),cells=[];
+            const season=r=>{const m=Number(r.date.slice(5,7));return m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'autumn':'winter';};
+            for(const seed of seeds){
+              for(const offset of [0,-1,1,-2,2]){
+                const race=seed.race+offset;if(race<1||race>12)continue;
+                const k=key({...seed,race}),r=map.get(k);
+                const valid=r&&r.settled&&!r.incident&&Number.isFinite(r.wind)&&Number.isFinite(r.wave)&&r.windDirection!=null&&[1200,1800].includes(r.distance)&&r.winningCourse!==null;
+                const status=prior.has(k)?'already-collected':!valid?'missing-or-ineligible':selected.has(k)?'already-selected':'selected';
+                cells.push({key:k,offset,source:seed.source,status});
+                if(status==='selected')selected.set(k,{...r,samplingSeason:season(r),seedSource:seed.source,seedOffset:offset});
+                if([...selected.values()].filter(x=>x.date===seed.date&&x.venue===seed.venue).length>=3)break;
+              }
+            }
+            const rows=[...selected.values()];
+            assert.ok(rows.length<=12&&rows.every(r=>r.date<'2026-01-01'));
+            fs.writeFileSync('target-races.json',JSON.stringify(rows.map(r=>({date:r.date,venue:r.venue,race:r.race})),null,2));
+            const report={coverage,archiveDiagnostics:archive.diagnostics,selected:rows.length,cells,rows,warning:'Official indexed notices are discovery seeds only. Neighboring races require individual verification. Distances kept separate. No population prevalence estimates.'};
+            fs.writeFileSync('target-archive.json',JSON.stringify(report,null,2));
+            console.log('Target search',JSON.stringify({...report,rows:undefined}));
+            // Zero eligible races is a valid research outcome.
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+      - name: Obtain official candidate labels and recompute coverage
+        run: |
+          if [ "$(node -p "require('./target-races.json').length")" -gt 0 ]; then
+            node scripts/stabilizer-label-pilot.cjs target-races.json > target-labels.json
+          else
+            echo '{"rows":[]}' > target-labels.json
+          fi
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {study}=require('./scripts/stabilizer-racer-coverage.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const base=read('input/cumulative-targeted.json');
+          const a=read('target-archive.json'), b=read('target-labels.json');
+          const key=r=>[r.date,r.venue,r.race].join('/');
+          const labels=new Map(b.rows.map(r=>[key(r),r]));
+          const rows=a.rows.map(r=>{
+            const e=labels.get(key(r));
+            const candidate=e&&e.result.distance===r.distance&&e.preview.distance===r.distance&&e.result.status===e.status&&e.preview.status===e.status&&['present-candidate','absent-display-candidate'].includes(e.status)?e.status:'unknown';
+            return {...r,label:'unknown',candidate,evidence:e||null,reviewRequired:true};
+          });
+          const all=[...base,...rows];
+          if(new Set(all.map(key)).size!==all.length)throw Error('duplicate cumulative race');
+          const counts={};for(const r of rows)counts[r.candidate]=(counts[r.candidate]||0)+1;
+          const {audit}=require('./research/stabilizer/near-coverage.cjs');
+          const repeat=rs=>{const m=new Map();for(const r of rs.filter(r=>['present-candidate','absent-display-candidate'].includes(r.candidate)&&r.settled&&!r.incident&&Number.isFinite(r.wind)&&Number.isFinite(r.wave)&&Number.isFinite(r.distance)&&r.windDirection!=null))for(const b of r.boats){const k=[b.id,r.venue,b.course,r.distance,r.date.slice(5,7),r.windDirection,r.wind,r.wave].join('/');if(!m.has(k))m.set(k,{p:new Set(),a:new Set()});m.get(k)[r.candidate==='present-candidate'?'p':'a'].add(r.date);}const g=[...m.values()];return {both:g.filter(x=>x.p.size&&x.a.size).length,twoDistinctDatesEach:g.filter(x=>x.p.size>=2&&x.a.size>=2).length};};
+          const bySeason={},byDistance={},byDiscovery={};for(const r of rows){for(const [obj,k] of [[bySeason,r.samplingSeason],[byDistance,r.distance],[byDiscovery,r.seedOffset===0?'direct':'neighbor']]){const c=obj[k]??={};c[r.candidate]=(c[r.candidate]||0)+1;}}const report={added:rows.length,counts,bySeason,byDistance,byDiscovery,before:study(base),after:study(all),nearBefore:audit(base),nearAfter:audit(all),repeatBefore:repeat(base),repeatAfter:repeat(all)};
+          fs.writeFileSync('target-summary.json',JSON.stringify(report,null,2));
+          fs.writeFileSync('cumulative-targeted.json',JSON.stringify(all,null,2));
+          console.log('Targeted coverage',JSON.stringify({...report,before:{...report.before,matchedCoverage:undefined},after:{...report.after,matchedCoverage:undefined}}));
+          NODE
+      - name: Preserve targeted results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-notice-seed
+          path: |
+            target-races.json
+            target-archive.json
+            target-labels.json
+            target-summary.json
+            cumulative-targeted.json
+          retention-days: 30
