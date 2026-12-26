@@ -1,0 +1,117 @@
+name: Stabilizer official daily archive feasibility
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-official-archive-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Inspect six official historical daily results archives
+        run: |
+          python3 <<'PY'
+          import ctypes as c, ctypes.util, urllib.request, hashlib, re, json, time, unicodedata
+          from pathlib import Path
+          from urllib.parse import urlparse
+          libname=ctypes.util.find_library("archive")
+          if not libname:
+              raise RuntimeError("libarchive unavailable")
+          a=c.CDLL(libname)
+          def bind(name,restype,*args):
+              f=getattr(a,name);f.restype=restype;f.argtypes=args;return f
+          ptr=c.c_void_p
+          new=bind("archive_read_new",ptr)
+          formats=bind("archive_read_support_format_all",c.c_int,ptr)
+          filters=bind("archive_read_support_filter_all",c.c_int,ptr)
+          openmem=bind("archive_read_open_memory",c.c_int,ptr,ptr,c.c_size_t)
+          nexthead=bind("archive_read_next_header",c.c_int,ptr,c.POINTER(ptr))
+          pathname=bind("archive_entry_pathname",c.c_char_p,ptr)
+          read=bind("archive_read_data",c.c_ssize_t,ptr,ptr,c.c_size_t)
+          free=bind("archive_read_free",c.c_int,ptr)
+          def unpack(data,expected):
+              ar=new()
+              if not ar: raise RuntimeError("archive initialization failed")
+              src=c.create_string_buffer(data);entry=ptr();matches=[]
+              try:
+                  if formats(ar)<0 or filters(ar)<0 or openmem(ar,src,len(data))!=0:raise ValueError("archive open failed")
+                  for _ in range(16):
+                      rc=nexthead(ar,c.byref(entry))
+                      if rc==1:break
+                      if rc!=0:raise ValueError("archive header failed")
+                      name=pathname(entry).decode("ascii","replace")
+                      if name.lower()!=expected.lower():continue
+                      out=bytearray();buf=c.create_string_buffer(65536)
+                      while True:
+                          n=read(ar,buf,len(buf))
+                          if n<0:raise ValueError("archive data failed")
+                          if n==0:break
+                          out.extend(buf.raw[:n])
+                          if len(out)>8_000_000:raise ValueError("uncompressed limit")
+                      matches.append(bytes(out))
+                  else:raise ValueError("entry limit")
+              finally:free(ar)
+              if len(matches)!=1:raise ValueError("expected member not unique")
+              return matches[0]
+          dates=["2025-04-13","2025-05-07","2025-07-10","2025-09-07","2020-12-14","2025-12-26"]
+          # Known official notice examples; no assumptions about the archive label.
+          examples={"2025-04-13":[[22,1],[22,2]],"2025-05-07":[[8,8],[8,9],[8,11]],"2025-07-10":[[23,10],[23,11],[23,12]],"2025-09-07":[[3,4],[3,5],[3,6]]}
+          venues=["桐生","戸田","江戸川","平和島","多摩川","浜名湖","蒲郡","常滑","津","三国","びわこ","住之江","尼崎","鳴門","丸亀","児島","宮島","徳山","下関","若松","芦屋","福岡","唐津","大村"]
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def inspect(text,known):
+              t=unicodedata.normalize("NFKC",text)
+              current=None;race=None;headers=[];hits=[];matched=[]
+              for line in t.splitlines():
+                  compact=re.sub(r"\s+","",line)
+                  v=re.search(r"(\d{2})KBGN",compact,re.I)
+                  if v:
+                      current=int(v.group(1));race=None
+                  elif re.search(r"\d{2}KEND",compact,re.I):
+                      current=None;race=None
+                  # Venue heading fallback only where explicitly named in result heading.
+                  elif "[成績]" in compact:
+                      named=[i+1 for i,n in enumerate(venues) if n in compact.split("[成績]")[0]]
+                      if len(named)==1:current=named[0];race=None
+                  m=re.match(r"^\s*(\d{1,2})R\b.*?(?:H\s*)?(1200|1800|600)\s*m",line,re.I)
+                  if m and current in range(1,25):
+                      race=int(m.group(1))
+                      if 1<=race<=12:
+                          headers.append((current,race,int(m.group(2))))
+                          if [current,race] in known:
+                              matched.append({"venue":current,"race":race,"distance":int(m.group(2)),"header":line.strip()[:200]})
+                  if re.search(r"安定板|安定ばん|安定盤|スタビライザ",compact):
+                      hits.append({"venue":current,"race":race,"line":line.strip()[:200]})
+              return {"headers":len(headers),"uniqueHeaders":len(set((v,r) for v,r,d in headers)),"venueCount":len(set(v for v,r,d in headers)),"noticeHits":hits[:100],"noticeHitCount":len(hits),"knownExamplesMatched":matched}
+          assert inspect("22KBGN\n 1R 予選 H1800m 晴 安定板使用\n22KEND",[[22,1]])["noticeHitCount"]==1
+          assert inspect("22KBGN\n 1R 予選 H1800m 晴\n22KEND",[[22,1]])["knownExamplesMatched"][0]["distance"]==1800
+          reports=[]
+          for date in dates:
+              ymd=date.replace("-","");short=ymd[2:];u="https://www1.mbrace.or.jp/od2/K/"+ymd[:6]+"/k"+short+".lzh"
+              item={"date":date,"url":u,"knownExamples":examples.get(date,[])}
+              try:
+                  with opener.open(urllib.request.Request(u,headers={"Accept":"application/octet-stream, */*"}),timeout=20) as res:
+                      if res.status!=200 or res.geturl()!=u:raise ValueError("unexpected response")
+                      data=res.read(2_000_001)
+                  if len(data)>2_000_000 or len(data)<32:raise ValueError("invalid archive size")
+                  item["archiveSHA256"]=hashlib.sha256(data).hexdigest()
+                  raw=unpack(data,"K"+short+".TXT")
+                  item["textSHA256"]=hashlib.sha256(raw).hexdigest()
+                  txt=raw.decode("cp932",errors="strict")
+                  item.update(inspect(txt,item["knownExamples"]));item["status"]="decoded"
+              except Exception as e:
+                  item["status"]="unavailable";item["reason"]=str(e)[:160]
+              reports.append(item);time.sleep(2)
+          report={"days":reports,"decoded":sum(x["status"]=="decoded" for x in reports),"knownNoticeExamples":sum(len(x["knownExamples"]) for x in reports),"matchedKnownHeaders":sum(len(x.get("knownExamplesMatched",[])) for x in reports),"noticeHits":sum(x.get("noticeHitCount",0) for x in reports),"warning":"Pilot only. Missing notice in a distribution file is not evidence of no plate. Verify headers and marker against official race pages before using. No 2026."}
+          Path("official-archive-pilot.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print("Official archive pilot",json.dumps(report,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stabilizer-official-archive-pilot
+          path: official-archive-pilot.json
+          retention-days: 30
