@@ -1,0 +1,30 @@
+name: Stabilizer identity parser diagnostics
+on:
+  push:
+    branches: [research/stabilizer-sample-study]
+    paths: ['.github/workflows/stabilizer-identity-diagnostics.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnostics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: stabilizer-identity-audit
+          run-id: 51891323080
+          github-token: ${{ github.token }}
+          path: input
+      - name: Inspect the two unverified saved sections without further network requests
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const report=JSON.parse(fs.readFileSync('input/identity-audit.json','utf8'));
+          const pending=report.results.filter(r=>r.outcome==='unverified');
+          assert.equal(pending.length,2);
+          for(const r of pending)console.log('Unverified identity section',JSON.stringify({date:r.date,venue:r.venue,race:r.race,excerpt:r.excerpt??null,notice:r.notice}));
+          
+          NODE
